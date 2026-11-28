@@ -347,46 +347,6 @@
           </button>
         </div>
 
-        <div class="stats-grid" id="statsGrid">
-          <div class="stat-card blue report-card-interactive" onclick="openDashboardReport('products')" title="ڕاپۆرتی کۆی بەرهەمەکان">
-            <div class="stat-icon">📦</div>
-            <div class="stat-value" id="statTotalProducts">0</div>
-            <div class="stat-label">کۆی بەرهەمەکان</div>
-          </div>
-          <div class="stat-card green report-card-interactive" onclick="openDashboardReport('categories')" title="ڕاپۆرتی جۆرەکان">
-            <div class="stat-icon">📁</div>
-            <div class="stat-value" id="statTotalCategories">0</div>
-            <div class="stat-label">جۆرەکان</div>
-          </div>
-          <div class="stat-card red alert-card-interactive" onclick="openInlineStockAlertReport()" title="کلیک بکە بۆ ڕاپۆرتی ئاگاداری کەمی و نەماوی ستۆک">
-            <div class="stat-icon">⚠️</div>
-            <div class="stat-value" id="statStockAlerts">0</div>
-            <div class="stat-label" style="font-weight:700;color:var(--danger)">ئاگاداری مەخزەن (کەمی و نەماو)</div>
-            <div class="stat-subinfo">
-              <span>📉 لە کەمی دایە: <strong id="statLowStock">0</strong></span>
-              <span>🚫 نەماوە: <strong id="statOutOfStock">0</strong></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-card blue report-card-interactive" onclick="openDashboardReport('quantity')" title="ڕاپۆرتی کۆی دانەی بەرهەمەکان">
-            <div class="stat-icon">🔢</div>
-            <div class="stat-value" id="statTotalQuantity">0</div>
-            <div class="stat-label">کۆی دانە</div>
-          </div>
-          <div class="stat-card green">
-            <div class="stat-icon">💰</div>
-            <div class="stat-value" id="statTotalValueIQD">0</div>
-            <div class="stat-label">بەهای مەخزەن (دینار)</div>
-          </div>
-          <div class="stat-card blue">
-            <div class="stat-icon">💵</div>
-            <div class="stat-value" id="statTotalValueUSD">0</div>
-            <div class="stat-label">بەهای مەخزەن (دۆلار)</div>
-          </div>
-        </div>
-
         <div class="dashboard-overview-grid">
           <div class="dashboard-panel">
             <div class="dashboard-panel-header">
@@ -647,9 +607,6 @@
             <div class="panel-title">💰 لیستی فرۆشتنەکان</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <input type="text" id="salesSearch" placeholder="🔍 گەڕان..." style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;width:180px" oninput="salesSearchDebounce()">
-              <input type="date" id="salesFromDate" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px" onchange="loadSales()">
-              <input type="date" id="salesToDate" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px" onchange="loadSales()">
-              <button class="btn btn-success" onclick="openAddSaleModal()">➕ فرۆشتنی نوێ</button>
             </div>
           </div>
           <div class="table-container">

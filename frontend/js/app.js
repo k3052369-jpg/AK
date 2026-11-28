@@ -527,18 +527,21 @@ async function loadDashboard() {
       apiCall('/categories')
     ]);
     const d = result.data;
-    
-    document.getElementById('statTotalProducts').textContent = formatNumber(d.totalProducts);
-    document.getElementById('statTotalCategories').textContent = formatNumber(d.totalCategories);
-    
     const totalAlerts = d.totalAlerts || ((d.lowStock || 0) + (d.outOfStock || 0));
-    document.getElementById('statStockAlerts').textContent = formatNumber(totalAlerts);
-    document.getElementById('statLowStock').textContent = formatNumber(d.lowStock);
-    document.getElementById('statOutOfStock').textContent = formatNumber(d.outOfStock);
-    
-    document.getElementById('statTotalQuantity').textContent = formatNumber(d.totalQuantity);
-    document.getElementById('statTotalValueIQD').textContent = formatPrice(d.totalValueIQD) + ' IQD';
-    document.getElementById('statTotalValueUSD').textContent = formatPriceUSD(d.totalValueUSD);
+    const statUpdates = {
+      statTotalProducts: formatNumber(d.totalProducts),
+      statTotalCategories: formatNumber(d.totalCategories),
+      statStockAlerts: formatNumber(totalAlerts),
+      statLowStock: formatNumber(d.lowStock),
+      statOutOfStock: formatNumber(d.outOfStock),
+      statTotalQuantity: formatNumber(d.totalQuantity),
+      statTotalValueIQD: formatPrice(d.totalValueIQD) + ' IQD',
+      statTotalValueUSD: formatPriceUSD(d.totalValueUSD)
+    };
+    Object.entries(statUpdates).forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    });
 
     cachedStockAlerts = alertsResult.data || [];
     renderCategoryOverview(categoriesResult.data || []);

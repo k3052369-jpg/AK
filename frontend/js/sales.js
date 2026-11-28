@@ -37,16 +37,23 @@ async function loadSalesSummary() {
 // ─────────────────────────────────────────────────────────────
 // Load the sales table
 // ─────────────────────────────────────────────────────────────
+function getTodayDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 async function loadSales(page = 1) {
   salesCurrentPage = page;
-  const search    = (document.getElementById('salesSearch')    || {}).value || '';
-  const fromDate  = (document.getElementById('salesFromDate')  || {}).value || '';
-  const toDate    = (document.getElementById('salesToDate')    || {}).value || '';
+  const search = (document.getElementById('salesSearch') || {}).value || '';
+  const today  = getTodayDateString();
 
   const params = new URLSearchParams({
     search,
-    from_date: fromDate,
-    to_date:   toDate,
+    from_date: today,
+    to_date:   today,
     page,
     limit: salesPageLimit
   });
