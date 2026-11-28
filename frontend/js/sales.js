@@ -8,6 +8,33 @@ const salesPageLimit = 20;
 let salesSearchTimer = null;
 let salePhotoDataUrl = '';
 
+function getLocalSales() {
+  try {
+    const raw = localStorage.getItem('autopart_sales');
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLocalSales(list) {
+  try {
+    localStorage.setItem('autopart_sales', JSON.stringify(list));
+  } catch (e) {
+    console.warn('Could not save local sales:', e);
+  }
+}
+
+function adjustLocalProductStock(productId, delta) {
+  if (typeof getLocalData !== 'function' || typeof setLocalData !== 'function') return;
+  const products = getLocalData('products', typeof INITIAL_PRODUCTS !== 'undefined' ? INITIAL_PRODUCTS : []);
+  const idx = products.findIndex(p => String(p.id) === String(productId));
+  if (idx !== -1) {
+    products[idx].quantity = Math.max(0, Number(products[idx].quantity || 0) + delta);
+    setLocalData('products', products);
+  }
+}
+
 // ─────────────────────────────────────────────────────────────
 // Called when the user switches to the Sales page
 // ─────────────────────────────────────────────────────────────
@@ -21,24 +48,35 @@ async function initSalesPage() {
 // Load summary cards (revenue totals)
 // ─────────────────────────────────────────────────────────────
 async function loadSalesSummary() {
+  let d = null;
   try {
     const res  = await fetch('/api/sales/summary');
     const json = await res.json();
-    if (!json.success) return;
-    const d = json.data;
-    const summaryUpdates = {
-      salesTodayRevenue: Number(d.today_revenue || 0).toLocaleString(),
-      salesMonthRevenue: Number(d.month_revenue || 0).toLocaleString(),
-      salesTotalOrders:  Number(d.total_orders || 0).toLocaleString(),
-      salesTotalItems:   Number(d.total_items_sold || 0).toLocaleString()
-    };
-    Object.entries(summaryUpdates).forEach(([id, value]) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = value;
-    });
+    if (res.ok && json.success) d = json.data;
   } catch (err) {
-    console.error('Error loading sales summary:', err);
+    console.warn('Falling back to local sales summary:', err);
   }
+  if (!d) {
+    const local = getLocalSales();
+    const today = getTodayDateString();
+    const monthPrefix = today.slice(0, 7);
+    d = {
+      today_revenue: local.filter(s => String(s.sale_date || '').slice(0, 10) === today).reduce((sum, s) => sum + Number(s.total_price || 0), 0),
+      month_revenue: local.filter(s => String(s.sale_date || '').slice(0, 7) === monthPrefix).reduce((sum, s) => sum + Number(s.total_price || 0), 0),
+      total_orders: local.length,
+      total_items_sold: local.reduce((sum, s) => sum + Number(s.quantity || 0), 0)
+    };
+  }
+  const summaryUpdates = {
+    salesTodayRevenue: Number(d.today_revenue || 0).toLocaleString(),
+    salesMonthRevenue: Number(d.month_revenue || 0).toLocaleString(),
+    salesTotalOrders:  Number(d.total_orders || 0).toLocaleString(),
+    salesTotalItems:   Number(d.total_items_sold || 0).toLocaleString()
+  };
+  Object.entries(summaryUpdates).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -65,9 +103,34 @@ async function loadSales(page = 1) {
     limit: salesPageLimit
   });
 
+  let json = null;
   try {
-    const res  = await fetch(`/api/sales?${params}`);
-    const json = await res.json();
+    const res = await fetch(`/api/sales?${params}`);
+    const parsed = await res.json();
+    if (res.ok && parsed && parsed.success) json = parsed;
+  } catch (err) {
+    console.warn('Falling back to local sales list:', err);
+  }
+
+  if (!json) {
+    const term = search.toLowerCase().trim();
+    const filtered = getLocalSales().filter(s => {
+      const saleDay = String(s.sale_date || '').slice(0, 10);
+      if (saleDay !== today) return false;
+      if (!term) return true;
+      return [s.stock_name, s.product_name, s.qr_code, s.customer_name, s.part_number]
+        .some(v => String(v || '').toLowerCase().includes(term));
+    });
+    const total = filtered.length;
+    const offset = (page - 1) * salesPageLimit;
+    json = {
+      success: true,
+      data: filtered.slice(offset, offset + salesPageLimit),
+      pagination: { total, page, limit: salesPageLimit, totalPages: Math.ceil(total / salesPageLimit) }
+    };
+  }
+
+  try {
     const tbody = document.getElementById('salesTableBody');
     if (!json.success || json.data.length === 0) {
       tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:40px;color:var(--text-light)">هیچ فرۆشتنێک نەدۆزرایەوە</td></tr>`;
@@ -361,6 +424,8 @@ async function submitSale() {
     return;
   }
 
+  let saved = false;
+  let errorMessage = '';
   try {
     const res  = await fetch('/api/sales', {
       method:  'POST',
@@ -379,21 +444,58 @@ async function submitSale() {
         notes
       })
     });
-    const json = await res.json();
-    if (json.success) {
-      showToast('✅ فرۆشتن تۆمارکرا', 'success');
-      closeModal('addSaleModal');
-      await loadSalesSummary();
-      await loadSales(salesCurrentPage);
-      await loadProductsForSaleModal();
-      if (typeof loadCustomers === 'function') await loadCustomers();
-      if (typeof loadCashSummary === 'function') await loadCashSummary();
-    } else {
-      showToast(json.message || 'هەڵەیەک ڕوویدا', 'error');
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) {
+      saved = true;
+    } else if (res.status >= 400 && res.status < 500 && json.message) {
+      errorMessage = json.message;
     }
   } catch (err) {
-    console.error('Error submitting sale:', err);
-    showToast('هەڵەیەک ڕوویدا', 'error');
+    console.warn('Falling back to local sale save:', err);
+  }
+
+  if (errorMessage) {
+    showToast(errorMessage, 'error');
+    return;
+  }
+
+  if (!saved) {
+    const nowLocal = new Date();
+    const localSaleDate = `${getTodayDateString()}T${String(nowLocal.getHours()).padStart(2, '0')}:${String(nowLocal.getMinutes()).padStart(2, '0')}:${String(nowLocal.getSeconds()).padStart(2, '0')}`;
+    const localList = getLocalSales();
+    localList.unshift({
+      id: Date.now(),
+      product_id: Number(product_id),
+      product_name: selectedOption?.dataset.name || stock_name || 'بەرهەم',
+      part_number: selectedOption?.dataset.partNumber || '',
+      stock_name: stock_name || selectedOption?.dataset.name || '',
+      qr_code: qr_code || '',
+      photo: photo || null,
+      quantity: parseInt(quantity),
+      unit_price: parseFloat(unit_price),
+      discount: parseFloat(discount),
+      total_price: netTotal,
+      paid_amount,
+      customer_id,
+      customer_name: customer_name || null,
+      notes: notes || null,
+      sale_date: localSaleDate
+    });
+    saveLocalSales(localList);
+    adjustLocalProductStock(product_id, -parseInt(quantity));
+    saved = true;
+  }
+
+  if (saved) {
+    showToast('✅ فرۆشتن تۆمارکرا', 'success');
+    closeModal('addSaleModal');
+    await loadSalesSummary();
+    await loadSales(1);
+    await loadProductsForSaleModal();
+    if (typeof loadProducts === 'function') await loadProducts();
+    if (typeof loadDashboard === 'function') await loadDashboard();
+    if (typeof loadCustomers === 'function') await loadCustomers();
+    if (typeof loadCashSummary === 'function') await loadCashSummary();
   }
 }
 
@@ -402,27 +504,44 @@ async function submitSale() {
 // ─────────────────────────────────────────────────────────────
 async function deleteSale(id) {
   if (!confirm('دڵنیایت لە سڕینەوەی ئەم فرۆشتنە؟ کەمی کاڵا دەگەڕێتەوە.')) return;
+  let deleted = false;
   try {
     const res  = await fetch(`/api/sales/${id}`, { method: 'DELETE' });
-    const json = await res.json();
-    if (json.success) {
-      showToast('فرۆشتن سڕایەوە', 'success');
-      await loadSalesSummary();
-      await loadSales(salesCurrentPage);
-      await loadProductsForSaleModal();
-    } else {
-      showToast(json.message || 'هەڵەیەک ڕوویدا', 'error');
-    }
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) deleted = true;
   } catch (err) {
-    console.error('Error deleting sale:', err);
+    console.warn('Falling back to local sale delete:', err);
+  }
+  if (!deleted) {
+    const localList = getLocalSales();
+    const target = localList.find(s => String(s.id) === String(id));
+    if (target) {
+      adjustLocalProductStock(target.product_id, Number(target.quantity || 0));
+      saveLocalSales(localList.filter(s => String(s.id) !== String(id)));
+      deleted = true;
+    }
+  }
+  if (deleted) {
+    showToast('فرۆشتن سڕایەوە', 'success');
+    await loadSalesSummary();
+    await loadSales(salesCurrentPage);
+    await loadProductsForSaleModal();
+    if (typeof loadProducts === 'function') await loadProducts();
+  } else {
     showToast('هەڵەیەک ڕوویدا', 'error');
   }
 }
 
 async function printSaleReceipt(id) {
   try {
-    const result = await posApiCall(`/sales/${id}`);
-    const sale = result.data;
+    let sale = null;
+    try {
+      const result = await posApiCall(`/sales/${id}`);
+      sale = result.data;
+    } catch (e) {
+      sale = getLocalSales().find(s => String(s.id) === String(id)) || null;
+    }
+    if (!sale) throw new Error('نەتوانرا وەسڵی فرۆشتن بهێنرێت');
     const receipt = document.getElementById('saleReceiptPrint');
     const due = Math.max(0, Number(sale.total_price) - Number(sale.paid_amount || 0));
     receipt.innerHTML = `
@@ -436,11 +555,12 @@ async function printSaleReceipt(id) {
       </div>
       <hr>
       <div class="sale-receipt-item">
-        <strong>${escHtml(sale.product_name)}</strong>
+        <strong>${escHtml(sale.stock_name || sale.product_name)}</strong>
         ${sale.part_number ? `<small>${escHtml(sale.part_number)}</small>` : ''}
         <span>${Number(sale.quantity)} × ${Number(sale.unit_price).toLocaleString()} IQD</span>
       </div>
       <hr>
+      ${Number(sale.discount || 0) > 0 ? `<div class="sale-receipt-total"><span>داشکاندن</span><strong>${Number(sale.discount).toLocaleString()} IQD</strong></div>` : ''}
       <div class="sale-receipt-total"><span>کۆی گشتی</span><strong>${Number(sale.total_price).toLocaleString()} IQD</strong></div>
       <div class="sale-receipt-total"><span>پارەی وەرگیراو</span><strong>${Number(sale.paid_amount || 0).toLocaleString()} IQD</strong></div>
       <div class="sale-receipt-total"><span>ماوە</span><strong>${due.toLocaleString()} IQD</strong></div>
