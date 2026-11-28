@@ -136,10 +136,13 @@ function salesSearchDebounce() {
 // ─────────────────────────────────────────────────────────────
 async function loadProductsForSaleModal() {
   try {
-    const json = typeof apiCall === 'function'
+    let json = typeof apiCall === 'function'
       ? await apiCall('/products?limit=500')
       : await (await fetch('/api/products?limit=500')).json();
-    const sel  = document.getElementById('saleProductId');
+    if ((!json || !json.success || !Array.isArray(json.data) || json.data.length === 0) && typeof handleMockApi === 'function') {
+      json = handleMockApi('/products?limit=500', 'GET');
+    }
+    const sel = document.getElementById('saleProductId');
     if (!sel || !json || !json.success || !Array.isArray(json.data)) return;
     sel.innerHTML = '<option value="">-- بەرهەمێک هەڵبژێرە --</option>' +
       json.data.map(p => `
@@ -190,16 +193,20 @@ async function loadProductsForSaleModal() {
     }
     document.getElementById('saleQuantity').oninput = updateSaleTotal;
     document.getElementById('saleUnitPrice').oninput = updateSaleTotal;
-    const customersResponse = await fetch('/api/pos/customers');
-    const customersJson = await customersResponse.json();
-    const customerSelect = document.getElementById('saleCustomerId');
-    if (customerSelect && customersJson.success) {
-      customerSelect.innerHTML = '<option value="">کڕیاری نوێ / بێ کڕیار</option>' +
-        customersJson.data.map(customer => `
-          <option value="${customer.id}" data-name="${escHtml(customer.name)}">
-            ${escHtml(customer.name)}${customer.phone ? ` - ${escHtml(customer.phone)}` : ''}
-          </option>
-        `).join('');
+    try {
+      const customersResponse = await fetch('/api/pos/customers');
+      const customersJson = await customersResponse.json();
+      const customerSelect = document.getElementById('saleCustomerId');
+      if (customerSelect && customersJson.success) {
+        customerSelect.innerHTML = '<option value="">کڕیاری نوێ / بێ کڕیار</option>' +
+          customersJson.data.map(customer => `
+            <option value="${customer.id}" data-name="${escHtml(customer.name)}">
+              ${escHtml(customer.name)}${customer.phone ? ` - ${escHtml(customer.phone)}` : ''}
+            </option>
+          `).join('');
+      }
+    } catch (customerErr) {
+      console.warn('Could not load customers for sale modal:', customerErr);
     }
   } catch (err) {
     console.error('Error loading products for sale modal:', err);
