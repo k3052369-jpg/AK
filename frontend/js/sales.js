@@ -25,10 +25,16 @@ async function loadSalesSummary() {
     const json = await res.json();
     if (!json.success) return;
     const d = json.data;
-    document.getElementById('salesTodayRevenue').textContent  = Number(d.today_revenue  || 0).toLocaleString();
-    document.getElementById('salesMonthRevenue').textContent  = Number(d.month_revenue  || 0).toLocaleString();
-    document.getElementById('salesTotalOrders').textContent   = Number(d.total_orders   || 0).toLocaleString();
-    document.getElementById('salesTotalItems').textContent    = Number(d.total_items_sold || 0).toLocaleString();
+    const summaryUpdates = {
+      salesTodayRevenue: Number(d.today_revenue || 0).toLocaleString(),
+      salesMonthRevenue: Number(d.month_revenue || 0).toLocaleString(),
+      salesTotalOrders:  Number(d.total_orders || 0).toLocaleString(),
+      salesTotalItems:   Number(d.total_items_sold || 0).toLocaleString()
+    };
+    Object.entries(summaryUpdates).forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    });
   } catch (err) {
     console.error('Error loading sales summary:', err);
   }
