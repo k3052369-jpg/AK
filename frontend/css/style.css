@@ -3732,3 +3732,18 @@ body.compact-mobile .quick-action-card {
     gap: 8px !important;
   }
 }
+
+/* Force 'main' (سەرەکی) tab to NEVER display the close button */
+.safe-pos-tab[data-tab="main"] .tab-close,
+.safe-pos-tab[data-tab="dashboard"] .tab-close,
+.autopart-workspace-tab[data-tab="main"] .tab-close,
+.autopart-workspace-tab[data-tab="dashboard"] .tab-close {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
