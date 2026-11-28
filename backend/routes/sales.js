@@ -17,8 +17,9 @@ router.get('/', async (req, res) => {
     } = req.query;
 
     let query = `
-      SELECT s.id, s.quantity, s.unit_price, s.total_price, s.paid_amount,
+      SELECT s.id, s.quantity, s.unit_price, s.discount, s.total_price, s.paid_amount,
              s.customer_id,
+             s.stock_name, s.qr_code, s.photo,
              s.sale_date, s.customer_name, s.notes,
              p.name  AS product_name,
              p.part_number,
@@ -37,12 +38,12 @@ router.get('/', async (req, res) => {
     const countParams = [];
 
     if (search) {
-      const clause = ` AND (p.name LIKE ? OR s.customer_name LIKE ? OR p.part_number LIKE ?)`;
+      const clause = ` AND (p.name LIKE ? OR s.stock_name LIKE ? OR s.qr_code LIKE ? OR s.customer_name LIKE ? OR p.part_number LIKE ?)`;
       query += clause;
       countQuery += clause;
       const v = `%${search}%`;
-      params.push(v, v, v);
-      countParams.push(v, v, v);
+      params.push(v, v, v, v, v);
+      countParams.push(v, v, v, v, v);
     }
 
     if (from_date) {
@@ -136,17 +137,23 @@ router.post('/', async (req, res) => {
   try {
     await conn.beginTransaction();
 
-    const { product_id, quantity, unit_price, customer_id, customer_name, notes } = req.body;
+    const { product_id, stock_name, qr_code, photo, quantity, unit_price, discount, customer_id, customer_name, notes } = req.body;
     const productId = Number(product_id);
     const saleQuantity = Number(quantity);
     const saleUnitPrice = Number(unit_price);
-    const saleTotal = saleQuantity * saleUnitPrice;
+    const saleDiscount = discount === undefined || discount === '' ? 0 : Number(discount);
+    const grossTotal = saleQuantity * saleUnitPrice;
+    const saleTotal = Math.max(0, grossTotal - saleDiscount);
     const salePaid = req.body.paid_amount === undefined ? saleTotal : Number(req.body.paid_amount);
     const customerId = customer_id ? Number(customer_id) : null;
+    const cleanStockName = typeof stock_name === 'string' && stock_name.trim() ? stock_name.trim().slice(0, 255) : null;
+    const cleanQrCode = typeof qr_code === 'string' && qr_code.trim() ? qr_code.trim().slice(0, 255) : null;
+    const cleanPhoto = typeof photo === 'string' && photo.startsWith('data:image/') ? photo : null;
 
     if (!Number.isInteger(productId) || productId <= 0 ||
         !Number.isInteger(saleQuantity) || saleQuantity <= 0 ||
         !Number.isFinite(saleUnitPrice) || saleUnitPrice <= 0 ||
+        !Number.isFinite(saleDiscount) || saleDiscount < 0 || saleDiscount > grossTotal ||
         !Number.isFinite(salePaid) || salePaid < 0 || salePaid > saleTotal ||
         (customerId !== null && (!Number.isInteger(customerId) || customerId <= 0))) {
       await conn.rollback();
@@ -187,12 +194,16 @@ router.post('/', async (req, res) => {
 
     // Insert sale record
     const [result] = await conn.query(`
-      INSERT INTO sales (product_id, quantity, unit_price, customer_id, paid_amount, customer_name, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO sales (product_id, stock_name, qr_code, photo, quantity, unit_price, discount, customer_id, paid_amount, customer_name, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       productId,
+      cleanStockName || product.name,
+      cleanQrCode,
+      cleanPhoto,
       saleQuantity,
       saleUnitPrice,
+      saleDiscount,
       customerId,
       salePaid,
       customer_name || null,

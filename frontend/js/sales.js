@@ -6,6 +6,7 @@
 let salesCurrentPage = 1;
 const salesPageLimit = 20;
 let salesSearchTimer = null;
+let salePhotoDataUrl = '';
 
 // ─────────────────────────────────────────────────────────────
 // Called when the user switches to the Sales page
@@ -69,7 +70,7 @@ async function loadSales(page = 1) {
     const json = await res.json();
     const tbody = document.getElementById('salesTableBody');
     if (!json.success || json.data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-light)">هیچ فرۆشتنێک نەدۆزرایەوە</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:40px;color:var(--text-light)">هیچ فرۆشتنێک نەدۆزرایەوە</td></tr>`;
       document.getElementById('salesPagination').innerHTML = '';
       return;
     }
@@ -78,11 +79,18 @@ async function loadSales(page = 1) {
       <tr>
         <td>${(page - 1) * salesPageLimit + i + 1}</td>
         <td>
-          <strong>${escHtml(s.product_name)}</strong>
+          ${s.photo
+            ? `<img src="${escHtml(s.photo)}" alt="وێنە" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">`
+            : '<span style="color:var(--text-light)">—</span>'}
+        </td>
+        <td>
+          <strong>${escHtml(s.stock_name || s.product_name)}</strong>
           ${s.part_number ? `<br><small style="color:var(--text-light)">${escHtml(s.part_number)}</small>` : ''}
         </td>
+        <td>${s.qr_code ? `<code>${escHtml(s.qr_code)}</code>` : '<span style="color:var(--text-light)">—</span>'}</td>
         <td>${s.quantity}</td>
         <td>${Number(s.unit_price).toLocaleString()} IQD</td>
+        <td>${Number(s.discount || 0).toLocaleString()} IQD</td>
         <td><strong>${Number(s.total_price).toLocaleString()} IQD</strong></td>
         <td>${Number(s.paid_amount || 0).toLocaleString()} IQD</td>
         <td class="${Number(s.total_price) > Number(s.paid_amount || 0) ? 'pos-debt' : 'pos-credit'}">${Math.max(0, Number(s.total_price) - Number(s.paid_amount || 0)).toLocaleString()} IQD</td>
@@ -134,16 +142,20 @@ async function loadProductsForSaleModal() {
     if (!sel || !json.success) return;
     sel.innerHTML = '<option value="">-- بەرهەمێک هەڵبژێرە --</option>' +
       json.data.map(p => `
-        <option value="${p.id}" data-price="${p.sell_price_iqd}" data-qty="${p.quantity}" data-expiry="${escHtml(p.expiry_date || '')}" ${Number(p.quantity) <= 0 ? 'disabled' : ''}>
+        <option value="${p.id}" data-name="${escHtml(p.name)}" data-part-number="${escHtml(p.part_number || '')}" data-price="${p.sell_price_iqd}" data-qty="${p.quantity}" data-expiry="${escHtml(p.expiry_date || '')}" ${Number(p.quantity) <= 0 ? 'disabled' : ''}>
           ${escHtml(p.name)}${p.part_number ? ` (${p.part_number})` : ''} — مەخزەن: ${p.quantity}
         </option>
       `).join('');
 
-    // Auto‑fill price when product is selected
+    // Auto‑fill price and stock name when product is selected
     sel.onchange = function() {
       const opt = this.selectedOptions[0];
+      const stockNameInput = document.getElementById('saleStockName');
+      const qrInput = document.getElementById('saleQrCode');
       if (opt && opt.dataset.price) {
         document.getElementById('saleUnitPrice').value = opt.dataset.price;
+        if (stockNameInput && opt.dataset.name) stockNameInput.value = opt.dataset.name;
+        if (qrInput && !qrInput.value.trim() && opt.dataset.partNumber) qrInput.value = opt.dataset.partNumber;
         const quantityInput = document.getElementById('saleQuantity');
         quantityInput.max = opt.dataset.qty;
         quantityInput.value = 1;
@@ -158,6 +170,23 @@ async function loadProductsForSaleModal() {
         if (stockHint) stockHint.textContent = '';
       }
     };
+    const qrInput = document.getElementById('saleQrCode');
+    if (qrInput) {
+      qrInput.oninput = function() {
+        const code = this.value.trim().toLowerCase();
+        if (!code) return;
+        const match = Array.from(sel.options).find(opt =>
+          !opt.disabled && opt.value && (
+            (opt.dataset.partNumber || '').toLowerCase() === code ||
+            opt.value === code
+          )
+        );
+        if (match && sel.value !== match.value) {
+          sel.value = match.value;
+          sel.onchange();
+        }
+      };
+    }
     document.getElementById('saleQuantity').oninput = updateSaleTotal;
     document.getElementById('saleUnitPrice').oninput = updateSaleTotal;
     const customersResponse = await fetch('/api/pos/customers');
@@ -182,9 +211,16 @@ async function loadProductsForSaleModal() {
 async function openAddSaleModal() {
   await loadProductsForSaleModal();
   document.getElementById('saleProductId').value    = '';
+  const stockNameInput = document.getElementById('saleStockName');
+  if (stockNameInput) stockNameInput.value = '';
+  const qrInput = document.getElementById('saleQrCode');
+  if (qrInput) qrInput.value = '';
+  clearSalePhoto();
   document.getElementById('saleQuantity').value     = 1;
   document.getElementById('saleQuantity').removeAttribute('max');
   document.getElementById('saleUnitPrice').value    = '';
+  const discountInput = document.getElementById('saleDiscount');
+  if (discountInput) discountInput.value = '0';
   const customerSelect = document.getElementById('saleCustomerId');
   if (customerSelect) customerSelect.value = '';
   const paidInput = document.getElementById('salePaidAmount');
@@ -200,10 +236,54 @@ async function openAddSaleModal() {
   openModal('addSaleModal');
 }
 
+function handleSalePhotoChange(event) {
+  const file = event.target?.files?.[0];
+  if (!file) {
+    clearSalePhoto();
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const rawDataUrl = e.target?.result || '';
+    const img = new Image();
+    img.onload = function() {
+      const maxDim = 800;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      salePhotoDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      const preview = document.getElementById('salePhotoPreview');
+      const wrap = document.getElementById('salePhotoPreviewWrap');
+      if (preview) preview.src = salePhotoDataUrl;
+      if (wrap) wrap.style.display = 'flex';
+    };
+    img.src = rawDataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSalePhoto() {
+  salePhotoDataUrl = '';
+  const input = document.getElementById('salePhotoInput');
+  if (input) input.value = '';
+  const preview = document.getElementById('salePhotoPreview');
+  if (preview) preview.src = '';
+  const wrap = document.getElementById('salePhotoPreviewWrap');
+  if (wrap) wrap.style.display = 'none';
+}
+
 function updateSaleTotal() {
   const quantity = Number(document.getElementById('saleQuantity')?.value || 0);
   const unitPrice = Number(document.getElementById('saleUnitPrice')?.value || 0);
-  const total = quantity * unitPrice;
+  const discount = Math.max(0, Number(document.getElementById('saleDiscount')?.value || 0));
+  const total = Math.max(0, (quantity * unitPrice) - discount);
   const totalElement = document.getElementById('saleTotalPreview');
   if (totalElement) totalElement.textContent = total.toLocaleString();
   const paidInput = document.getElementById('salePaidAmount');
@@ -219,8 +299,14 @@ function updateSaleTotal() {
 async function submitSale() {
   const productSelect = document.getElementById('saleProductId');
   const product_id    = productSelect.value;
+  const stock_name    = (document.getElementById('saleStockName')?.value || '').trim();
+  const qr_code       = (document.getElementById('saleQrCode')?.value || '').trim();
+  const photo         = salePhotoDataUrl || null;
   const quantity      = Number(document.getElementById('saleQuantity').value);
   const unit_price    = Number(document.getElementById('saleUnitPrice').value);
+  const discount      = Number(document.getElementById('saleDiscount')?.value || 0);
+  const grossTotal    = quantity * unit_price;
+  const netTotal      = Math.max(0, grossTotal - discount);
   const customerSelect = document.getElementById('saleCustomerId');
   const customer_id = customerSelect?.value || null;
   const selectedCustomerName = customerSelect?.selectedOptions[0]?.dataset.name || '';
@@ -232,15 +318,19 @@ async function submitSale() {
     showToast('تکایە بەرهەم، بڕ و نرخ پڕ بکەرەوە', 'error');
     return;
   }
-  if (!Number.isFinite(paid_amount) || paid_amount < 0 || paid_amount > quantity * unit_price) {
+  if (!Number.isFinite(discount) || discount < 0 || discount > grossTotal) {
+    showToast('بڕی داشکاندن دروست نییە', 'error');
+    return;
+  }
+  if (!Number.isFinite(paid_amount) || paid_amount < 0 || paid_amount > netTotal) {
     showToast('بڕی پارەدان دروست نییە', 'error');
     return;
   }
-  if (paid_amount < quantity * unit_price && !customer_id) {
+  if (paid_amount < netTotal && !customer_id) {
     showToast('بۆ فرۆشتنی قەرزدار کڕیار هەڵبژێرە', 'error');
     return;
   }
-  if (paid_amount < quantity * unit_price && typeof posSettings !== 'undefined' && posSettings.allow_credit_sales === 'false') {
+  if (paid_amount < netTotal && typeof posSettings !== 'undefined' && posSettings.allow_credit_sales === 'false') {
     showToast('فرۆشتنی قەرزدار لە ڕێکخستنەکان ناچالاک کراوە', 'error');
     return;
   }
@@ -259,7 +349,7 @@ async function submitSale() {
     return;
   }
   if (typeof posSettings !== 'undefined' && posSettings.confirm_sales === 'true' &&
-      !confirm(`دڵنیایت لە تۆمارکردنی فرۆشتنی بە بڕی ${(quantity * unit_price).toLocaleString()} IQD؟`)) {
+      !confirm(`دڵنیایت لە تۆمارکردنی فرۆشتنی بە بڕی ${netTotal.toLocaleString()} IQD؟`)) {
     return;
   }
 
@@ -269,8 +359,12 @@ async function submitSale() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         product_id,
+        stock_name,
+        qr_code,
+        photo,
         quantity: parseInt(quantity),
         unit_price: parseFloat(unit_price),
+        discount: parseFloat(discount),
         paid_amount,
         customer_id,
         customer_name,
