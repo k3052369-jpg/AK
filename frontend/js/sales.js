@@ -136,10 +136,11 @@ function salesSearchDebounce() {
 // ─────────────────────────────────────────────────────────────
 async function loadProductsForSaleModal() {
   try {
-    const res  = await fetch('/api/products?limit=500');
-    const json = await res.json();
+    const json = typeof apiCall === 'function'
+      ? await apiCall('/products?limit=500')
+      : await (await fetch('/api/products?limit=500')).json();
     const sel  = document.getElementById('saleProductId');
-    if (!sel || !json.success) return;
+    if (!sel || !json || !json.success || !Array.isArray(json.data)) return;
     sel.innerHTML = '<option value="">-- بەرهەمێک هەڵبژێرە --</option>' +
       json.data.map(p => `
         <option value="${p.id}" data-name="${escHtml(p.name)}" data-part-number="${escHtml(p.part_number || '')}" data-price="${p.sell_price_iqd}" data-qty="${p.quantity}" data-expiry="${escHtml(p.expiry_date || '')}" ${Number(p.quantity) <= 0 ? 'disabled' : ''}>
