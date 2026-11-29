@@ -298,6 +298,7 @@ function handlePosModule(moduleId) {
     case 'pos-backup':
       // پاشەکەوتی داتاکان
       openPosTab('backup', 'پاشەکەوتی داتاکان', 'backup');
+      if (typeof renderRecoveryPoints === 'function') renderRecoveryPoints();
       break;
 
     default:

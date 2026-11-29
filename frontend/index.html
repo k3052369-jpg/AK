@@ -1570,8 +1570,38 @@
             <p style="color:#475569;font-size:13px;margin-bottom:16px">هەناردەکردنی هەموو داتاکانی سیستەم (بەرهەم، فرۆشتن، جۆر، کۆمپانیا، کڕیار و مەسروفات) بۆ یەک فایلی Excel یان هاوردەکردنی بەرهەم لە Excel.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button class="btn btn-success" onclick="exportAllToExcel()">📊 هەناردەکردنی هەموو سیستەم بۆ Excel (.xlsx)</button>
-              <button class="btn btn-outline" onclick="triggerExcelProductImport()">📥 هاوردەکردنی بەرهەم لە Excel</button>
+              <button class="btn btn-outline" onclick="triggerExcelProductImport()">📥 هاوردەکردن لە Excel</button>
               <button class="btn btn-outline" onclick="downloadProductsExcelTemplate()">📄 داگرتنی نموونەی Excel</button>
+            </div>
+          </div>
+
+          <div style="margin-top:24px;background:#eff6ff;padding:20px;border-radius:10px;border:1px solid #93c5fd">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+              <div>
+                <h3 style="margin:0 0 4px 0;color:#1e3a8a">♻️ سیستەمی گەڕاندنەوە و خاڵەکانی سەلامەتی (Recovery System)</h3>
+                <p style="margin:0;color:#475569;font-size:13px">هەموو ڕۆژێک و پێش هەر گەڕاندنەوەیەک، خاڵێکی سەلامەتی بە شێوەی خۆکار دروست دەکرێت بۆ پاراستنی داتاکانت.</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="text" id="recoveryPointLabel" placeholder="ناوی خاڵی گەڕاندنەوە (ئارەزوومەندانە)..." style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;min-width:220px">
+                <button class="btn btn-primary" onclick="createManualRecoveryPoint()">📸 دروستکردنی خاڵی گەڕاندنەوە</button>
+                <button class="btn btn-danger btn-sm" onclick="emergencyFactoryReset()">🔄 ڕیسێتی سەرەتایی</button>
+              </div>
+            </div>
+            <div class="table-container" style="background:#fff;border-radius:8px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ناو / وەسف</th>
+                    <th>سەرچاوە</th>
+                    <th>کات و بەروار</th>
+                    <th>ناوەڕۆک</th>
+                    <th>کردار</th>
+                  </tr>
+                </thead>
+                <tbody id="recoveryPointsTableBody">
+                  <tr><td colspan="5" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -1965,6 +1995,7 @@
   <script src="js/pos-launcher.js"></script>
   <script src="js/pos-sell.js?v=1"></script>
   <script src="js/excel.js?v=1"></script>
+  <script src="js/recovery.js?v=1"></script>
   <script src="js/qr.js"></script>
 
   <!-- PWA Service Worker Registration -->
