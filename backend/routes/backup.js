@@ -238,6 +238,21 @@ router.post('/restore', async (req, res) => {
     await conn.query('SET FOREIGN_KEY_CHECKS = 0');
 
     const restoredCounts = {};
+    const warnings = [];
+
+    const formatSqlValue = (val, colType = '') => {
+      if (val === undefined || val === null || val === '') return null;
+      if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(val)) {
+        const d = new Date(val);
+        if (!Number.isNaN(d.getTime())) {
+          const pad = n => String(n).padStart(2, '0');
+          const datePart = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+          if (colType.toLowerCase() === 'date') return datePart;
+          return `${datePart} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+        }
+      }
+      return val;
+    };
 
     for (const table of RESTORABLE_TABLES) {
       const rows = data[table];
@@ -247,20 +262,32 @@ router.post('/restore', async (req, res) => {
         await conn.query(`DELETE FROM ${table}`);
         if (rows.length > 0) {
           const [colsInfo] = await conn.query(`SHOW COLUMNS FROM ${table}`);
-          const validCols = colsInfo.map(c => c.Field);
-          const keys = Object.keys(rows[0]).filter(k => validCols.includes(k));
-          if (keys.length > 0) {
+          const colTypeMap = {};
+          const validCols = colsInfo.map(c => {
+            colTypeMap[c.Field] = c.Type || '';
+            return c.Field;
+          });
+
+          for (const row of rows) {
+            const keys = Object.keys(row).filter(k => {
+              if (!validCols.includes(k)) return false;
+              if (k === 'id') {
+                const numId = Number(row.id);
+                if (!Number.isInteger(numId) || numId <= 0 || numId > 2147483647) return false;
+              }
+              return true;
+            });
+            if (keys.length === 0) continue;
             const placeholders = keys.map(() => '?').join(', ');
             const sql = `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${placeholders})`;
-            for (const row of rows) {
-              const values = keys.map(k => (row[k] === undefined ? null : row[k]));
-              await conn.query(sql, values);
-            }
+            const values = keys.map(k => formatSqlValue(row[k], colTypeMap[k]));
+            await conn.query(sql, values);
           }
         }
         restoredCounts[table] = rows.length;
       } catch (tableErr) {
         console.warn(`Skipping table ${table} during restore:`, tableErr.message);
+        warnings.push(`${table}: ${tableErr.message}`);
       }
     }
 
@@ -271,6 +298,7 @@ router.post('/restore', async (req, res) => {
       success: true,
       message: 'سیستەم بە سەرکەوتوویی گەڕێندرایەوە',
       restoredCounts,
+      warnings,
       safetySnapshot
     });
   } catch (err) {

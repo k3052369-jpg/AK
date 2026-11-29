@@ -5,6 +5,10 @@
 const RECOVERY_STORAGE_KEY = 'autopart_recovery_snapshots';
 const RECOVERY_MAX_LOCAL = 10;
 
+function getRecoveryApiBase() {
+  return typeof API_BASE !== 'undefined' ? API_BASE : '/api';
+}
+
 function readRecoveryLocalKey(key, fallback) {
   try {
     const raw = localStorage.getItem('autopart_' + key);
@@ -110,7 +114,7 @@ async function createManualRecoveryPoint() {
 
   let savedOnServer = false;
   try {
-    const res = await fetch('/api/backup/snapshots', {
+    const res = await fetch(`${getRecoveryApiBase()}/backup/snapshots`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ label })
@@ -184,19 +188,37 @@ async function restoreSystemFromPayload(payload, sourceLabel = 'Backup') {
   applyRecoveryToLocalStorage(payload);
 
   // Also restore MySQL database if backend is running
+  let serverResult = null;
   try {
-    const res = await fetch('/api/backup/restore', {
+    const res = await fetch(`${getRecoveryApiBase()}/backup/restore`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ backup: payload })
     });
-    await res.json().catch(() => ({}));
+    serverResult = await res.json().catch(() => null);
   } catch (e) {
     // Offline fallback already applied above
   }
 
-  showToast('✅ سیستەم بە سەرکەوتوویی گەڕێندرایەوە! پەڕەکە نوێ دەکرێتەوە...', 'success');
-  setTimeout(() => window.location.reload(), 1000);
+  // Refresh all UI sections immediately
+  try {
+    if (typeof loadDashboard === 'function') await loadDashboard();
+    if (typeof loadProducts === 'function') await loadProducts(1);
+    if (typeof loadCategories === 'function') await loadCategories();
+    if (typeof loadSuppliers === 'function') await loadSuppliers();
+    if (typeof loadSales === 'function') await loadSales(1);
+    if (typeof loadSalesSummary === 'function') await loadSalesSummary();
+    if (typeof loadCategoriesDropdown === 'function') await loadCategoriesDropdown();
+    await renderRecoveryPoints();
+  } catch (e) {
+    // Ignore UI refresh errors for inactive tabs
+  }
+
+  if (serverResult && Array.isArray(serverResult.warnings) && serverResult.warnings.length > 0) {
+    showToast(`⚠️ گەڕاندنەوە تەواوبوو بەڵام هەندێک ئاگاداری هەبوو`, 'warning');
+  } else {
+    showToast('✅ سیستەم بە سەرکەوتوویی گەڕێندرایەوە!', 'success');
+  }
 }
 
 async function restoreFromRecoveryPoint(source, id) {
@@ -205,7 +227,7 @@ async function restoreFromRecoveryPoint(source, id) {
     if (!confirmed) return;
     saveLocalRecoverySnapshot('خاڵی سەلامەتی پێش گەڕاندنەوە');
     try {
-      const res = await fetch('/api/backup/restore', {
+      const res = await fetch(`${getRecoveryApiBase()}/backup/restore`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ snapshotId: id })
@@ -214,14 +236,17 @@ async function restoreFromRecoveryPoint(source, id) {
       if (res.ok && json.success) {
         // Also pull latest snapshot JSON to sync localStorage
         try {
-          const dlRes = await fetch(`/api/backup/snapshots/${encodeURIComponent(id)}`);
+          const dlRes = await fetch(`${getRecoveryApiBase()}/backup/snapshots/${encodeURIComponent(id)}`);
           const snapJson = await dlRes.json();
           if (snapJson && snapJson.data) applyRecoveryToLocalStorage(snapJson);
         } catch (e) {
           // Ignore sync error
         }
+        if (typeof loadDashboard === 'function') await loadDashboard();
+        if (typeof loadProducts === 'function') await loadProducts(1);
+        if (typeof loadSales === 'function') await loadSales(1);
+        await renderRecoveryPoints();
         showToast('✅ سیستەم لە سێرڤەرەوە گەڕێندرایەوە!', 'success');
-        setTimeout(() => window.location.reload(), 1000);
         return;
       }
       showToast(json.message || 'هەڵە لە گەڕاندنەوە', 'error');
@@ -242,7 +267,7 @@ async function restoreFromRecoveryPoint(source, id) {
 
 function downloadRecoveryPoint(source, id) {
   if (source === 'server') {
-    window.location.href = `/api/backup/snapshots/${encodeURIComponent(id)}`;
+    window.location.href = `${getRecoveryApiBase()}/backup/snapshots/${encodeURIComponent(id)}`;
     return;
   }
   const found = getLocalRecoverySnapshots().find(s => s.id === id);
@@ -262,7 +287,7 @@ async function deleteRecoveryPoint(source, id) {
   if (!confirm('ئایا دڵنیایت لە سڕینەوەی ئەم خاڵەی گەڕاندنەوە؟')) return;
   if (source === 'server') {
     try {
-      await fetch(`/api/backup/snapshots/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await fetch(`${getRecoveryApiBase()}/backup/snapshots/${encodeURIComponent(id)}`, { method: 'DELETE' });
     } catch (e) {
       // Ignore
     }
@@ -281,7 +306,7 @@ async function renderRecoveryPoints() {
   const localPoints = getLocalRecoverySnapshots().map(s => ({ ...s, source: 'local' }));
   let serverPoints = [];
   try {
-    const res = await fetch('/api/backup/snapshots');
+    const res = await fetch(`${getRecoveryApiBase()}/backup/snapshots`);
     const json = await res.json();
     if (res.ok && json.success && Array.isArray(json.data)) {
       serverPoints = json.data.map(s => ({ ...s, source: 'server' }));
@@ -352,7 +377,7 @@ async function triggerPosBackup() {
   showToast('💾 ئامادەکردنی باکئەپی تەواوی سیستەم...', 'info');
   let payload = null;
   try {
-    const res = await fetch('/api/backup/export');
+    const res = await fetch(`${getRecoveryApiBase()}/backup/export`);
     if (res.ok) {
       payload = await res.json();
     }

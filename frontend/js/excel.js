@@ -392,7 +392,7 @@ async function parseExcelBackupWorkbook(file) {
     const categoryName = String(pickExcelField(row, ['جۆر', 'category', 'category_name'])).trim();
     const matchedCat = existingCategories.find(c => String(c.name).trim().toLowerCase() === categoryName.toLowerCase());
     return {
-      id: Number(pickExcelField(row, ['id', '#'])) || (Date.now() + idx),
+      id: Number(pickExcelField(row, ['id', '#'])) || (idx + 1),
       name,
       category_id: matchedCat ? matchedCat.id : (existingCategories[0]?.id || 1),
       category_name: categoryName || (matchedCat ? matchedCat.name : 'گشتی'),
@@ -425,7 +425,7 @@ async function parseExcelBackupWorkbook(file) {
         const productName = String(pickExcelField(row, ['بەرهەم / کاڵا', 'بەرهەم', 'product_name', 'stock_name', 'name'])).trim();
         if (!productName) return null;
         return {
-          id: Number(pickExcelField(row, ['#', 'id'])) || (Date.now() + idx),
+          id: Number(pickExcelField(row, ['#', 'id'])) || (idx + 1),
           product_name: productName,
           stock_name: productName,
           qr_code: String(pickExcelField(row, ['بارکۆد / QR', 'qr_code', 'barcode'])).trim(),
@@ -485,7 +485,7 @@ async function parseExcelBackupWorkbook(file) {
         const title = String(pickExcelField(row, ['ناونیشان / بابەت', 'title', 'category'])).trim();
         if (!title) return null;
         return {
-          id: Number(pickExcelField(row, ['id', '#'])) || (Date.now() + idx),
+          id: Number(pickExcelField(row, ['id', '#'])) || (idx + 1),
           title,
           amount: Number(pickExcelField(row, ['بڕ', 'amount'])) || 0,
           expense_date: String(pickExcelField(row, ['بەروار', 'expense_date', 'date']) || new Date().toISOString().slice(0, 10)).trim(),
