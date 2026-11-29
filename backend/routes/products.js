@@ -141,7 +141,7 @@ router.post('/', async (req, res) => {
     const {
       name, category_id, brand, model, part_number, barcode,
       quantity, buy_price_iqd, sell_price_iqd, buy_price_usd, sell_price_usd,
-      min_stock, location, expiry_date, description
+      min_stock, location, expiry_date, description, photo
     } = req.body;
 
     if (!name) {
@@ -151,12 +151,12 @@ router.post('/', async (req, res) => {
     const [result] = await db.query(
       `INSERT INTO products (name, category_id, brand, model, part_number, barcode,
         quantity, buy_price_iqd, sell_price_iqd, buy_price_usd, sell_price_usd,
-        min_stock, location, expiry_date, description)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        min_stock, location, expiry_date, description, photo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [name, category_id || null, brand, model, part_number, barcode,
        quantity || 0, buy_price_iqd || 0, sell_price_iqd || 0,
        buy_price_usd || 0, sell_price_usd || 0,
-       min_stock || 5, location, expiry_date || null, description]
+       min_stock || 5, location, expiry_date || null, description, photo || null]
     );
 
     const [newProduct] = await db.query(
@@ -177,19 +177,19 @@ router.put('/:id', async (req, res) => {
     const {
       name, category_id, brand, model, part_number, barcode,
       quantity, buy_price_iqd, sell_price_iqd, buy_price_usd, sell_price_usd,
-      min_stock, location, expiry_date, description
+      min_stock, location, expiry_date, description, photo
     } = req.body;
 
     await db.query(
       `UPDATE products SET
         name = ?, category_id = ?, brand = ?, model = ?, part_number = ?, barcode = ?,
         quantity = ?, buy_price_iqd = ?, sell_price_iqd = ?, buy_price_usd = ?, sell_price_usd = ?,
-        min_stock = ?, location = ?, expiry_date = ?, description = ?
+        min_stock = ?, location = ?, expiry_date = ?, description = ?, photo = ?
        WHERE id = ?`,
       [name, category_id || null, brand, model, part_number, barcode,
        quantity || 0, buy_price_iqd || 0, sell_price_iqd || 0,
        buy_price_usd || 0, sell_price_usd || 0,
-       min_stock || 5, location, expiry_date || null, description, req.params.id]
+       min_stock || 5, location, expiry_date || null, description, photo || null, req.params.id]
     );
 
     const [updated] = await db.query(

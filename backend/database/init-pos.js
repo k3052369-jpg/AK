@@ -110,6 +110,7 @@ async function initPosTables() {
     const addedPaidAmount = await ensureColumn(connection, 'sales', 'paid_amount', 'DECIMAL(15,2) NOT NULL DEFAULT 0');
     await ensureColumn(connection, 'products', 'brand', 'VARCHAR(150) NULL');
     await ensureColumn(connection, 'products', 'expiry_date', 'DATE NULL');
+    await ensureColumn(connection, 'products', 'photo', 'LONGTEXT NULL');
     if (addedPaidAmount) {
       await connection.query('UPDATE sales SET paid_amount = total_price');
     }

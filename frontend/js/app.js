@@ -1315,10 +1315,52 @@ function openAddProductModal() {
   document.getElementById('productSellPriceUSD').value = '0';
   document.getElementById('productMinStock').value = '5';
   document.getElementById('productModalTitle').textContent = '➕ زیادکردنی بەرهەمی نوێ';
+  clearProductPhoto();
   updateRateDisplays(getExchangeRate());
   updateProfitPreview();
   loadCategoriesDropdown('productCategory');
   openModal('productModal');
+}
+
+// ===== Product Photo Handlers =====
+window._productPhotoBase64 = null;
+
+function handleProductPhotoChange(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('وێنەکە زۆر گەورەیە (بەرزترین 5MB)', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const MAX = 800;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) { if (w > h) { h = Math.round(h * MAX / w); w = MAX; } else { w = Math.round(w * MAX / h); h = MAX; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const b64 = canvas.toDataURL('image/jpeg', 0.8);
+      window._productPhotoBase64 = b64;
+      document.getElementById('productPhotoPreview').src = b64;
+      document.getElementById('productPhotoPreviewWrap').style.display = 'block';
+      document.getElementById('productPhotoPlaceholder').style.display = 'none';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearProductPhoto(e) {
+  if (e) e.stopPropagation();
+  window._productPhotoBase64 = null;
+  const inp = document.getElementById('productPhotoInput');
+  if (inp) inp.value = '';
+  const prev = document.getElementById('productPhotoPreview');
+  if (prev) prev.src = '';
+  const wrap = document.getElementById('productPhotoPreviewWrap');
+  if (wrap) wrap.style.display = 'none';
+  const ph = document.getElementById('productPhotoPlaceholder');
+  if (ph) ph.style.display = 'block';
 }
 
 // Edit Product
@@ -1342,6 +1384,16 @@ async function editProduct(id) {
     document.getElementById('productExpiryDate').value = p.expiry_date ? String(p.expiry_date).slice(0, 10) : '';
     document.getElementById('productDescription').value = p.description || '';
     document.getElementById('productModalTitle').textContent = '✏️ دەستکاریکردنی بەرهەم';
+
+    // Load existing photo if any
+    if (p.photo) {
+      window._productPhotoBase64 = p.photo;
+      document.getElementById('productPhotoPreview').src = p.photo;
+      document.getElementById('productPhotoPreviewWrap').style.display = 'block';
+      document.getElementById('productPhotoPlaceholder').style.display = 'none';
+    } else {
+      clearProductPhoto();
+    }
 
     updateRateDisplays(getExchangeRate());
     updateProfitPreview();
@@ -1374,7 +1426,8 @@ async function saveProduct(e) {
     min_stock: parseInt(document.getElementById('productMinStock').value) || 5,
     location: document.getElementById('productLocation').value,
     expiry_date: document.getElementById('productExpiryDate').value || null,
-    description: document.getElementById('productDescription').value
+    description: document.getElementById('productDescription').value,
+    photo: window._productPhotoBase64 || null
   };
 
   try {
@@ -1401,6 +1454,7 @@ async function saveProduct(e) {
       document.getElementById('productLocation').value = '';
       document.getElementById('productExpiryDate').value = '';
       document.getElementById('productDescription').value = '';
+      clearProductPhoto();
       
       updateProfitPreview();
       
