@@ -1996,7 +1996,40 @@
   <script src="js/pos-sell.js?v=1"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>
+  <script src="js/rezz-ai.js?v=1"></script>
   <script src="js/qr.js"></script>
+
+  <!-- Rezz Offline AI Assistant Widget -->
+  <div class="rezz-ai-widget" id="rezzAiWidget">
+    <div class="rezz-ai-panel" id="rezzAiPanel">
+      <div class="rezz-ai-header">
+        <div class="rezz-ai-title">
+          <span>🤖 Rezz</span>
+          <span class="rezz-offline-pill">Offline AI</span>
+        </div>
+        <div class="rezz-ai-header-actions">
+          <button type="button" class="rezz-icon-btn" onclick="clearRezzChat()" title="پاککردنەوەی گفتوگۆ">🗑️</button>
+          <button type="button" class="rezz-icon-btn" onclick="toggleRezzPanel(false)" title="داخستن">✕</button>
+        </div>
+      </div>
+      <div class="rezz-quick-bar">
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('ڕاپۆرتی گشتی')">📊 ڕاپۆرت</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('کاڵا کەمبووەکان')">⚠️ ستۆک</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('فرۆشتنی ئەمڕۆ')">💰 فرۆشتن</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('قەرزەکان')">👥 قەرز</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('100$')">💱 100$</button>
+      </div>
+      <div class="rezz-chat-messages" id="rezzChatMessages"></div>
+      <form class="rezz-chat-input-row" onsubmit="event.preventDefault(); sendRezzMessage();">
+        <input type="text" id="rezzChatInput" placeholder="پرسیار لە Rezz بکە (کاڵا، فرۆشتن، قەرز...)">
+        <button type="submit" class="rezz-send-btn">ناردن</button>
+      </form>
+    </div>
+    <button type="button" class="rezz-ai-fab" onclick="toggleRezzPanel()">
+      <span>🤖</span>
+      <span>Rezz AI</span>
+    </button>
+  </div>
 
   <!-- PWA Service Worker Registration -->
   <script>
