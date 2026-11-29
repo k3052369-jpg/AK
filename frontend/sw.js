@@ -1,13 +1,15 @@
 // Auto Part - Service Worker for PWA / Offline support
-const CACHE_NAME = 'autopart-v9';
+const CACHE_NAME = 'autopart-v10';
 const ASSETS = [
   './index.html',
   './css/style.css',
+  './js/vendor/xlsx.full.min.js',
   './js/app.js',
   './js/sales.js',
   './js/pos.js',
   './js/pos-launcher.js',
   './js/pos-sell.js',
+  './js/excel.js',
   './js/qr.js',
   './manifest.json'
 ];

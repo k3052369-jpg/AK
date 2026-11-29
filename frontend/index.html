@@ -453,9 +453,16 @@
               <button class="btn btn-success" onclick="openAddProductModal()">
                 ➕ زیادکردنی بەرهەم
               </button>
-              <button class="btn btn-outline" onclick="exportProducts()">
-                📥 جاپکردنی بەرهەمەکان (CSV)
+              <button class="btn btn-outline" onclick="exportProductsToExcel()">
+                📊 هەناردە بۆ Excel
               </button>
+              <button class="btn btn-outline" onclick="triggerExcelProductImport()">
+                📥 هاوردەکردن لە Excel
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="downloadProductsExcelTemplate()" title="داگرتنی نموونەی Excel">
+                📄 نموونەی Excel
+              </button>
+              <input type="file" id="excelProductImportInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsFromExcel(event)">
             </div>
           </div>
 
@@ -528,7 +535,7 @@
             <div class="panel-title">📁 لیستی جۆرەکان</div>
             <div class="btn-group">
               <button class="btn btn-success" onclick="openAddCategoryModal()">➕ زیادکردنی جۆر</button>
-              <button class="btn btn-outline" onclick="exportCategories()">📥 جاپکردنی جۆرەکان (CSV)</button>
+              <button class="btn btn-outline" onclick="exportCategoriesToExcel()">📊 هەناردە بۆ Excel</button>
             </div>
           </div>
           <div class="table-container">
@@ -555,7 +562,7 @@
             <div class="panel-title">🏢 لیستی کۆمپانیاکان</div>
             <div class="btn-group">
               <button class="btn btn-success" onclick="openAddSupplierModal()">➕ زیادکردنی کۆمپانیا</button>
-              <button class="btn btn-outline" onclick="exportSuppliers()">📥 جاپکردنی کۆمپانیاکان (CSV)</button>
+              <button class="btn btn-outline" onclick="exportSuppliersToExcel()">📊 هەناردە بۆ Excel</button>
             </div>
           </div>
           <div class="table-container">
@@ -583,6 +590,7 @@
             <div class="panel-title">💰 لیستی فرۆشتنەکان</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <input type="text" id="salesSearch" placeholder="🔍 گەڕان..." style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;width:180px" oninput="salesSearchDebounce()">
+              <button class="btn btn-outline" onclick="exportSalesToExcel()">📊 هەناردە بۆ Excel</button>
               <button class="btn btn-success" onclick="openAddSaleModal()">➕ فرۆشتنی نوێ</button>
             </div>
           </div>
@@ -794,6 +802,9 @@
         <div class="panel">
           <div class="panel-header">
             <div class="panel-title">👥 کڕیار و هەژماری قەرز</div>
+            <div class="btn-group">
+              <button class="btn btn-outline" onclick="exportCustomersToExcel()">📊 هەناردە بۆ Excel</button>
+            </div>
           </div>
           <form id="customerForm" class="pos-entry-form" onsubmit="createCustomer(event)">
             <div class="form-group"><label for="customerName">ناوی کڕیار *</label><input id="customerName" required maxlength="150"></div>
@@ -1553,6 +1564,16 @@
               <button class="btn btn-outline" onclick="document.getElementById('posBackupFileInput').click()">📂 هەڵبژاردنی فایلی باکئەپ</button>
             </div>
           </div>
+
+          <div style="margin-top:24px;background:#f0fdf4;padding:20px;border-radius:10px;border:1px solid #86efac">
+            <h3 style="margin:0 0 8px 0;color:#166534">📊 بەستنەوەی سیستەم بە Excel (Microsoft Excel)</h3>
+            <p style="color:#475569;font-size:13px;margin-bottom:16px">هەناردەکردنی هەموو داتاکانی سیستەم (بەرهەم، فرۆشتن، جۆر، کۆمپانیا، کڕیار و مەسروفات) بۆ یەک فایلی Excel یان هاوردەکردنی بەرهەم لە Excel.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-success" onclick="exportAllToExcel()">📊 هەناردەکردنی هەموو سیستەم بۆ Excel (.xlsx)</button>
+              <button class="btn btn-outline" onclick="triggerExcelProductImport()">📥 هاوردەکردنی بەرهەم لە Excel</button>
+              <button class="btn btn-outline" onclick="downloadProductsExcelTemplate()">📄 داگرتنی نموونەی Excel</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1937,11 +1958,13 @@
     </div>
   </div>
 
+  <script src="js/vendor/xlsx.full.min.js"></script>
   <script src="js/app.js?v=3"></script>
   <script src="js/sales.js?v=3"></script>
   <script src="js/pos.js"></script>
   <script src="js/pos-launcher.js"></script>
   <script src="js/pos-sell.js?v=1"></script>
+  <script src="js/excel.js?v=1"></script>
   <script src="js/qr.js"></script>
 
   <!-- PWA Service Worker Registration -->
