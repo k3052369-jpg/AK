@@ -2005,39 +2005,19 @@
       <div class="rezz-ai-header">
         <div class="rezz-ai-title">
           <span>🤖 Rezz</span>
-          <span class="rezz-offline-pill" id="rezzStatusPill">🟡 Offline AI</span>
+          <span class="rezz-offline-pill">Offline AI</span>
         </div>
         <div class="rezz-ai-header-actions">
-          <button type="button" class="rezz-icon-btn" onclick="toggleRezzSettings()" title="ڕێکخستنی Online / API Key">⚙️</button>
           <button type="button" class="rezz-icon-btn" onclick="clearRezzChat()" title="پاککردنەوەی گفتوگۆ">🗑️</button>
           <button type="button" class="rezz-icon-btn" onclick="toggleRezzPanel(false)" title="داخستن">✕</button>
         </div>
       </div>
-      <div class="rezz-settings-drawer" id="rezzSettingsDrawer">
-        <div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:6px">ڕێکخستنی Rezz AI (Online / Offline)</div>
-        <div class="rezz-settings-row">
-          <select id="rezzSettingMode">
-            <option value="auto">خۆکار (Online + Offline)</option>
-            <option value="online">تەنها Online</option>
-            <option value="offline">تەنها Offline</option>
-          </select>
-          <select id="rezzSettingProvider">
-            <option value="auto">Auto (Gemini / OpenAI)</option>
-            <option value="gemini">Google Gemini</option>
-            <option value="openai">OpenAI</option>
-          </select>
-        </div>
-        <div class="rezz-settings-row" style="margin-top:6px">
-          <input type="password" id="rezzSettingApiKey" placeholder="API Key بنووسە (ئەگەر لە .env نەبێت)...">
-          <button type="button" class="rezz-send-btn" onclick="saveRezzSettings()">پاشەکەوت</button>
-        </div>
-      </div>
       <div class="rezz-quick-bar">
         <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('ڕاپۆرتی گشتی')">📊 ڕاپۆرت</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('reorder')">📦 پێشنیاری کڕین</button>
         <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('کاڵا کەمبووەکان')">⚠️ ستۆک</button>
         <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('فرۆشتنی ئەمڕۆ')">💰 فرۆشتن</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('قەرزەکان')">👥 قەرز</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('100$')">💱 100$</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('help')">❓ فەرمانەکان</button>
       </div>
       <div class="rezz-chat-messages" id="rezzChatMessages"></div>
       <form class="rezz-chat-input-row" onsubmit="event.preventDefault(); sendRezzMessage();">

@@ -4727,38 +4727,6 @@ body.compact-mobile .quick-action-card {
   cursor: pointer;
 }
 
-.rezz-offline-pill.online {
-  background: rgba(34, 197, 94, 0.35);
-  border-color: #86efac;
-  color: #fff;
-}
-
-.rezz-settings-drawer {
-  display: none;
-  padding: 10px;
-  background: #eff6ff;
-  border-bottom: 1px solid #bfdbfe;
-}
-
-.rezz-settings-drawer.open {
-  display: block;
-}
-
-.rezz-settings-row {
-  display: flex;
-  gap: 6px;
-}
-
-.rezz-settings-row select,
-.rezz-settings-row input {
-  flex: 1;
-  padding: 6px 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 12px;
-  background: #fff;
-}
-
 @media print {
   .rezz-ai-widget {
     display: none !important;
