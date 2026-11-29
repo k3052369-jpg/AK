@@ -382,6 +382,21 @@ async function triggerPosBackup() {
 function handleRestoreBackup(event) {
   const file = event?.target?.files?.[0];
   if (!file) return;
+
+  const isExcel = /\.(xlsx|xls|csv)$/i.test(file.name);
+  if (isExcel) {
+    if (typeof parseExcelBackupWorkbook !== 'function') {
+      showToast('کتێبخانەی Excel بارنەبووە', 'error');
+      event.target.value = '';
+      return;
+    }
+    parseExcelBackupWorkbook(file)
+      .then(payload => restoreSystemFromPayload(payload, file.name))
+      .catch(err => showToast('هەڵە لە خوێندنەوەی فایلی Excel: ' + err.message, 'error'))
+      .finally(() => { event.target.value = ''; });
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = async (e) => {
     try {

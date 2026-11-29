@@ -368,3 +368,146 @@ async function importProductsFromExcel(event) {
 function exportProducts() { return exportProductsToExcel(); }
 function exportCategories() { return exportCategoriesToExcel(); }
 function exportSuppliers() { return exportSuppliersToExcel(); }
+
+// ── Parse an Excel (.xlsx / .xls / .csv) file into a System Recovery/Backup Payload ──
+async function parseExcelBackupWorkbook(file) {
+  if (typeof XLSX === 'undefined') {
+    throw new Error('کتێبخانەی Excel بارنەبووە');
+  }
+
+  const buffer = await file.arrayBuffer();
+  const wb = XLSX.read(buffer, { type: 'array' });
+  if (!wb.SheetNames || !wb.SheetNames.length) {
+    throw new Error('فایلەکە هیچ شیتێکی تێدا نییە');
+  }
+
+  const data = {};
+  const existingCategories = (typeof getLocalData === 'function')
+    ? getLocalData('categories', typeof INITIAL_CATEGORIES !== 'undefined' ? INITIAL_CATEGORIES : [])
+    : [];
+
+  const mapProductRow = (row, idx) => {
+    const name = String(pickExcelField(row, ['بەرهەم', 'ناو', 'ناوی بەرهەم', 'name', 'product', 'product_name'])).trim();
+    if (!name) return null;
+    const categoryName = String(pickExcelField(row, ['جۆر', 'category', 'category_name'])).trim();
+    const matchedCat = existingCategories.find(c => String(c.name).trim().toLowerCase() === categoryName.toLowerCase());
+    return {
+      id: Number(pickExcelField(row, ['id', '#'])) || (Date.now() + idx),
+      name,
+      category_id: matchedCat ? matchedCat.id : (existingCategories[0]?.id || 1),
+      category_name: categoryName || (matchedCat ? matchedCat.name : 'گشتی'),
+      brand: String(pickExcelField(row, ['براند', 'brand'])).trim(),
+      model: String(pickExcelField(row, ['مۆدێل', 'model'])).trim(),
+      part_number: String(pickExcelField(row, ['ژمارەی پارچە', 'part_number', 'part number'])).trim(),
+      barcode: String(pickExcelField(row, ['بارکۆد', 'barcode'])).trim(),
+      quantity: Number(pickExcelField(row, ['دانە', 'quantity', 'qty', 'stock'])) || 0,
+      min_stock: Number(pickExcelField(row, ['کەمترین ستۆک', 'min_stock', 'min stock'])) || 5,
+      buy_price_iqd: Number(pickExcelField(row, ['نرخی کڕین (IQD)', 'buy_price_iqd', 'buy price iqd'])) || 0,
+      sell_price_iqd: Number(pickExcelField(row, ['نرخی فرۆشتن (IQD)', 'sell_price_iqd', 'sell price iqd', 'price'])) || 0,
+      buy_price_usd: Number(pickExcelField(row, ['نرخی کڕین ($)', 'buy_price_usd', 'buy price usd'])) || 0,
+      sell_price_usd: Number(pickExcelField(row, ['نرخی فرۆشتن ($)', 'sell_price_usd', 'sell price usd'])) || 0,
+      location: String(pickExcelField(row, ['شوێن', 'location'])).trim(),
+      description: String(pickExcelField(row, ['وەسف', 'description', 'notes'])).trim()
+    };
+  };
+
+  for (const sheetName of wb.SheetNames) {
+    const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+    if (!rawRows.length) continue;
+
+    const lower = sheetName.trim().toLowerCase();
+
+    if (lower === 'بەرهەمەکان' || lower === 'products') {
+      const mapped = rawRows.map(mapProductRow).filter(Boolean);
+      if (mapped.length) data.products = mapped;
+    } else if (lower === 'فرۆشتنەکان' || lower === 'sales') {
+      const mapped = rawRows.map((row, idx) => {
+        const productName = String(pickExcelField(row, ['بەرهەم / کاڵا', 'بەرهەم', 'product_name', 'stock_name', 'name'])).trim();
+        if (!productName) return null;
+        return {
+          id: Number(pickExcelField(row, ['#', 'id'])) || (Date.now() + idx),
+          product_name: productName,
+          stock_name: productName,
+          qr_code: String(pickExcelField(row, ['بارکۆد / QR', 'qr_code', 'barcode'])).trim(),
+          quantity: Number(pickExcelField(row, ['دانە', 'quantity', 'qty'])) || 1,
+          unit_price: Number(pickExcelField(row, ['نرخی یەکە', 'unit_price', 'price'])) || 0,
+          discount: Number(pickExcelField(row, ['داشکاندن', 'discount'])) || 0,
+          total_price: Number(pickExcelField(row, ['کۆی نرخ', 'total_price', 'total'])) || 0,
+          paid_amount: Number(pickExcelField(row, ['پارەدراو', 'paid_amount', 'paid'])) || 0,
+          customer_name: String(pickExcelField(row, ['کڕیار', 'customer_name', 'customer']) || 'کڕیاری گشتی').trim(),
+          sale_date: String(pickExcelField(row, ['بەروار', 'sale_date', 'date']) || new Date().toISOString()).trim(),
+          notes: String(pickExcelField(row, ['تێبینی', 'notes'])).trim()
+        };
+      }).filter(Boolean);
+      if (mapped.length) data.sales = mapped;
+    } else if (lower === 'جۆرەکان' || lower === 'categories') {
+      const mapped = rawRows.map((row, idx) => {
+        const name = String(pickExcelField(row, ['ناوی جۆر', 'name', 'category'])).trim();
+        if (!name) return null;
+        return {
+          id: Number(pickExcelField(row, ['id', '#'])) || (idx + 1),
+          name,
+          description: String(pickExcelField(row, ['وەسف', 'description'])).trim(),
+          product_count: Number(pickExcelField(row, ['ژمارەی بەرهەم', 'product_count'])) || 0
+        };
+      }).filter(Boolean);
+      if (mapped.length) data.categories = mapped;
+    } else if (lower === 'کۆمپانیاکان' || lower === 'suppliers' || lower === 'companies') {
+      const mapped = rawRows.map((row, idx) => {
+        const name = String(pickExcelField(row, ['ناوی کۆمپانیا', 'name', 'company'])).trim();
+        if (!name) return null;
+        return {
+          id: Number(pickExcelField(row, ['id', '#'])) || (idx + 1),
+          name,
+          phone: String(pickExcelField(row, ['مۆبایل', 'phone'])).trim(),
+          address: String(pickExcelField(row, ['ناونیشان', 'address'])).trim()
+        };
+      }).filter(Boolean);
+      if (mapped.length) {
+        data.companies = mapped;
+        data.suppliers = mapped;
+      }
+    } else if (lower === 'کڕیارەکان' || lower === 'customers') {
+      const mapped = rawRows.map((row, idx) => {
+        const name = String(pickExcelField(row, ['ناوی کڕیار', 'name', 'customer'])).trim();
+        if (!name) return null;
+        return {
+          id: Number(pickExcelField(row, ['id', '#'])) || (idx + 1),
+          name,
+          phone: String(pickExcelField(row, ['مۆبایل', 'phone'])).trim(),
+          address: String(pickExcelField(row, ['ناونیشان', 'address'])).trim(),
+          balance: Number(pickExcelField(row, ['قەرز / باڵانس', 'balance', 'debt'])) || 0
+        };
+      }).filter(Boolean);
+      if (mapped.length) data.customers = mapped;
+    } else if (lower === 'مەسروفات' || lower === 'expenses' || lower === 'pos_expenses') {
+      const mapped = rawRows.map((row, idx) => {
+        const title = String(pickExcelField(row, ['ناونیشان / بابەت', 'title', 'category'])).trim();
+        if (!title) return null;
+        return {
+          id: Number(pickExcelField(row, ['id', '#'])) || (Date.now() + idx),
+          title,
+          amount: Number(pickExcelField(row, ['بڕ', 'amount'])) || 0,
+          expense_date: String(pickExcelField(row, ['بەروار', 'expense_date', 'date']) || new Date().toISOString().slice(0, 10)).trim(),
+          notes: String(pickExcelField(row, ['تێبینی', 'notes'])).trim()
+        };
+      }).filter(Boolean);
+      if (mapped.length) data.pos_expenses = mapped;
+    } else if (wb.SheetNames.length === 1) {
+      // Single custom sheet: treat rows as products by default
+      const mapped = rawRows.map(mapProductRow).filter(Boolean);
+      if (mapped.length) data.products = mapped;
+    }
+  }
+
+  if (Object.keys(data).length === 0) {
+    throw new Error('هیچ داتایەکی گونجاو لە فایلی Excel نەدۆزرایەوە');
+  }
+
+  return {
+    system: 'Auto Part POS (Excel Import)',
+    label: file.name,
+    exportedAt: new Date().toISOString(),
+    data
+  };
+}
