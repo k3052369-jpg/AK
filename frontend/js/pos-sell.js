@@ -454,76 +454,7 @@ async function completePosSell(mode) {
     return;
   }
 
-  // Save each item to sales (API with localStorage fallback)
-  const localSales = typeof getLocalSales === 'function' ? getLocalSales() : [];
-  const todayStr = typeof getTodayDateString === 'function'
-    ? getTodayDateString()
-    : new Date().toISOString().slice(0, 10);
-  const nowLocal = new Date();
-  const localSaleDate = `${todayStr}T${String(nowLocal.getHours()).padStart(2, '0')}:${String(nowLocal.getMinutes()).padStart(2, '0')}:${String(nowLocal.getSeconds()).padStart(2, '0')}`;
-
-  for (let i = 0; i < posSellState.cart.length; i++) {
-    const item = posSellState.cart[i];
-    const itemDiscount = i === 0 ? discount : 0;
-    const itemGross = Number(item.unit_price) * Number(item.quantity);
-    const itemNet = Math.max(0, itemGross - itemDiscount);
-    const paidAmount = isCredit ? 0 : itemNet;
-
-    let savedViaApi = false;
-    if (item.product_id) {
-      try {
-        const res = await fetch('/api/sales', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            product_id: item.product_id,
-            stock_name: item.name,
-            qr_code: item.part_number || '',
-            quantity: item.quantity,
-            unit_price: item.unit_price,
-            discount: itemDiscount,
-            paid_amount: paidAmount,
-            customer_id: customerId,
-            customer_name: customerName,
-            notes: posSellState.note || `وەسڵ #${posSellState.invoiceNo}`
-          })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (res.ok && json.success) savedViaApi = true;
-      } catch (e) {
-        // Fallback below
-      }
-    }
-
-    if (!savedViaApi) {
-      localSales.unshift({
-        id: Date.now() + i,
-        product_id: item.product_id || 0,
-        product_name: item.name,
-        part_number: item.part_number || '',
-        stock_name: item.name,
-        qr_code: item.part_number || '',
-        photo: null,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        discount: itemDiscount,
-        total_price: itemNet,
-        paid_amount: paidAmount,
-        customer_id: customerId,
-        customer_name: customerName,
-        notes: posSellState.note || `وەسڵ #${posSellState.invoiceNo}`,
-        sale_date: localSaleDate
-      });
-      if (item.product_id && typeof adjustLocalProductStock === 'function') {
-        adjustLocalProductStock(item.product_id, -Number(item.quantity));
-      }
-    }
-  }
-
-  if (typeof saveLocalSales === 'function') {
-    saveLocalSales(localSales);
-  }
-
+  // ── Build receipt snapshot BEFORE any async work ──
   const receiptSnapshot = {
     invoiceNo: posSellState.invoiceNo,
     customerName,
@@ -536,8 +467,87 @@ async function completePosSell(mode) {
     date: new Date().toLocaleString('ku-IQ')
   };
 
+  // ── Print first so the dialog opens immediately ──
   if (mode === 'cashier' || mode === 'a4') {
     printPosSellReceipt(receiptSnapshot, mode);
+  }
+
+  // ── Then save each item to sales (API with localStorage fallback) ──
+  try {
+    const localSales = typeof getLocalSales === 'function' ? getLocalSales() : [];
+    const todayStr = typeof getTodayDateString === 'function'
+      ? getTodayDateString()
+      : new Date().toISOString().slice(0, 10);
+    const nowLocal = new Date();
+    const localSaleDate = `${todayStr}T${String(nowLocal.getHours()).padStart(2, '0')}:${String(nowLocal.getMinutes()).padStart(2, '0')}:${String(nowLocal.getSeconds()).padStart(2, '0')}`;
+
+    for (let i = 0; i < posSellState.cart.length; i++) {
+      const item = posSellState.cart[i];
+      const itemDiscount = i === 0 ? discount : 0;
+      const itemGross = Number(item.unit_price) * Number(item.quantity);
+      const itemNet = Math.max(0, itemGross - itemDiscount);
+      const paidAmount = isCredit ? 0 : itemNet;
+
+      let savedViaApi = false;
+      if (item.product_id) {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 3000);
+          const res = await fetch('/api/sales', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              product_id: item.product_id,
+              stock_name: item.name,
+              qr_code: item.part_number || '',
+              quantity: item.quantity,
+              unit_price: item.unit_price,
+              discount: itemDiscount,
+              paid_amount: paidAmount,
+              customer_id: customerId,
+              customer_name: customerName,
+              notes: posSellState.note || `وەسڵ #${posSellState.invoiceNo}`
+            })
+          });
+          clearTimeout(timeout);
+          const json = await res.json().catch(() => ({}));
+          if (res.ok && json.success) savedViaApi = true;
+        } catch (e) {
+          // Fallback below
+        }
+      }
+
+      if (!savedViaApi) {
+        localSales.unshift({
+          id: Date.now() + i,
+          product_id: item.product_id || 0,
+          product_name: item.name,
+          part_number: item.part_number || '',
+          stock_name: item.name,
+          qr_code: item.part_number || '',
+          photo: null,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+          discount: itemDiscount,
+          total_price: itemNet,
+          paid_amount: paidAmount,
+          customer_id: customerId,
+          customer_name: customerName,
+          notes: posSellState.note || `وەسڵ #${posSellState.invoiceNo}`,
+          sale_date: localSaleDate
+        });
+        if (item.product_id && typeof adjustLocalProductStock === 'function') {
+          adjustLocalProductStock(item.product_id, -Number(item.quantity));
+        }
+      }
+    }
+
+    if (typeof saveLocalSales === 'function') {
+      saveLocalSales(localSales);
+    }
+  } catch (err) {
+    console.error('Sale save error:', err);
   }
 
   showToast(`✅ وەسڵ #${posSellState.invoiceNo} تۆمارکرا`, 'success');
@@ -556,33 +566,86 @@ async function completePosSell(mode) {
 function printPosSellReceipt(data, mode) {
   const receipt = document.getElementById('saleReceiptPrint');
   if (!receipt) return;
-  receipt.innerHTML = `
-    <header class="sale-receipt-header">
-      <strong>SAFE POS - Auto Part</strong>
-      <span>وەسڵی فرۆشتن #${data.invoiceNo} (${mode === 'a4' ? 'A4' : 'کاشێر'})</span>
-    </header>
-    <div class="sale-receipt-meta">
-      <span>بەروار: ${posSellEscape(data.date)}</span>
-      <span>کڕیار: ${posSellEscape(data.customerName)}</span>
-    </div>
-    <hr>
-    ${data.items.map(item => `
-      <div class="sale-receipt-item">
-        <strong>${posSellEscape(item.name)}</strong>
-        <span>${item.quantity} × ${Number(item.unit_price).toLocaleString()} = ${(item.quantity * item.unit_price).toLocaleString()} IQD</span>
+
+  const layoutClass = mode === 'a4' ? 'printing-sale-receipt-a4' : 'printing-sale-receipt';
+
+  if (mode === 'a4') {
+    // ── A4 full-page invoice layout ──
+    receipt.innerHTML = `
+      <div class="a4-invoice">
+        <div class="a4-invoice-header">
+          <div class="a4-invoice-company">SAFE POS - Auto Part</div>
+          <div class="a4-invoice-title">وەسڵی فرۆشتن</div>
+        </div>
+        <div class="a4-invoice-meta">
+          <div><strong>ژمارەی وەسڵ:</strong> #${data.invoiceNo}</div>
+          <div><strong>بەروار:</strong> ${posSellEscape(data.date)}</div>
+          <div><strong>کڕیار:</strong> ${posSellEscape(data.customerName)}</div>
+        </div>
+        <table class="a4-invoice-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ناوی کاڵا</th>
+              <th>نرخی یەکە</th>
+              <th>دانە</th>
+              <th>کۆی گشتی</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.items.map((item, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${posSellEscape(item.name)}</td>
+                <td>${Number(item.unit_price).toLocaleString()} IQD</td>
+                <td>${item.quantity}</td>
+                <td>${(item.quantity * item.unit_price).toLocaleString()} IQD</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        <div class="a4-invoice-totals">
+          ${data.discount > 0 ? `<div class="a4-total-row"><span>داشکاندن:</span><strong>${data.discount.toLocaleString()} IQD</strong></div>` : ''}
+          <div class="a4-total-row a4-total-net"><span>کۆی گشتی:</span><strong>${data.net.toLocaleString()} IQD</strong></div>
+          <div class="a4-total-row"><span>پارەی وەرگیراو:</span><strong>${data.paid.toLocaleString()} IQD</strong></div>
+          <div class="a4-total-row"><span>ماوە:</span><strong>${data.due.toLocaleString()} IQD</strong></div>
+        </div>
+        <div class="a4-invoice-footer">سوپاس بۆ سەردانتان</div>
       </div>
-    `).join('')}
-    <hr>
-    ${data.discount > 0 ? `<div class="sale-receipt-total"><span>داشکاندن</span><strong>${data.discount.toLocaleString()} IQD</strong></div>` : ''}
-    <div class="sale-receipt-total"><span>کۆی گشتی</span><strong>${data.net.toLocaleString()} IQD</strong></div>
-    <div class="sale-receipt-total"><span>پارەی وەرگیراو</span><strong>${data.paid.toLocaleString()} IQD</strong></div>
-    <div class="sale-receipt-total"><span>ماوە</span><strong>${data.due.toLocaleString()} IQD</strong></div>
-    <footer>سوپاس بۆ سەردانتان</footer>
-  `;
-  if (typeof printPosDocument === 'function') {
-    printPosDocument('printing-sale-receipt');
+    `;
   } else {
+    // ── Cashier / thermal receipt layout ──
+    receipt.innerHTML = `
+      <header class="sale-receipt-header">
+        <strong>SAFE POS - Auto Part</strong>
+        <span>وەسڵی فرۆشتن #${data.invoiceNo} (کاشێر)</span>
+      </header>
+      <div class="sale-receipt-meta">
+        <span>بەروار: ${posSellEscape(data.date)}</span>
+        <span>کڕیار: ${posSellEscape(data.customerName)}</span>
+      </div>
+      <hr>
+      ${data.items.map(item => `
+        <div class="sale-receipt-item">
+          <strong>${posSellEscape(item.name)}</strong>
+          <span>${item.quantity} × ${Number(item.unit_price).toLocaleString()} = ${(item.quantity * item.unit_price).toLocaleString()} IQD</span>
+        </div>
+      `).join('')}
+      <hr>
+      ${data.discount > 0 ? `<div class="sale-receipt-total"><span>داشکاندن</span><strong>${data.discount.toLocaleString()} IQD</strong></div>` : ''}
+      <div class="sale-receipt-total"><span>کۆی گشتی</span><strong>${data.net.toLocaleString()} IQD</strong></div>
+      <div class="sale-receipt-total"><span>پارەی وەرگیراو</span><strong>${data.paid.toLocaleString()} IQD</strong></div>
+      <div class="sale-receipt-total"><span>ماوە</span><strong>${data.due.toLocaleString()} IQD</strong></div>
+      <footer>سوپاس بۆ سەردانتان</footer>
+    `;
+  }
+
+  if (typeof printPosDocument === 'function') {
+    printPosDocument(layoutClass);
+  } else {
+    document.body.classList.add(layoutClass);
     window.print();
+    document.body.classList.remove(layoutClass);
   }
 }
 

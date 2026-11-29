@@ -2821,6 +2821,83 @@ body.compact-mobile .quick-action-card {
   text-align: center;
 }
 
+/* ── A4 Invoice Styles ── */
+.a4-invoice {
+  direction: rtl;
+  font-family: Tahoma, Arial, sans-serif;
+  color: #000;
+}
+
+.a4-invoice-header {
+  text-align: center;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #333;
+}
+
+.a4-invoice-company {
+  font-size: 22pt;
+  font-weight: bold;
+}
+
+.a4-invoice-title {
+  font-size: 16pt;
+  margin-top: 4px;
+}
+
+.a4-invoice-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  font-size: 11pt;
+}
+
+.a4-invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+
+.a4-invoice-table th,
+.a4-invoice-table td {
+  border: 1px solid #333;
+  padding: 8px 10px;
+  text-align: right;
+}
+
+.a4-invoice-table th {
+  background: #e2e8f0;
+  font-weight: bold;
+}
+
+.a4-invoice-totals {
+  width: 50%;
+  margin-right: auto;
+  margin-left: 0;
+  margin-bottom: 20px;
+}
+
+.a4-total-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #ccc;
+  font-size: 12pt;
+}
+
+.a4-total-row.a4-total-net {
+  font-size: 14pt;
+  border-bottom: 2px solid #333;
+}
+
+.a4-invoice-footer {
+  text-align: center;
+  margin-top: 30px;
+  font-size: 12pt;
+  color: #555;
+}
+
 @media print {
   body.printing-sale-receipt > :not(#saleReceiptPrint) {
     display: none !important;
@@ -2835,6 +2912,24 @@ body.compact-mobile .quick-action-card {
     background: #fff !important;
     direction: rtl;
     font-size: 11pt;
+    font-family: Tahoma, Arial, sans-serif;
+  }
+
+  /* ── A4 Invoice Print ── */
+  body.printing-sale-receipt-a4 > :not(#saleReceiptPrint) {
+    display: none !important;
+  }
+
+  body.printing-sale-receipt-a4 #saleReceiptPrint {
+    display: block !important;
+    width: 100%;
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: 20mm 15mm;
+    color: #000 !important;
+    background: #fff !important;
+    direction: rtl;
+    font-size: 12pt;
     font-family: Tahoma, Arial, sans-serif;
   }
 }
