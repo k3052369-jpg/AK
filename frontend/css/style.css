@@ -3749,28 +3749,30 @@ body.compact-mobile .quick-action-card {
 }
 
 /* =============================================
-   SAFE POS - کاڵا فرۆشتن (Full POS Sell Screen)
+   SAFE POS - کاڵا فرۆشتن (Modern POS Sell UI)
    ============================================= */
 .pos-sell-workspace {
-  background: #e2e8f0;
+  background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 8px;
+  border-radius: 16px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  box-shadow: var(--shadow-md);
 }
 
 .pos-sell-topbar {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 14px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
 }
 
 .pos-sell-top-group {
@@ -3780,38 +3782,98 @@ body.compact-mobile .quick-action-card {
   flex-wrap: wrap;
 }
 
-.pos-sell-radios, .pos-sell-check {
-  display: flex;
+.pos-sell-check {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
+  font-weight: 700;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pos-sell-radios {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.pos-sell-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.pos-sell-radios label:has(input:checked) {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+.pos-sell-radios input[type="radio"] {
+  accent-color: #ffffff;
+}
+
+.pos-sell-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
 }
 
 .pos-sell-search-box {
   display: flex;
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #94a3b8;
-  border-radius: 4px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
   overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.pos-sell-search-box:focus-within {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .pos-sell-search-box input {
   border: none;
   outline: none;
-  padding: 6px 10px;
-  min-width: 210px;
-  font-size: 13px;
+  background: transparent;
+  padding: 8px 12px;
+  min-width: 230px;
+  font-size: 13.5px;
+  color: #0f172a;
 }
 
 .pos-sell-clear-btn {
   border: none;
-  background: #f1f5f9;
-  padding: 6px 10px;
+  background: #e2e8f0;
+  color: #475569;
+  padding: 8px 11px;
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 800;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pos-sell-clear-btn:hover {
+  background: #fecaca;
+  color: #dc2626;
 }
 
 .pos-sell-field-pair {
@@ -3823,124 +3885,154 @@ body.compact-mobile .quick-action-card {
 .pos-sell-field-pair label {
   font-size: 12px;
   font-weight: 700;
-  color: #b91c1c;
+  color: #475569;
+  white-space: nowrap;
 }
 
 .pos-sell-field-pair select,
 .pos-sell-field-pair input {
-  border: 1px solid #94a3b8;
-  border-radius: 4px;
-  padding: 5px 8px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
   font-size: 13px;
+  background: #f8fafc;
+  color: #0f172a;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.pos-sell-field-pair select:focus,
+.pos-sell-field-pair input:focus {
+  outline: none;
+  border-color: #2563eb;
   background: #ffffff;
 }
 
 .pos-sell-inv-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .pos-sell-inv-controls input {
-  width: 60px;
+  width: 64px;
   text-align: center;
-  font-weight: 700;
+  font-weight: 800;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
 }
 
 .pos-sell-mini-btn {
-  border: 1px solid #94a3b8;
-  background: #f8fafc;
-  border-radius: 4px;
-  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 6px 10px;
   cursor: pointer;
+  transition: var(--transition);
+}
+
+.pos-sell-mini-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
 }
 
 .pos-sell-body {
   display: grid;
-  grid-template-columns: 1.05fr 1.25fr 150px;
-  gap: 8px;
-  min-height: 540px;
+  grid-template-columns: 1.05fr 1.25fr 164px;
+  gap: 12px;
+  min-height: 560px;
 }
 
 .pos-sell-right-pane,
 .pos-sell-center-pane {
   background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .pos-sell-right-tabs {
   display: flex;
-  background: #f1f5f9;
-  border-bottom: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 6px;
+  gap: 6px;
 }
 
 .pos-sell-right-tab {
   flex: 1;
   border: none;
   background: transparent;
-  padding: 8px 6px;
-  font-size: 12px;
+  padding: 8px 8px;
+  border-radius: 8px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #475569;
+  color: #64748b;
   cursor: pointer;
-  border-left: 1px solid #cbd5e1;
+  transition: var(--transition);
+}
+
+.pos-sell-right-tab:hover {
+  background: #e2e8f0;
+  color: #1e293b;
 }
 
 .pos-sell-right-tab.active {
-  background: #ffffff;
-  color: #1d4ed8;
-  border-bottom: 2px solid #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
 }
 
 .pos-sell-catalog-grid {
   display: grid;
-  grid-template-columns: 145px 1fr;
+  grid-template-columns: 155px 1fr;
   flex: 1;
   min-height: 0;
 }
 
 .pos-sell-categories-col {
   background: #f8fafc;
-  border-left: 1px solid #cbd5e1;
-  padding: 6px;
+  border-left: 1px solid #e2e8f0;
+  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   overflow-y: auto;
-  max-height: 495px;
+  max-height: 510px;
 }
 
 .pos-sell-cat-btn {
-  background: #2563eb;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
   color: #ffffff;
   border: none;
-  border-radius: 4px;
-  padding: 10px 6px;
-  font-size: 12px;
+  border-radius: 9px;
+  padding: 11px 8px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
-  transition: background 0.15s;
+  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.2);
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
 .pos-sell-cat-btn:hover {
-  background: #1d4ed8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
 }
 
 .pos-sell-cat-btn.active {
-  background: #1e3a8a;
-  box-shadow: inset 0 0 0 2px #93c5fd;
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+  box-shadow: 0 0 0 2.5px #93c5fd, 0 4px 12px rgba(30, 58, 138, 0.35);
 }
 
 .pos-sell-catalog-table-wrap,
 .pos-sell-cart-table-wrap {
   flex: 1;
   overflow-y: auto;
-  max-height: 495px;
+  max-height: 510px;
 }
 
 .pos-sell-table {
@@ -3950,24 +4042,26 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-table th {
-  background: #f1f5f9;
-  color: #334155;
-  font-weight: 700;
-  padding: 7px 6px;
-  border-bottom: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 10px 8px;
+  border-bottom: 1.5px solid #e2e8f0;
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
 .pos-sell-table td {
-  padding: 6px;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 9px 8px;
+  border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
 }
 
 .pos-sell-catalog-row {
   cursor: pointer;
+  transition: background 0.15s;
 }
 
 .pos-sell-catalog-row:hover {
@@ -3978,32 +4072,41 @@ body.compact-mobile .quick-action-card {
   display: block;
   font-size: 11px;
   color: #64748b;
+  margin-top: 2px;
 }
 
 .pos-sell-thumb {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   object-fit: cover;
-  border-radius: 4px;
-  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: var(--shadow-sm);
 }
 
 .pos-sell-thumb-placeholder {
-  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-size: 18px;
 }
 
 .pos-sell-extra-pane {
-  padding: 16px;
+  padding: 18px;
   flex: 1;
 }
 
 .pos-sell-center-title {
-  background: #f1f5f9;
-  border-bottom: 1px solid #cbd5e1;
-  padding: 8px 12px;
-  font-weight: 700;
-  font-size: 13px;
-  color: #1e293b;
+  background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.2px;
 }
 
 .pos-sell-cart-table td,
@@ -4012,201 +4115,265 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-inline-input {
-  width: 78px;
-  padding: 4px;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  width: 82px;
+  padding: 5px 6px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 7px;
   text-align: center;
   font-size: 13px;
+  font-weight: 700;
+  background: #f8fafc;
+}
+
+.pos-sell-inline-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  background: #ffffff;
 }
 
 .pos-sell-qty-input {
-  width: 48px;
+  width: 50px;
 }
 
 .pos-sell-qty-btn {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border: 1px solid #cbd5e1;
   background: #f8fafc;
-  border-radius: 4px;
-  font-weight: 700;
+  color: #1e293b;
+  border-radius: 7px;
+  font-weight: 800;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.pos-sell-qty-btn:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
 }
 
 .pos-sell-del-btn {
   border: none;
   background: #fee2e2;
   color: #dc2626;
-  border-radius: 4px;
-  padding: 3px 7px;
-  font-weight: 700;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-weight: 800;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pos-sell-del-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
 }
 
 .pos-sell-checkout-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   background: #f8fafc;
-  border-top: 1px solid #cbd5e1;
-  justify-content: center;
-  flex-wrap: wrap;
+  border-top: 1px solid #e2e8f0;
 }
 
 .pos-sell-green-btn {
-  background: #16a34a;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
   color: #ffffff;
   border: none;
-  border-radius: 4px;
-  padding: 9px 14px;
+  border-radius: 10px;
+  padding: 11px 10px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
-  transition: background 0.15s;
+  box-shadow: 0 3px 8px rgba(22, 163, 74, 0.25);
+  transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .pos-sell-green-btn:hover {
-  background: #15803d;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(22, 163, 74, 0.35);
 }
 
 .pos-sell-summary-bar {
   display: grid;
-  grid-template-columns: 1fr 120px 46px;
-  gap: 6px;
-  padding: 8px;
+  grid-template-columns: 1fr 135px 52px;
+  gap: 8px;
+  padding: 10px 12px;
   background: #f1f5f9;
-  border-top: 1px solid #cbd5e1;
+  border-top: 1px solid #e2e8f0;
 }
 
 .pos-sell-summary-box {
   background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: 8px;
+}
+
+.pos-sell-total-box {
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  border-color: #bfdbfe;
 }
 
 .pos-sell-total-num {
-  font-size: 28px;
-  font-weight: 800;
-  color: #2563eb;
+  font-size: 32px;
+  font-weight: 900;
+  color: #1d4ed8;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .pos-sell-discount-box {
+  background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
+  border-color: #fecaca;
   cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.pos-sell-discount-box:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .pos-sell-discount-num {
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 24px;
+  font-weight: 900;
   color: #dc2626;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .pos-sell-discount-box small {
   font-size: 11px;
-  color: #dc2626;
-  font-weight: 700;
+  color: #b91c1c;
+  font-weight: 800;
+  margin-top: 2px;
 }
 
 .pos-sell-trash-btn {
-  border: 1px solid #fca5a5;
+  border: 1.5px solid #fecaca;
   background: #ffffff;
   color: #dc2626;
-  border-radius: 4px;
-  font-size: 18px;
+  border-radius: 10px;
+  font-size: 20px;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pos-sell-trash-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
 }
 
 .pos-sell-left-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: var(--shadow-sm);
 }
 
 .pos-sell-side-btn {
-  background: #ffffff;
-  border: 1px solid #94a3b8;
-  border-radius: 4px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
   padding: 8px 6px;
   font-size: 12px;
   font-weight: 700;
   color: #1e293b;
   cursor: pointer;
   text-align: center;
+  transition: var(--transition);
 }
 
 .pos-sell-side-btn:hover {
-  background: #f1f5f9;
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
 }
 
 .pos-sell-lang-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 5px;
 }
 
 .pos-sell-lang-btn {
-  border: 1px solid #94a3b8;
-  background: #ffffff;
-  border-radius: 4px;
-  padding: 6px;
-  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 7px;
+  font-weight: 800;
   font-size: 12px;
   cursor: pointer;
+  transition: var(--transition);
 }
 
 .pos-sell-lang-btn.active {
-  background: #22c55e;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
   color: #ffffff;
   border-color: #16a34a;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
 }
 
 .pos-sell-side-select {
-  border: 1px solid #94a3b8;
-  border-radius: 4px;
-  padding: 6px;
-  font-size: 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px;
+  font-size: 12.5px;
   font-weight: 700;
-  background: #ffffff;
+  background: #f8fafc;
+  color: #0f172a;
 }
 
 .pos-sell-side-radios {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  padding: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 6px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
+  color: #334155;
 }
 
 .pos-sell-open-cash-btn {
   margin-top: auto;
-  background: #f59e0b;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #ffffff;
   border: none;
-  border-radius: 4px;
-  padding: 12px 6px;
+  border-radius: 10px;
+  padding: 13px 6px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 900;
+  letter-spacing: 0.4px;
   cursor: pointer;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.3);
+  transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .pos-sell-open-cash-btn:hover {
-  background: #d97706;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(217, 119, 6, 0.4);
 }
 
 @media (max-width: 1100px) {
   .pos-sell-body {
+    grid-template-columns: 1fr;
+  }
+  .pos-sell-checkout-actions {
     grid-template-columns: 1fr;
   }
   .pos-sell-left-sidebar {
