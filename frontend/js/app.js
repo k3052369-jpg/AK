@@ -1319,7 +1319,108 @@ function openAddProductModal() {
   updateRateDisplays(getExchangeRate());
   updateProfitPreview();
   loadCategoriesDropdown('productCategory');
+  loadBrandsDropdown('productBrand');
   openModal('productModal');
+}
+
+// ===== Quick Add/Delete helpers =====
+
+async function quickAddCategory() {
+  const name = prompt('ناوی جۆری نوێ بنووسە:');
+  if (!name || !name.trim()) return;
+  try {
+    await apiCall('/categories', 'POST', { name: name.trim() });
+    showToast('✅ جۆر زیادکرا');
+  } catch(e) {
+    // store locally if API fails
+    const cats = JSON.parse(localStorage.getItem('local_categories') || '[]');
+    cats.push({ id: 'local_' + Date.now(), name: name.trim() });
+    localStorage.setItem('local_categories', JSON.stringify(cats));
+    showToast('✅ جۆر زیادکرا (ئۆفلاین)');
+  }
+  await loadCategoriesDropdown('productCategory');
+}
+
+async function quickDeleteCategory() {
+  const sel = document.getElementById('productCategory');
+  const id = sel.value;
+  const name = sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].text;
+  if (!id) { showToast('تکایە جۆرێک هەڵبژێرە', 'error'); return; }
+  if (!confirm('دڵنیای لە سڕینەوەی "' + name + '"؟')) return;
+  try {
+    await apiCall('/categories/' + id, 'DELETE');
+    showToast('جۆر سڕایەوە');
+  } catch(e) {
+    // remove from localStorage
+    let cats = JSON.parse(localStorage.getItem('local_categories') || '[]');
+    cats = cats.filter(c => String(c.id) !== String(id));
+    localStorage.setItem('local_categories', JSON.stringify(cats));
+    showToast('جۆر سڕایەوە');
+  }
+  await loadCategoriesDropdown('productCategory');
+}
+
+// ===== Brand Dropdown =====
+let _brandsCache = [];
+
+async function loadBrandsDropdown(selectId) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const prev = sel.value;
+  try {
+    const res = await apiCall('/brands');
+    _brandsCache = res.data || [];
+  } catch(e) {
+    _brandsCache = JSON.parse(localStorage.getItem('local_brands') || '[]');
+  }
+  sel.innerHTML = '<option value="">-- بەرهەمی هەڵبژێرە --</option>' +
+    _brandsCache.map(b => `<option value="${b.id}">${escHtml ? escHtml(b.name) : b.name}</option>`).join('');
+  if (prev) sel.value = prev;
+}
+
+async function quickAddBrand() {
+  const name = prompt('ناوی براندی نوێ بنووسە:');
+  if (!name || !name.trim()) return;
+  try {
+    await apiCall('/brands', 'POST', { name: name.trim() });
+    showToast('✅ براند زیادکرا');
+  } catch(e) {
+    const brands = JSON.parse(localStorage.getItem('local_brands') || '[]');
+    brands.push({ id: 'local_' + Date.now(), name: name.trim() });
+    localStorage.setItem('local_brands', JSON.stringify(brands));
+    showToast('✅ براند زیادکرا (ئۆفلاین)');
+  }
+  await loadBrandsDropdown('productBrand');
+}
+
+async function quickDeleteBrand() {
+  const sel = document.getElementById('productBrand');
+  const id = sel.value;
+  const name = sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].text;
+  if (!id) { showToast('تکایە براندێک هەڵبژێرە', 'error'); return; }
+  if (!confirm('دڵنیای لە سڕینەوەی "' + name + '"؟')) return;
+  try {
+    await apiCall('/brands/' + id, 'DELETE');
+    showToast('براند سڕایەوە');
+  } catch(e) {
+    let brands = JSON.parse(localStorage.getItem('local_brands') || '[]');
+    brands = brands.filter(b => String(b.id) !== String(id));
+    localStorage.setItem('local_brands', JSON.stringify(brands));
+    showToast('براند سڕایەوە');
+  }
+  await loadBrandsDropdown('productBrand');
+}
+
+// ===== Country quick-add =====
+function quickAddCountry() {
+  const name = prompt('ناوی ولاتی نوێ بنووسە (بە ئینگلیزی):');
+  if (!name || !name.trim()) return;
+  const sel = document.getElementById('productCountry');
+  const opt = document.createElement('option');
+  opt.value = name.trim();
+  opt.textContent = name.trim();
+  sel.appendChild(opt);
+  sel.value = name.trim();
 }
 
 // ===== Product Photo Handlers =====
