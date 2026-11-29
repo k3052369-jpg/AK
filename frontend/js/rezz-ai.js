@@ -3,6 +3,109 @@
 // =============================================
 
 const REZZ_HISTORY_KEY = 'autopart_rezz_history';
+const REZZ_SETTINGS_KEY = 'autopart_rezz_settings';
+let rezzServerConfigured = false;
+
+function getRezzSettings() {
+  try {
+    const raw = localStorage.getItem(REZZ_SETTINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      mode: parsed.mode || 'auto', // 'auto' | 'online' | 'offline'
+      provider: parsed.provider || 'auto',
+      apiKey: parsed.apiKey || ''
+    };
+  } catch (e) {
+    return { mode: 'auto', provider: 'auto', apiKey: '' };
+  }
+}
+
+function saveRezzSettings() {
+  const mode = document.getElementById('rezzSettingMode')?.value || 'auto';
+  const provider = document.getElementById('rezzSettingProvider')?.value || 'auto';
+  const apiKey = (document.getElementById('rezzSettingApiKey')?.value || '').trim();
+  localStorage.setItem(REZZ_SETTINGS_KEY, JSON.stringify({ mode, provider, apiKey }));
+  toggleRezzSettings(false);
+  updateRezzStatusBadge();
+  showToast('✅ ڕێکخستنی Rezz AI پاشەکەوتکرا', 'success');
+}
+
+function toggleRezzSettings(forceState) {
+  const drawer = document.getElementById('rezzSettingsDrawer');
+  if (!drawer) return;
+  const open = typeof forceState === 'boolean' ? forceState : !drawer.classList.contains('open');
+  drawer.classList.toggle('open', open);
+  if (open) {
+    const s = getRezzSettings();
+    const mEl = document.getElementById('rezzSettingMode');
+    const pEl = document.getElementById('rezzSettingProvider');
+    const kEl = document.getElementById('rezzSettingApiKey');
+    if (mEl) mEl.value = s.mode;
+    if (pEl) pEl.value = s.provider;
+    if (kEl) kEl.value = s.apiKey;
+  }
+}
+
+async function checkRezzServerStatus() {
+  const base = typeof API_BASE !== 'undefined' ? API_BASE : '/api';
+  try {
+    const res = await fetch(`${base}/ai/status`);
+    const json = await res.json();
+    rezzServerConfigured = Boolean(res.ok && json.success && json.configured);
+  } catch (e) {
+    rezzServerConfigured = false;
+  }
+  updateRezzStatusBadge();
+}
+
+function updateRezzStatusBadge() {
+  const badge = document.getElementById('rezzStatusPill');
+  if (!badge) return;
+  const s = getRezzSettings();
+  const canOnline = s.mode !== 'offline' && navigator.onLine && (Boolean(s.apiKey) || rezzServerConfigured);
+  if (canOnline) {
+    badge.textContent = '🟢 Online AI';
+    badge.classList.add('online');
+  } else {
+    badge.textContent = '🟡 Offline AI';
+    badge.classList.remove('online');
+  }
+}
+
+function rezzBuildContextSummary(ctx) {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todaySales = ctx.sales.filter(s => String(s.sale_date || '').startsWith(todayStr));
+  const outOfStock = ctx.products.filter(p => Number(p.quantity || 0) === 0).map(p => p.name);
+  const lowStock = ctx.products
+    .filter(p => Number(p.quantity || 0) > 0 && Number(p.quantity || 0) <= Number(p.min_stock || 5))
+    .map(p => ({ name: p.name, qty: p.quantity, min: p.min_stock || 5 }));
+
+  return {
+    rate_iqd_per_usd: ctx.rate,
+    totals: {
+      products_count: ctx.products.length,
+      total_quantity: ctx.products.reduce((s, p) => s + Number(p.quantity || 0), 0),
+      inventory_value_iqd: ctx.products.reduce((s, p) => s + (Number(p.quantity || 0) * Number(p.sell_price_iqd || 0)), 0),
+      sales_count: ctx.sales.length,
+      total_sales_iqd: ctx.sales.reduce((s, x) => s + Number(x.total_price || 0), 0),
+      today_sales_count: todaySales.length,
+      today_sales_iqd: todaySales.reduce((s, x) => s + Number(x.total_price || 0), 0),
+      expenses_count: ctx.expenses.length,
+      total_expenses_iqd: ctx.expenses.reduce((s, e) => s + Number(e.amount || 0), 0),
+      debtors_count: ctx.debtors.length
+    },
+    out_of_stock: outOfStock.slice(0, 15),
+    low_stock: lowStock.slice(0, 15),
+    products_sample: ctx.products.slice(0, 40).map(p => ({
+      name: p.name,
+      part_number: p.part_number || '',
+      qty: p.quantity,
+      sell_iqd: p.sell_price_iqd,
+      sell_usd: p.sell_price_usd,
+      location: p.location || ''
+    }))
+  };
+}
 
 function rezzEscape(str) {
   return String(str == null ? '' : str)
@@ -118,12 +221,12 @@ function rezzTryMathOrCurrency(rawQuery, rate) {
   return null;
 }
 
-async function rezzGenerateReply(rawQuery) {
+async function rezzGenerateOfflineReply(rawQuery, ctxOverride = null) {
   const query = String(rawQuery || '').trim();
   if (!query) return { text: 'تکایە پرسیارێک بنووسە!' };
 
   const norm = rezzNormalize(query);
-  const ctx = await rezzCollectSystemContext();
+  const ctx = ctxOverride || await rezzCollectSystemContext();
 
   // 1. Greetings & Identity
   if (rezzIncludesAny(norm, ['سلاو', 'سڵاو', 'hello', 'hi', 'hey', 'rezz', 'ڕێز', 'تۆ کێیت', 'who are you', 'مرحبا'])) {
@@ -302,6 +405,76 @@ async function rezzGenerateReply(rawQuery) {
   };
 }
 
+async function rezzAskOnline(rawQuery, ctx, settings) {
+  const contextSummary = rezzBuildContextSummary(ctx);
+  const base = typeof API_BASE !== 'undefined' ? API_BASE : '/api';
+  const history = rezzMessages.slice(-8).map(m => ({ role: m.role, text: m.text }));
+
+  // 1. Try backend AI proxy first
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const res = await fetch(`${base}/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        message: rawQuery,
+        history,
+        contextSummary,
+        provider: settings.provider,
+        apiKey: settings.apiKey
+      })
+    });
+    clearTimeout(timer);
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.success && json.reply) {
+      return { text: json.reply, online: true };
+    }
+  } catch (e) {
+    // Backend unavailable; try direct Gemini if user provided key
+  }
+
+  // 2. Direct browser fallback for Gemini if user supplied an API key
+  if (settings.apiKey && (settings.provider === 'gemini' || (settings.provider === 'auto' && settings.apiKey.startsWith('AIza')))) {
+    try {
+      const sysPrompt = `You are Rezz (ڕێز), the smart AI assistant for Auto Part POS. Reply in the user's language (Kurdish, Arabic, or English). Live store context: ${JSON.stringify(contextSummary)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: String(rawQuery) }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+        })
+      });
+      const json = await res.json().catch(() => null);
+      const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (res.ok && reply) return { text: reply, online: true };
+    } catch (e) {
+      // Fallback to offline
+    }
+  }
+
+  return null;
+}
+
+async function rezzGenerateReply(rawQuery) {
+  const query = String(rawQuery || '').trim();
+  if (!query) return { text: 'تکایە پرسیارێک بنووسە!' };
+
+  const ctx = await rezzCollectSystemContext();
+  const settings = getRezzSettings();
+
+  if (settings.mode !== 'offline' && navigator.onLine && (settings.apiKey || rezzServerConfigured)) {
+    const onlineReply = await rezzAskOnline(query, ctx, settings);
+    if (onlineReply) return onlineReply;
+  }
+
+  return rezzGenerateOfflineReply(query, ctx);
+}
+
 // ── UI Widget Logic ──
 let rezzMessages = [];
 
@@ -379,12 +552,15 @@ async function sendRezzMessage(prefillText = null) {
   if (input && prefillText === null) input.value = '';
 
   rezzMessages.push({ role: 'user', text: trimmed });
+  rezzMessages.push({ role: 'bot', text: '⏳ بیرکردنەوە...', temp: true });
   renderRezzMessages();
 
   const reply = await rezzGenerateReply(trimmed);
+  rezzMessages = rezzMessages.filter(m => !m.temp);
   rezzMessages.push({ role: 'bot', text: reply.text, actions: reply.actions || [] });
   saveRezzHistory();
   renderRezzMessages();
+  updateRezzStatusBadge();
 }
 
 function handleRezzAction(msgIdx, actionIdx) {
@@ -405,6 +581,9 @@ function handleRezzAction(msgIdx, actionIdx) {
 function initRezzWidget() {
   loadRezzHistory();
   renderRezzMessages();
+  checkRezzServerStatus();
+  window.addEventListener('online', updateRezzStatusBadge);
+  window.addEventListener('offline', updateRezzStatusBadge);
 }
 
 document.addEventListener('DOMContentLoaded', initRezzWidget);
