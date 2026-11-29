@@ -614,6 +614,159 @@
         </div>
       </div>
 
+      <!-- ========== POS SELL WORKSPACE (کاڵا فرۆشتن) ========== -->
+      <div id="page-pos-sell" class="page-section" style="display:none;">
+        <div class="pos-sell-workspace">
+          <!-- Top Bar -->
+          <div class="pos-sell-topbar">
+            <div class="pos-sell-top-group">
+              <label class="pos-sell-check"><input type="checkbox" id="posSellAllowOutOfStock" onchange="renderPosSellCatalog()"> کاڵای بێ مەخزەن</label>
+              <div class="pos-sell-radios">
+                <label><input type="radio" name="posSellTier" value="wholesale" onchange="setPosSellPriceTier('wholesale')"> جوملە</label>
+                <label><input type="radio" name="posSellTier" value="retail" checked onchange="setPosSellPriceTier('retail')"> تاک</label>
+                <label><input type="radio" name="posSellTier" value="special" onchange="setPosSellPriceTier('special')"> تایبەت</label>
+              </div>
+            </div>
+
+            <div class="pos-sell-top-group pos-sell-search-wrap">
+              <span class="pos-sell-label">گەڕان بەناو / بارکۆد:</span>
+              <div class="pos-sell-search-box">
+                <input type="text" id="posSellSearchInput" placeholder="ناوی کاڵا بنووسە یان بارکۆد لێبدە" oninput="onPosSellSearchInput(this.value)" onkeydown="onPosSellSearchKeydown(event)">
+                <button type="button" class="pos-sell-clear-btn" onclick="clearPosSellSearch()" title="پاککردنەوە">✕</button>
+              </div>
+            </div>
+
+            <div class="pos-sell-top-group pos-sell-customer-wrap">
+              <div class="pos-sell-field-pair">
+                <label>ناوی کڕیار</label>
+                <select id="posSellCustomerSelect" onchange="onPosSellCustomerChange()">
+                  <option value="">کڕیاری گشتی (نەقد)</option>
+                </select>
+              </div>
+              <div class="pos-sell-field-pair">
+                <label>ژمارەی مۆبایل</label>
+                <input type="text" id="posSellCustomerPhone" placeholder="0750...">
+              </div>
+              <div class="pos-sell-field-pair pos-sell-invoice-pair">
+                <label>ژمارەی پسوڵە</label>
+                <div class="pos-sell-inv-controls">
+                  <input type="text" id="posSellInvoiceNo" readonly>
+                  <button type="button" class="pos-sell-mini-btn" onclick="handlePosModule('pos-sales-invoices')" title="گەڕان لە وەسڵەکان">🔍</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Body -->
+          <div class="pos-sell-body">
+            <!-- Right Side: Catalog & Categories -->
+            <div class="pos-sell-right-pane">
+              <div class="pos-sell-right-tabs">
+                <button type="button" class="pos-sell-right-tab active" data-tab="catalog" onclick="setPosSellRightTab('catalog')">لیستی کاڵا</button>
+                <button type="button" class="pos-sell-right-tab" data-tab="special" onclick="setPosSellRightTab('special')">لیستی تایبەت</button>
+                <button type="button" class="pos-sell-right-tab" data-tab="note" onclick="setPosSellRightTab('note')">تێبینی</button>
+                <button type="button" class="pos-sell-right-tab" data-tab="discount" onclick="setPosSellRightTab('discount')">کۆدی داشکاندن</button>
+              </div>
+
+              <div id="posSellCatalogPane" class="pos-sell-catalog-grid">
+                <div id="posSellCategoriesCol" class="pos-sell-categories-col"></div>
+                <div class="pos-sell-catalog-table-wrap">
+                  <table class="pos-sell-table">
+                    <thead>
+                      <tr>
+                        <th>ناوی کاڵا</th>
+                        <th>وێنەی کاڵا</th>
+                        <th>قەپان / نرخ</th>
+                      </tr>
+                    </thead>
+                    <tbody id="posSellCatalogBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="posSellNotePane" class="pos-sell-extra-pane" style="display:none;">
+                <label style="display:block;font-weight:700;margin-bottom:8px;">تێبینی وەسڵ:</label>
+                <textarea id="posSellNoteInput" rows="6" placeholder="تێبینی بنووسە..." oninput="posSellState.note = this.value" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+              </div>
+
+              <div id="posSellDiscountPane" class="pos-sell-extra-pane" style="display:none;">
+                <label style="display:block;font-weight:700;margin-bottom:8px;">بڕی داشکاندن (IQD):</label>
+                <input type="number" id="posSellDiscountInput" min="0" value="0" oninput="setPosSellDiscount(this.value)" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:16px;">
+              </div>
+            </div>
+
+            <!-- Center Side: Cart / Active Invoice -->
+            <div class="pos-sell-center-pane">
+              <div class="pos-sell-center-title">فرۆشتنی کاڵا</div>
+              <div class="pos-sell-cart-table-wrap">
+                <table class="pos-sell-table pos-sell-cart-table">
+                  <thead>
+                    <tr>
+                      <th>ژ</th>
+                      <th>ناوی کاڵا</th>
+                      <th>بڕی پارە</th>
+                      <th>-</th>
+                      <th>بڕ</th>
+                      <th>+</th>
+                      <th>کۆی نرخ</th>
+                      <th>یەکە</th>
+                      <th>✕</th>
+                    </tr>
+                  </thead>
+                  <tbody id="posSellCartBody"></tbody>
+                </table>
+              </div>
+
+              <div class="pos-sell-checkout-actions">
+                <button type="button" class="pos-sell-green-btn" onclick="completePosSell('cashier')">🛒 وەسڵی کاشێری نەقد</button>
+                <button type="button" class="pos-sell-green-btn" onclick="completePosSell('no-receipt')">🛒 بێ وەسڵ نەقد</button>
+                <button type="button" class="pos-sell-green-btn" onclick="completePosSell('a4')">🖨️ A4 نەقد</button>
+              </div>
+
+              <div class="pos-sell-summary-bar">
+                <div class="pos-sell-summary-box pos-sell-total-box">
+                  <span id="posSellNetTotal" class="pos-sell-total-num">0</span>
+                </div>
+                <div class="pos-sell-summary-box pos-sell-discount-box" onclick="promptPosSellDiscount()" title="کلیک بکە بۆ گۆڕینی داشکاندن">
+                  <span id="posSellDiscountDisplay" class="pos-sell-discount-num">0</span>
+                  <small>داشکاندن</small>
+                </div>
+                <button type="button" class="pos-sell-trash-btn" onclick="clearPosSellCart()" title="پاککردنەوەی وەسڵ">🗑️</button>
+              </div>
+            </div>
+
+            <!-- Far-Left Side: Vertical POS Controls -->
+            <div class="pos-sell-left-sidebar">
+              <button type="button" class="pos-sell-side-btn" onclick="startNewPosSellInvoice()">وەسڵی نوێ</button>
+              <div class="pos-sell-lang-row">
+                <button type="button" id="posSellLangKu" class="pos-sell-lang-btn active" onclick="togglePosSellUiLang('KU')">KU</button>
+                <button type="button" id="posSellLangEn" class="pos-sell-lang-btn" onclick="togglePosSellUiLang('EN')">EN</button>
+              </div>
+              <button type="button" class="pos-sell-side-btn" onclick="addExternalItemToPosSell()">کاڵا دەرەکی</button>
+              <button type="button" class="pos-sell-side-btn" onclick="handlePosModule('pos-debtors')">👥 کڕیاری نوێ</button>
+              <select id="posSellPaymentType" class="pos-sell-side-select">
+                <option value="cash">نەقد</option>
+                <option value="credit">قەرز</option>
+              </select>
+              <div class="pos-sell-side-radios">
+                <label><input type="radio" name="posSellCurrency" value="CENT" onchange="setPosSellCurrency('IQD')"> سەنت</label>
+                <label><input type="radio" name="posSellCurrency" value="IQD" checked onchange="setPosSellCurrency('IQD')"> دینار</label>
+                <label><input type="radio" name="posSellCurrency" value="USD" onchange="setPosSellCurrency('USD')"> دۆلار</label>
+              </div>
+              <div class="pos-sell-side-radios">
+                <label><input type="radio" name="posSellReceiptLang" value="KU" checked> KU</label>
+                <label><input type="radio" name="posSellReceiptLang" value="AR"> AR</label>
+              </div>
+              <button type="button" class="pos-sell-side-btn" onclick="handlePosModule('pos-customer-statement')">ڕونکردنەوەی حیساب</button>
+              <button type="button" class="pos-sell-side-btn" onclick="holdCurrentPosSellInvoice()">ڕاگرتنی وەسڵ</button>
+              <button type="button" class="pos-sell-side-btn" onclick="completePosSell('a4')">وەسڵی A4</button>
+              <button type="button" class="pos-sell-side-btn" onclick="handlePosModule('pos-debt-collection')">وەرگرتنەوەی قەرز</button>
+              <button type="button" class="pos-sell-open-cash-btn" onclick="handlePosModule('pos-cashier-handover')">OPEN CASH</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- POS modules -->
       <div id="page-expiry" class="page-section" style="display:none;">
         <div class="panel">
@@ -1739,6 +1892,7 @@
   <script src="js/sales.js?v=3"></script>
   <script src="js/pos.js"></script>
   <script src="js/pos-launcher.js"></script>
+  <script src="js/pos-sell.js?v=1"></script>
   <script src="js/qr.js"></script>
 
   <!-- PWA Service Worker Registration -->

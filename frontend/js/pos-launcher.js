@@ -113,6 +113,7 @@ function triggerSectionLoader(pageId) {
     case 'stocktaking': loadStocktaking(); break;
     case 'system-users': loadSystemUsers(); break;
     case 'expenses': if (typeof loadSafeExpenses === 'function') loadSafeExpenses(); break;
+    case 'pos-sell': if (typeof initPosSellPage === 'function') initPosSellPage(); break;
   }
 }
 
@@ -144,10 +145,7 @@ function handlePosModule(moduleId) {
     // --- ROW 1 (Blue) ---
     case 'pos-sell':
       // کاڵا فرۆشتن
-      openPosTab('sales', 'کاڵا فرۆشتن', 'sales');
-      if (typeof openAddSaleModal === 'function') {
-        setTimeout(openAddSaleModal, 250);
-      }
+      openPosTab('pos-sell', 'کاڵا فرۆشتن', 'pos-sell');
       break;
 
     case 'pos-sales-invoices':
