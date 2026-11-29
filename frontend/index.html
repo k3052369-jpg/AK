@@ -1999,13 +1999,13 @@
   <script src="js/rezz-ai.js?v=1"></script>
   <script src="js/qr.js"></script>
 
-  <!-- Rezz Offline AI Assistant Widget -->
+  <!-- Rezz System Help Guide Widget -->
   <div class="rezz-ai-widget" id="rezzAiWidget">
     <div class="rezz-ai-panel" id="rezzAiPanel">
       <div class="rezz-ai-header">
         <div class="rezz-ai-title">
-          <span>🤖 Rezz</span>
-          <span class="rezz-offline-pill">Offline AI</span>
+          <span>📘 Rezz Help</span>
+          <span class="rezz-offline-pill">ڕێبەری سیستەم</span>
         </div>
         <div class="rezz-ai-header-actions">
           <button type="button" class="rezz-icon-btn" onclick="clearRezzChat()" title="پاککردنەوەی گفتوگۆ">🗑️</button>
@@ -2013,21 +2013,21 @@
         </div>
       </div>
       <div class="rezz-quick-bar">
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('ڕاپۆرتی گشتی')">📊 ڕاپۆرت</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('reorder')">📦 پێشنیاری کڕین</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('کاڵا کەمبووەکان')">⚠️ ستۆک</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('فرۆشتنی ئەمڕۆ')">💰 فرۆشتن</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('help')">❓ فەرمانەکان</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('pos')">🛒 فرۆشتن</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('products')">📦 بەرهەم</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('excel')">📊 Excel</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('recovery')">♻️ گەڕاندنەوە</button>
+        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('print')">🖨️ چاپکردن</button>
       </div>
       <div class="rezz-chat-messages" id="rezzChatMessages"></div>
       <form class="rezz-chat-input-row" onsubmit="event.preventDefault(); sendRezzMessage();">
-        <input type="text" id="rezzChatInput" placeholder="پرسیار لە Rezz بکە (کاڵا، فرۆشتن، قەرز...)">
+        <input type="text" id="rezzChatInput" placeholder="بپرسە چۆن سیستەم کاردەکات...">
         <button type="submit" class="rezz-send-btn">ناردن</button>
       </form>
     </div>
     <button type="button" class="rezz-ai-fab" onclick="toggleRezzPanel()">
-      <span>🤖</span>
-      <span>Rezz AI</span>
+      <span>📘</span>
+      <span>ڕێبەری سیستەم</span>
     </button>
   </div>
 
