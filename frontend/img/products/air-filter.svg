@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="20" fill="#eff6ff"/>
+  <rect x="35" y="45" width="130" height="110" rx="12" fill="#1e293b"/>
+  <rect x="45" y="55" width="110" height="90" rx="6" fill="#f8fafc"/>
+  <g stroke="#cbd5e1" stroke-width="5">
+    <line x1="55" y1="62" x2="55" y2="138"/>
+    <line x1="70" y1="62" x2="70" y2="138"/>
+    <line x1="85" y1="62" x2="85" y2="138"/>
+    <line x1="100" y1="62" x2="100" y2="138"/>
+    <line x1="115" y1="62" x2="115" y2="138"/>
+    <line x1="130" y1="62" x2="130" y2="138"/>
+    <line x1="145" y1="62" x2="145" y2="138"/>
+  </g>
+  <rect x="35" y="45" width="130" height="110" rx="12" fill="none" stroke="#2563eb" stroke-width="4"/>
+  <text x="100" y="180" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#1e3a8a" text-anchor="middle">AIR FILTER</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="20" fill="#fef2f2"/>
+  <circle cx="100" cy="95" r="56" fill="#94a3b8" stroke="#334155" stroke-width="4"/>
+  <circle cx="100" cy="95" r="22" fill="#fef2f2" stroke="#334155" stroke-width="4"/>
+  <path d="M55,58 C78,35 122,35 145,58 L132,74 C115,58 85,58 68,74 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+  <circle cx="100" cy="95" r="8" fill="#475569"/>
+  <text x="100" y="178" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#991b1b" text-anchor="middle">BRAKE PAD &amp; DISC</text>
+</svg>

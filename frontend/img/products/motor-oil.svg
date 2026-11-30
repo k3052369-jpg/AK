@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="20" fill="#fff7ed"/>
+  <rect x="86" y="24" width="28" height="14" rx="3" fill="#dc2626"/>
+  <path d="M84,38 L116,38 L138,72 L138,148 C138,154 133,158 127,158 L73,158 C67,158 62,154 62,148 L62,72 Z" fill="#f59e0b" stroke="#b45309" stroke-width="3"/>
+  <rect x="74" y="84" width="52" height="52" rx="6" fill="#fff"/>
+  <text x="100" y="108" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#b45309" text-anchor="middle">5W-30</text>
+  <text x="100" y="126" font-family="Arial,sans-serif" font-size="11" font-weight="bold" fill="#334155" text-anchor="middle">SYNTHETIC</text>
+  <text x="100" y="182" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#9a3412" text-anchor="middle">MOTOR OIL</text>
+</svg>

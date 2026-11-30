@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="20" fill="#f0fdf4"/>
+  <rect x="52" y="40" width="18" height="16" rx="2" fill="#dc2626"/>
+  <rect x="130" y="40" width="18" height="16" rx="2" fill="#1e293b"/>
+  <rect x="35" y="54" width="130" height="96" rx="10" fill="#1e293b"/>
+  <rect x="45" y="68" width="110" height="68" rx="6" fill="#2563eb"/>
+  <text x="61" y="53" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">+</text>
+  <text x="139" y="53" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">-</text>
+  <path d="M104,78 L90,104 L102,104 L96,126 L114,98 L101,98 Z" fill="#facc15"/>
+  <text x="100" y="178" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#166534" text-anchor="middle">CAR BATTERY 70AH</text>
+</svg>

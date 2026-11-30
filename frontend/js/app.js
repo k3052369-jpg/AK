@@ -36,19 +36,19 @@ const INITIAL_COMPANIES = [
 
 const INITIAL_PRODUCTS = [
   // فلتەرەکان
-  { id: 1, name: 'فلتەری هەوا تۆیۆتا کۆرۆڵا', category_id: 1, category_name: 'فلتەرەکان', model: 'Corolla 2018-2023', part_number: 'AF-TY-17801', barcode: '8934500112', quantity: 28, buy_price_iqd: 7500, sell_price_iqd: 11000, buy_price_usd: 5.00, sell_price_usd: 7.50, min_stock: 6, location: 'A-01-01', description: 'فلتەری هەوای ئەسڵی جۆری تۆیۆتا' },
+  { id: 1, name: 'فلتەری هەوا تۆیۆتا کۆرۆڵا', category_id: 1, category_name: 'فلتەرەکان', model: 'Corolla 2018-2023', part_number: 'AF-TY-17801', barcode: '8934500112', quantity: 28, buy_price_iqd: 7500, sell_price_iqd: 11000, buy_price_usd: 5.00, sell_price_usd: 7.50, min_stock: 6, location: 'A-01-01', photo: 'img/products/air-filter.svg', description: 'فلتەری هەوای ئەسڵی جۆری تۆیۆتا' },
   { id: 2, name: 'فلتەری زەیت هیۆندای و کیا', category_id: 1, category_name: 'فلتەرەکان', model: 'Elantra / Tucson / Sportage', part_number: 'OF-HY-26300', barcode: '8934500113', quantity: 4, buy_price_iqd: 4500, sell_price_iqd: 7000, buy_price_usd: 3.00, sell_price_usd: 4.75, min_stock: 8, location: 'A-01-02', description: 'فلتەری ڕۆنی مەکینەی فابریکە - لە کەمی دایە!' },
   { id: 3, name: 'فلتەری بەنزین نیسان سەنی', category_id: 1, category_name: 'فلتەرەکان', model: 'Sunny 2015-2022', part_number: 'FF-NS-16400', barcode: '8934500114', quantity: 0, buy_price_iqd: 12000, sell_price_iqd: 18000, buy_price_usd: 8.00, sell_price_usd: 12.00, min_stock: 5, location: 'A-01-03', description: 'فلتەری تانکی بەنزین - تەواو بووە لە مەخزەن!' },
   { id: 4, name: 'فلتەری تەبرێت (کابینە) کامری', category_id: 1, category_name: 'فلتەرەکان', model: 'Camry 2020+', part_number: 'CF-TY-87139', barcode: '8934500115', quantity: 18, buy_price_iqd: 6000, sell_price_iqd: 9500, buy_price_usd: 4.00, sell_price_usd: 6.50, min_stock: 5, location: 'A-01-04', description: 'فلتەری کەشوهەوای ناو ئۆتۆمۆبێل' },
 
   // سیستەمی بریک
-  { id: 5, name: 'پەدی بریکی پێشەوە تۆیۆتا لاندکرۆزەر', category_id: 2, category_name: 'سیستەمی بریک', model: 'Land Cruiser V8 2016-2021', part_number: 'BP-LC-04465', barcode: '8934500201', quantity: 3, buy_price_iqd: 38000, sell_price_iqd: 55000, buy_price_usd: 25.50, sell_price_usd: 37.00, min_stock: 5, location: 'B-02-01', description: 'پەدی سیرامیک کوالیتی بەرز - لە کەمی دایە' },
+  { id: 5, name: 'پەدی بریکی پێشەوە تۆیۆتا لاندکرۆزەر', category_id: 2, category_name: 'سیستەمی بریک', model: 'Land Cruiser V8 2016-2021', part_number: 'BP-LC-04465', barcode: '8934500201', quantity: 3, buy_price_iqd: 38000, sell_price_iqd: 55000, buy_price_usd: 25.50, sell_price_usd: 37.00, min_stock: 5, location: 'B-02-01', photo: 'img/products/brake-pad.svg', description: 'پەدی سیرامیک کوالیتی بەرز - لە کەمی دایە' },
   { id: 6, name: 'دیسکی بریکی پێشەوە کیا سپۆرتاج', category_id: 2, category_name: 'سیستەمی بریک', model: 'Sportage 2018-2022', part_number: 'BD-KI-51712', barcode: '8934500202', quantity: 8, buy_price_iqd: 32000, sell_price_iqd: 48000, buy_price_usd: 21.50, sell_price_usd: 32.00, min_stock: 4, location: 'B-02-02', description: 'دیسکی پۆڵا بەهێزکراو' },
   { id: 7, name: 'پەدی بریکی دواوە هیۆندای ئەکسێنت', category_id: 2, category_name: 'سیستەمی بریک', model: 'Accent 2017-2023', part_number: 'BP-HY-58302', barcode: '8934500203', quantity: 0, buy_price_iqd: 14000, sell_price_iqd: 22000, buy_price_usd: 9.50, sell_price_usd: 15.00, min_stock: 6, location: 'B-02-03', description: 'پەدی تێرمی دواوە - سفر دانە ماوە' },
   { id: 8, name: 'ڕۆنی بریک DOT4 بۆش ئەڵمانی', category_id: 2, category_name: 'سیستەمی بریک', model: 'Universal (گشتی)', part_number: 'BF-BS-004', barcode: '8934500204', quantity: 35, buy_price_iqd: 5000, sell_price_iqd: 8000, buy_price_usd: 3.50, sell_price_usd: 5.50, min_stock: 10, location: 'B-02-04', description: 'قوتوی 1 لیتری پلەی یەک' },
 
   // بزوێنەر و مەکینە
-  { id: 9, name: 'سپارک پلەگ (پلاک) لیزەری NGK', category_id: 3, category_name: 'بزوێنەر و مەکینە', model: 'Toyota / Nissan 4-Cyl', part_number: 'SP-NGK-6994', barcode: '8934500301', quantity: 80, buy_price_iqd: 4000, sell_price_iqd: 7000, buy_price_usd: 2.75, sell_price_usd: 4.75, min_stock: 20, location: 'C-03-01', description: 'پلاکی ئیریدیۆم تەمەن درێژ' },
+  { id: 9, name: 'سپارک پلەگ (پلاک) لیزەری NGK', category_id: 3, category_name: 'بزوێنەر و مەکینە', model: 'Toyota / Nissan 4-Cyl', part_number: 'SP-NGK-6994', barcode: '8934500301', quantity: 80, buy_price_iqd: 4000, sell_price_iqd: 7000, buy_price_usd: 2.75, sell_price_usd: 4.75, min_stock: 20, location: 'C-03-01', photo: 'img/products/spark-plug.svg', description: 'پلاکی ئیریدیۆم تەمەن درێژ' },
   { id: 10, name: 'قایشی تایمینگ ئۆپترا و ئاڤیۆ', category_id: 3, category_name: 'بزوێنەر و مەکینە', model: 'Optra / Aveo 1.6', part_number: 'TB-GM-96814', barcode: '8934500302', quantity: 2, buy_price_iqd: 18000, sell_price_iqd: 28000, buy_price_usd: 12.00, sell_price_usd: 19.00, min_stock: 5, location: 'C-03-02', description: 'قایشی سەرەکی مەکینە گەیتس ئەسڵی - کەمە' },
   { id: 11, name: 'پەمپی بەنزینی ناو تانکی کامری', category_id: 3, category_name: 'بزوێنەر و مەکینە', model: 'Camry / Avalon 2012-2017', part_number: 'FP-TY-23220', barcode: '8934500303', quantity: 0, buy_price_iqd: 45000, sell_price_iqd: 65000, buy_price_usd: 30.00, sell_price_usd: 44.00, min_stock: 3, location: 'C-03-03', description: 'پەمپی بەنزین تەواو ئەسڵی - نەماوە' },
   { id: 12, name: 'وەتەر پەمپ نیسان ئاڵتیما', category_id: 3, category_name: 'بزوێنەر و مەکینە', model: 'Altima 2.5L 2013-2019', part_number: 'WP-NS-21010', barcode: '8934500304', quantity: 5, buy_price_iqd: 28000, sell_price_iqd: 42000, buy_price_usd: 19.00, sell_price_usd: 28.50, min_stock: 3, location: 'C-03-04', description: 'وەتەرپەمپی ئاو مەکینە' },
@@ -59,12 +59,12 @@ const INITIAL_PRODUCTS = [
   { id: 15, name: 'بۆشەکانی ئەکسل و جۆینت تۆیۆتا', category_id: 4, category_name: 'سەسپانسیۆن و جامپەر', model: 'Corolla / RAV4', part_number: 'BS-TY-48654', barcode: '8934500403', quantity: 24, buy_price_iqd: 6000, sell_price_iqd: 10000, buy_price_usd: 4.00, sell_price_usd: 7.00, min_stock: 8, location: 'D-04-03', description: 'لاستیکی قۆڵەکانی ئەکسل' },
 
   // کارەبایی و باتری
-  { id: 16, name: 'باتری ڤارتا 70 ئەمپێر ئەڵمانی', category_id: 5, category_name: 'کارەبایی و باتری', model: 'European / Asian Standard', part_number: 'BT-VR-70AH', barcode: '8934500501', quantity: 7, buy_price_iqd: 95000, sell_price_iqd: 125000, buy_price_usd: 64.00, sell_price_usd: 84.00, min_stock: 5, location: 'E-05-01', description: 'باتری گەرەنتی ١ ساڵ' },
+  { id: 16, name: 'باتری ڤارتا 70 ئەمپێر ئەڵمانی', category_id: 5, category_name: 'کارەبایی و باتری', model: 'European / Asian Standard', part_number: 'BT-VR-70AH', barcode: '8934500501', quantity: 7, buy_price_iqd: 95000, sell_price_iqd: 125000, buy_price_usd: 64.00, sell_price_usd: 84.00, min_stock: 5, location: 'E-05-01', photo: 'img/products/battery.svg', description: 'باتری گەرەنتی ١ ساڵ' },
   { id: 17, name: 'دینەمۆی شەحن تۆیۆتا هایلوکس', category_id: 5, category_name: 'کارەبایی و باتری', model: 'Hilux D-4D / 2.7', part_number: 'AL-TY-27060', barcode: '8934500502', quantity: 0, buy_price_iqd: 11000, sell_price_iqd: 155000, buy_price_usd: 75.00, sell_price_usd: 105.00, min_stock: 2, location: 'E-05-02', description: 'دینەمۆی گەورە - نەماوە لە مەخزەن' },
   { id: 18, name: 'لایتی پێشەوە LED تۆیۆتا پرادۆ', category_id: 5, category_name: 'کارەبایی و باتری', model: 'Prado 2018-2022', part_number: 'HL-PR-81110', barcode: '8934500503', quantity: 4, buy_price_iqd: 180000, sell_price_iqd: 240000, buy_price_usd: 122.00, sell_price_usd: 162.00, min_stock: 2, location: 'E-05-03', description: 'جووت لایتی ئەسڵی زینۆن' },
 
   // سێرڤس و زەیت
-  { id: 19, name: 'زەیتی مەکینە مۆبیڵ وەن 5W30', category_id: 6, category_name: 'سێرڤس و زەیت', model: 'Universal Synthetic', part_number: 'OL-MB-5W30', barcode: '8934500601', quantity: 45, buy_price_iqd: 14000, sell_price_iqd: 20000, buy_price_usd: 9.50, sell_price_usd: 13.50, min_stock: 15, location: 'F-06-01', description: 'قوتوی 1 لیتری فول سینتەتیک' },
+  { id: 19, name: 'زەیتی مەکینە مۆبیڵ وەن 5W30', category_id: 6, category_name: 'سێرڤس و زەیت', model: 'Universal Synthetic', part_number: 'OL-MB-5W30', barcode: '8934500601', quantity: 45, buy_price_iqd: 14000, sell_price_iqd: 20000, buy_price_usd: 9.50, sell_price_usd: 13.50, min_stock: 15, location: 'F-06-01', photo: 'img/products/motor-oil.svg', description: 'قوتوی 1 لیتری فول سینتەتیک' },
   { id: 20, name: 'زەیتی گێڕ تۆیۆتا WS ئەسڵی', category_id: 6, category_name: 'سێرڤس و زەیت', model: 'Toyota Automatic Transmission', part_number: 'TF-TY-08886', barcode: '8934500602', quantity: 3, buy_price_iqd: 17000, sell_price_iqd: 26000, buy_price_usd: 11.50, sell_price_usd: 17.50, min_stock: 10, location: 'F-06-02', description: 'ڕۆنی گێڕی تۆیۆتا - زۆر کەم ماوە!' },
 
   // گێڕ و کلەچ
@@ -73,7 +73,12 @@ const INITIAL_PRODUCTS = [
 
   // ساردکەرەوە و ڕادیاتۆر
   { id: 23, name: 'ڕادیاتۆری ئاو تۆیۆتا کامری', category_id: 8, category_name: 'ساردکەرەوە و ڕادیاتۆر', model: 'Camry 2.5 2018-2023', part_number: 'RD-TY-16400', barcode: '8934500801', quantity: 6, buy_price_iqd: 65000, sell_price_iqd: 92000, buy_price_usd: 44.00, sell_price_usd: 62.00, min_stock: 3, location: 'H-08-01', description: 'ڕادیاتۆری ئەلەمنیۆم دوو لولە' },
-  { id: 24, name: 'تێرمۆستات مەکینە هیۆندای سۆناتا', category_id: 8, category_name: 'ساردکەرەوە و ڕادیاتۆر', model: 'Sonata / Optima 2.4', part_number: 'TH-HY-25500', barcode: '8934500802', quantity: 15, buy_price_iqd: 8000, sell_price_iqd: 13000, buy_price_usd: 5.50, sell_price_usd: 9.00, min_stock: 5, location: 'H-08-02', description: 'تێرمۆستاتی پلەی 82C' }
+  { id: 24, name: 'تێرمۆستات مەکینە هیۆندای سۆناتا', category_id: 8, category_name: 'ساردکەرەوە و ڕادیاتۆر', model: 'Sonata / Optima 2.4', part_number: 'TH-HY-25500', barcode: '8934500802', quantity: 15, buy_price_iqd: 8000, sell_price_iqd: 13000, buy_price_usd: 5.50, sell_price_usd: 9.00, min_stock: 5, location: 'H-08-02', description: 'تێرمۆستاتی پلەی 82C' },
+
+  // بەرهەمە تاقیکارییەکان بە وێنەوە (Experiment Products with Pictures)
+  { id: 25, name: 'فلتەری هەوای ئەزموونی کامری', category_id: 1, category_name: 'فلتەرەکان', model: 'Camry 2020-2024', part_number: 'EXP-AF-001', barcode: '8934500901', quantity: 20, buy_price_iqd: 9000, sell_price_iqd: 14000, buy_price_usd: 6.00, sell_price_usd: 9.50, min_stock: 5, location: 'A-02-01', photo: 'img/products/air-filter.svg', description: 'بەرهەمی تاقیکاری بە وێنەوە' },
+  { id: 26, name: 'پەد و دیسکی بریکی ئەزموونی', category_id: 2, category_name: 'سیستەمی بریک', model: 'Universal / SUV', part_number: 'EXP-BP-002', barcode: '8934500902', quantity: 12, buy_price_iqd: 25000, sell_price_iqd: 38000, buy_price_usd: 16.50, sell_price_usd: 25.00, min_stock: 4, location: 'B-03-01', photo: 'img/products/brake-pad.svg', description: 'بەرهەمی تاقیکاری بە وێنەوە' },
+  { id: 27, name: 'زەیتی مەکینەی ئەزموونی 5W30', category_id: 6, category_name: 'سێرڤس و زەیت', model: 'Full Synthetic 4L', part_number: 'EXP-OL-003', barcode: '8934500903', quantity: 18, buy_price_iqd: 22000, sell_price_iqd: 32000, buy_price_usd: 14.50, sell_price_usd: 21.50, min_stock: 5, location: 'F-07-01', photo: 'img/products/motor-oil.svg', description: 'بەرهەمی تاقیکاری بە وێنەوە' }
 ];
 
 // Helper functions for Local Storage
@@ -84,7 +89,23 @@ function getLocalData(key, defaultData) {
       localStorage.setItem('autopart_' + key, JSON.stringify(defaultData));
       return defaultData;
     }
-    return JSON.parse(saved);
+    const parsed = JSON.parse(saved);
+    if (key === 'products' && Array.isArray(parsed) && !localStorage.getItem('autopart_sample_photos_v1')) {
+      const sampleById = new Map(INITIAL_PRODUCTS.map(p => [String(p.id), p]));
+      let updated = parsed.map(p => {
+        const ref = sampleById.get(String(p.id));
+        return (ref && ref.photo && !p.photo) ? { ...p, photo: ref.photo } : p;
+      });
+      for (const exp of INITIAL_PRODUCTS.filter(p => p.id >= 25)) {
+        if (!updated.some(p => String(p.id) === String(exp.id))) {
+          updated.unshift(exp);
+        }
+      }
+      localStorage.setItem('autopart_products', JSON.stringify(updated));
+      localStorage.setItem('autopart_sample_photos_v1', '1');
+      return updated;
+    }
+    return parsed;
   } catch (e) {
     return defaultData;
   }
