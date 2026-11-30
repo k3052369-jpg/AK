@@ -248,7 +248,7 @@ function renderPosSellCatalog() {
         </td>
         <td style="text-align:center;">
           ${thumb
-            ? `<img src="${posSellEscape(thumb)}" alt="" class="pos-sell-thumb">`
+            ? `<img src="${posSellEscape(thumb)}" alt="" class="pos-sell-thumb" onclick="event.stopPropagation();openPhotoZoom('${posSellEscape(thumb)}', '${posSellEscape(p.name).replace(/'/g, "\\'")}')" title="کلیک بکە بۆ گەورەکردن" style="cursor:zoom-in">`
             : `<span class="pos-sell-thumb-placeholder">📦</span>`}
         </td>
         <td style="text-align:center;">

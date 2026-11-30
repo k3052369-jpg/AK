@@ -1789,7 +1789,7 @@
               <div class="photo-upload-area" id="productPhotoArea" ondragover="event.preventDefault();this.style.borderColor='#2563eb'" ondragleave="this.style.borderColor='#cbd5e0'" ondrop="handleProductPhotoDrop(event)" style="position:relative;border:2px dashed #cbd5e0;border-radius:12px;padding:18px;text-align:center;cursor:pointer;background:#f8fafc;transition:border-color .2s">
                 <input type="file" id="productPhotoInput" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1" onchange="handleProductPhotoChange(event)">
                 <div id="productPhotoPreviewWrap" style="display:none;position:relative;z-index:2">
-                  <img id="productPhotoPreview" src="" alt="وێنەی بەرهەم" style="max-width:100%;max-height:200px;border-radius:8px;object-fit:contain">
+                  <img id="productPhotoPreview" src="" alt="وێنەی بەرهەم" onclick="event.stopPropagation();openPhotoZoom(this.src, document.getElementById('productName')?.value || '')" title="کلیک بکە بۆ گەورەکردن" style="max-width:100%;max-height:200px;border-radius:8px;object-fit:contain;cursor:zoom-in">
                   <br>
                   <button type="button" onclick="clearProductPhoto(event)" style="margin-top:8px;background:#e53e3e;color:#fff;border:none;border-radius:6px;padding:4px 14px;cursor:pointer;font-size:13px">🗑 سڕینەوەی وێنە</button>
                 </div>
@@ -2083,6 +2083,15 @@
   </div>
 
   <div id="saleReceiptPrint" class="sale-receipt-print" aria-hidden="true"></div>
+
+  <!-- Photo Zoom Lightbox Modal -->
+  <div class="modal-overlay" id="photoZoomModal" onclick="if(event.target===this)closeModal('photoZoomModal')" style="z-index:10050">
+    <div style="position:relative;background:#fff;padding:16px;border-radius:16px;max-width:92vw;max-height:90vh;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,0.4)">
+      <button type="button" onclick="closeModal('photoZoomModal')" style="position:absolute;top:10px;left:10px;background:#ef4444;color:#fff;border:none;border-radius:999px;width:32px;height:32px;font-size:16px;font-weight:700;cursor:pointer">✕</button>
+      <img id="photoZoomImg" src="" alt="" style="max-width:85vw;max-height:76vh;min-width:260px;min-height:260px;object-fit:contain;border-radius:12px;background:#f8fafc">
+      <div id="photoZoomTitle" style="font-size:15px;font-weight:700;color:#0f172a;text-align:center"></div>
+    </div>
+  </div>
 
   <div class="modal-overlay" id="addSaleModal" onclick="if(event.target===this)closeModal('addSaleModal')">
     <div class="modal" style="max-width:520px">

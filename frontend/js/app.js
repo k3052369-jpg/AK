@@ -1083,7 +1083,7 @@ function renderProductsTable(products, pagination) {
         <td style="color:var(--text-lighter);font-weight:600">${startNum + i + 1}</td>
         <td>
           <div class="product-name-cell">
-            <div class="product-thumb">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px">` : '⚙️'}</div>
+            <div class="product-thumb">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="" onclick="openPhotoZoom('${escapeHtml(p.photo)}', '${escapeHtml(p.name).replace(/'/g, "\\'")}')" title="کلیک بکە بۆ گەورەکردن" style="width:100%;height:100%;object-fit:cover;border-radius:8px;cursor:zoom-in">` : '⚙️'}</div>
             <div class="product-info">
               <div class="product-name">${escapeHtml(p.name)}</div>
               <div class="product-part-num">${escapeHtml(p.part_number || '-')}</div>
@@ -1446,6 +1446,15 @@ function quickAddCountry() {
 
 // ===== Product Photo Handlers =====
 window._productPhotoBase64 = null;
+
+function openPhotoZoom(src, title = '') {
+  if (!src) return;
+  const img = document.getElementById('photoZoomImg');
+  const caption = document.getElementById('photoZoomTitle');
+  if (img) img.src = src;
+  if (caption) caption.textContent = title || '';
+  if (typeof openModal === 'function') openModal('photoZoomModal');
+}
 
 function processProductPhotoFile(file) {
   if (!file) return;
