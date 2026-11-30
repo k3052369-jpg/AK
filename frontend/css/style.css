@@ -3861,30 +3861,29 @@ body.compact-mobile .quick-action-card {
 }
 
 /* =============================================
-   SAFE POS - کاڵا فرۆشتن (Modern POS Sell UI)
+   SAFE POS - کاڵا فرۆشتن (Clean Modern 2026 POS UI)
    ============================================= */
 .pos-sell-workspace {
-  background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
-  border: 1px solid #cbd5e1;
-  border-radius: 16px;
-  padding: 12px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: var(--shadow-md);
+  gap: 14px;
 }
 
 .pos-sell-topbar {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 10px 14px;
+  border-radius: 14px;
+  padding: 10px 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .pos-sell-top-group {
@@ -3897,23 +3896,29 @@ body.compact-mobile .quick-action-card {
 .pos-sell-check {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 7px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #334155;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pos-sell-check:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
 }
 
 .pos-sell-radios {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   background: #f1f5f9;
-  padding: 4px;
+  padding: 3px;
   border-radius: 10px;
   border: 1px solid #e2e8f0;
 }
@@ -3922,69 +3927,69 @@ body.compact-mobile .quick-action-card {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: #334155;
-  padding: 5px 10px;
-  border-radius: 7px;
+  color: #475569;
+  padding: 6px 11px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: var(--transition);
+  transition: all 0.15s ease;
 }
 
 .pos-sell-radios label:has(input:checked) {
-  background: #2563eb;
+  background: #0f172a;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
 }
 
 .pos-sell-radios input[type="radio"] {
-  accent-color: #ffffff;
+  display: none;
 }
 
 .pos-sell-label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #334155;
+  color: #475569;
 }
 
 .pos-sell-search-box {
   display: flex;
   align-items: center;
   background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 11px;
   overflow: hidden;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .pos-sell-search-box:focus-within {
   border-color: #2563eb;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .pos-sell-search-box input {
   border: none;
   outline: none;
   background: transparent;
-  padding: 8px 12px;
-  min-width: 230px;
+  padding: 8px 14px;
+  min-width: 240px;
   font-size: 13.5px;
   color: #0f172a;
 }
 
 .pos-sell-clear-btn {
   border: none;
-  background: #e2e8f0;
-  color: #475569;
-  padding: 8px 11px;
+  background: transparent;
+  color: #94a3b8;
+  padding: 8px 12px;
   cursor: pointer;
   font-weight: 800;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.15s, background 0.15s;
 }
 
 .pos-sell-clear-btn:hover {
-  background: #fecaca;
+  background: #fee2e2;
   color: #dc2626;
 }
 
@@ -3997,16 +4002,17 @@ body.compact-mobile .quick-action-card {
 .pos-sell-field-pair label {
   font-size: 12px;
   font-weight: 700;
-  color: #475569;
+  color: #64748b;
   white-space: nowrap;
 }
 
 .pos-sell-field-pair select,
 .pos-sell-field-pair input {
-  border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 6px 10px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 7px 11px;
   font-size: 13px;
+  font-weight: 600;
   background: #f8fafc;
   color: #0f172a;
   transition: border-color 0.2s, background 0.2s;
@@ -4022,7 +4028,7 @@ body.compact-mobile .quick-action-card {
 .pos-sell-inv-controls {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .pos-sell-inv-controls input {
@@ -4035,12 +4041,12 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-mini-btn {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  border-radius: 8px;
-  padding: 6px 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 9px;
+  padding: 7px 10px;
   cursor: pointer;
-  transition: var(--transition);
+  transition: all 0.15s ease;
 }
 
 .pos-sell-mini-btn:hover {
@@ -4050,27 +4056,27 @@ body.compact-mobile .quick-action-card {
 
 .pos-sell-body {
   display: grid;
-  grid-template-columns: 1.05fr 1.25fr 164px;
-  gap: 12px;
-  min-height: 560px;
+  grid-template-columns: 1.08fr 1.24fr 176px;
+  gap: 14px;
+  min-height: 580px;
 }
 
 .pos-sell-right-pane,
 .pos-sell-center-pane {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
 }
 
 .pos-sell-right-tabs {
   display: flex;
   background: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
-  padding: 6px;
+  padding: 7px;
   gap: 6px;
 }
 
@@ -4078,29 +4084,29 @@ body.compact-mobile .quick-action-card {
   flex: 1;
   border: none;
   background: transparent;
-  padding: 8px 8px;
-  border-radius: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
   font-size: 12.5px;
   font-weight: 700;
   color: #64748b;
   cursor: pointer;
-  transition: var(--transition);
+  transition: all 0.15s ease;
 }
 
 .pos-sell-right-tab:hover {
   background: #e2e8f0;
-  color: #1e293b;
+  color: #0f172a;
 }
 
 .pos-sell-right-tab.active {
-  background: #2563eb;
+  background: #0f172a;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
 }
 
 .pos-sell-catalog-grid {
   display: grid;
-  grid-template-columns: 155px 1fr;
+  grid-template-columns: 158px 1fr;
   flex: 1;
   min-height: 0;
 }
@@ -4108,43 +4114,45 @@ body.compact-mobile .quick-action-card {
 .pos-sell-categories-col {
   background: #f8fafc;
   border-left: 1px solid #e2e8f0;
-  padding: 8px;
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   overflow-y: auto;
-  max-height: 510px;
+  max-height: 525px;
 }
 
 .pos-sell-cat-btn {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: #ffffff;
-  border: none;
-  border-radius: 9px;
-  padding: 11px 8px;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 10px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
-  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.2);
-  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+  transition: all 0.15s ease;
 }
 
 .pos-sell-cat-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
 }
 
 .pos-sell-cat-btn.active {
-  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
-  box-shadow: 0 0 0 2.5px #93c5fd, 0 4px 12px rgba(30, 58, 138, 0.35);
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
 }
 
 .pos-sell-catalog-table-wrap,
 .pos-sell-cart-table-wrap {
   flex: 1;
   overflow-y: auto;
-  max-height: 510px;
+  max-height: 525px;
 }
 
 .pos-sell-table {
@@ -4155,54 +4163,54 @@ body.compact-mobile .quick-action-card {
 
 .pos-sell-table th {
   background: #f8fafc;
-  color: #475569;
+  color: #64748b;
   font-weight: 800;
-  font-size: 12px;
-  padding: 10px 8px;
-  border-bottom: 1.5px solid #e2e8f0;
+  font-size: 11.5px;
+  padding: 11px 10px;
+  border-bottom: 1px solid #e2e8f0;
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
 .pos-sell-table td {
-  padding: 9px 8px;
+  padding: 11px 10px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
 }
 
 .pos-sell-catalog-row {
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s ease;
 }
 
 .pos-sell-catalog-row:hover {
-  background: #eff6ff;
+  background: #f0f9ff;
 }
 
 .pos-sell-sub {
   display: block;
   font-size: 11px;
   color: #64748b;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .pos-sell-thumb {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid #e2e8f0;
-  box-shadow: var(--shadow-sm);
+  background: #f8fafc;
 }
 
 .pos-sell-thumb-placeholder {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   background: #f1f5f9;
   font-size: 18px;
 }
@@ -4213,12 +4221,14 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-center-title {
-  background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+  background: #0f172a;
   color: #ffffff;
-  padding: 10px 14px;
+  padding: 12px 16px;
   font-weight: 800;
   font-size: 14px;
-  letter-spacing: 0.2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .pos-sell-cart-table td,
@@ -4227,10 +4237,10 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-inline-input {
-  width: 82px;
-  padding: 5px 6px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 7px;
+  width: 80px;
+  padding: 6px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
   text-align: center;
   font-size: 13px;
   font-weight: 700;
@@ -4244,19 +4254,19 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-qty-input {
-  width: 50px;
+  width: 48px;
 }
 
 .pos-sell-qty-btn {
   width: 28px;
   height: 28px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #e2e8f0;
   background: #f8fafc;
-  color: #1e293b;
-  border-radius: 7px;
+  color: #0f172a;
+  border-radius: 8px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: all 0.15s ease;
 }
 
 .pos-sell-qty-btn:hover {
@@ -4267,13 +4277,13 @@ body.compact-mobile .quick-action-card {
 
 .pos-sell-del-btn {
   border: none;
-  background: #fee2e2;
+  background: #fef2f2;
   color: #dc2626;
-  border-radius: 7px;
+  border-radius: 8px;
   padding: 5px 9px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: all 0.15s ease;
 }
 
 .pos-sell-del-btn:hover {
@@ -4283,78 +4293,89 @@ body.compact-mobile .quick-action-card {
 
 .pos-sell-checkout-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1.15fr 1fr 1fr;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 12px;
   background: #f8fafc;
   border-top: 1px solid #e2e8f0;
 }
 
 .pos-sell-green-btn {
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff;
   border: none;
-  border-radius: 10px;
-  padding: 11px 10px;
+  border-radius: 11px;
+  padding: 12px 10px;
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 3px 8px rgba(22, 163, 74, 0.25);
-  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pos-sell-green-btn:nth-child(2) {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: none;
+}
+
+.pos-sell-green-btn:nth-child(3) {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
 }
 
 .pos-sell-green-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(22, 163, 74, 0.35);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.15);
 }
 
 .pos-sell-summary-bar {
   display: grid;
-  grid-template-columns: 1fr 135px 52px;
-  gap: 8px;
-  padding: 10px 12px;
+  grid-template-columns: 1fr 130px 54px;
+  gap: 10px;
+  padding: 12px;
   background: #f1f5f9;
   border-top: 1px solid #e2e8f0;
 }
 
 .pos-sell-summary-box {
   background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: 8px 10px;
 }
 
 .pos-sell-total-box {
-  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
-  border-color: #bfdbfe;
+  background: #0f172a;
+  border-color: #0f172a;
 }
 
 .pos-sell-total-num {
   font-size: 32px;
   font-weight: 900;
-  color: #1d4ed8;
+  color: #34d399;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .pos-sell-discount-box {
-  background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
+  background: #fff5f5;
   border-color: #fecaca;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s ease;
 }
 
 .pos-sell-discount-box:hover {
   transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
 }
 
 .pos-sell-discount-num {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 900;
   color: #dc2626;
   line-height: 1.1;
@@ -4369,13 +4390,13 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-trash-btn {
-  border: 1.5px solid #fecaca;
+  border: 1px solid #fecaca;
   background: #ffffff;
   color: #dc2626;
-  border-radius: 10px;
-  font-size: 20px;
+  border-radius: 12px;
+  font-size: 19px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: all 0.15s ease;
 }
 
 .pos-sell-trash-btn:hover {
@@ -4389,22 +4410,22 @@ body.compact-mobile .quick-action-card {
   gap: 7px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 8px;
-  box-shadow: var(--shadow-sm);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
 }
 
 .pos-sell-side-btn {
   background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
   padding: 8px 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #1e293b;
+  color: #334155;
   cursor: pointer;
   text-align: center;
-  transition: var(--transition);
+  transition: all 0.15s ease;
 }
 
 .pos-sell-side-btn:hover {
@@ -4420,27 +4441,27 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-lang-btn {
-  border: 1px solid #cbd5e1;
+  border: 1px solid #e2e8f0;
   background: #f8fafc;
-  border-radius: 8px;
+  color: #475569;
+  border-radius: 9px;
   padding: 7px;
   font-weight: 800;
   font-size: 12px;
   cursor: pointer;
-  transition: var(--transition);
+  transition: all 0.15s ease;
 }
 
 .pos-sell-lang-btn.active {
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  background: #0f172a;
   color: #ffffff;
-  border-color: #16a34a;
-  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+  border-color: #0f172a;
 }
 
 .pos-sell-side-select {
-  border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 7px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 8px;
   font-size: 12.5px;
   font-weight: 700;
   background: #f8fafc;
@@ -4448,17 +4469,34 @@ body.compact-mobile .quick-action-card {
 }
 
 .pos-sell-side-radios {
-  background: #f8fafc;
+  background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 7px 6px;
+  border-radius: 9px;
+  padding: 4px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 3px;
   justify-content: center;
   font-size: 11.5px;
   font-weight: 700;
-  color: #334155;
+  color: #475569;
+}
+
+.pos-sell-side-radios label {
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pos-sell-side-radios label:has(input:checked) {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.pos-sell-side-radios input[type="radio"] {
+  display: none;
 }
 
 .pos-sell-open-cash-btn {
@@ -4466,14 +4504,14 @@ body.compact-mobile .quick-action-card {
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #ffffff;
   border: none;
-  border-radius: 10px;
+  border-radius: 11px;
   padding: 13px 6px;
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.4px;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.3);
-  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .pos-sell-open-cash-btn:hover {
