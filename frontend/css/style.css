@@ -4773,7 +4773,7 @@ body.compact-mobile .quick-action-card {
 
 
 /* =============================================
-   DARK MODE
+   DARK MODE (Full System Coverage)
    ============================================= */
 
 /* Dark Mode Toggle Button */
@@ -4810,9 +4810,10 @@ body.compact-mobile .quick-action-card {
 
 /* ---- Dark Theme Variables ---- */
 [data-theme="dark"] {
+  color-scheme: dark;
   --primary: #3b82f6;
   --primary-dark: #2563eb;
-  --primary-light: rgba(59, 130, 246, 0.15);
+  --primary-light: rgba(59, 130, 246, 0.16);
   --secondary: #22c55e;
   --secondary-dark: #16a34a;
   --danger: #ef4444;
@@ -4825,46 +4826,122 @@ body.compact-mobile .quick-action-card {
   --text-light: #94a3b8;
   --text-lighter: #64748b;
   --border: #334155;
-  --bg: #0f172a;
-  --bg-card: #1e293b;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
-  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4), 0 2px 4px -2px rgba(0,0,0,0.3);
-  --shadow-lg: 0 10px 25px -3px rgba(0,0,0,0.5), 0 4px 6px -4px rgba(0,0,0,0.4);
-  --shadow-xl: 0 20px 40px -5px rgba(0,0,0,0.6);
+  --bg: #0b1120;
+  --bg-card: #111827;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.5), 0 2px 4px -2px rgba(0,0,0,0.35);
+  --shadow-lg: 0 10px 25px -3px rgba(0,0,0,0.6), 0 4px 6px -4px rgba(0,0,0,0.45);
+  --shadow-xl: 0 20px 40px -5px rgba(0,0,0,0.7);
+}
+
+[data-theme="dark"] body {
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* ---- Dark: Sidebar ---- */
 [data-theme="dark"] .sidebar {
-  background: linear-gradient(180deg, #0a0a1a 0%, #0d1525 50%, #0a1e3d 100%);
-  box-shadow: -4px 0 20px rgba(0,0,0,0.5);
+  background: linear-gradient(180deg, #070b14 0%, #0b1220 50%, #0a192f 100%);
+  box-shadow: -4px 0 20px rgba(0,0,0,0.6);
 }
 
 /* ---- Dark: Topbar ---- */
 [data-theme="dark"] .topbar {
+  background: #111827;
+  border-bottom-color: #1f2937;
+}
+
+[data-theme="dark"] .topbar-date,
+[data-theme="dark"] .account-menu-toggle {
   background: #1e293b;
-  border-bottom-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .topbar-rate-card {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .rate-value-wrap {
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .rate-value-wrap input {
+  background: #0f172a;
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+
+[data-theme="dark"] .topbar-calc-btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .topbar-calc-btn:hover {
+  background: #334155;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .topbar-help-btn {
+  background: linear-gradient(135deg, #1d4ed8, #4338ca);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .dark-mode-toggle {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .dark-mode-toggle:hover {
+  background: #334155;
+  border-color: #3b82f6;
+}
+
+/* ---- Dark: Account menu ---- */
+[data-theme="dark"] .account-menu {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .account-menu-logout {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .account-menu-logout:hover {
+  background: rgba(239, 68, 68, 0.25);
 }
 
 /* ---- Dark: Scrollbar ---- */
 [data-theme="dark"] ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #0b1120;
 }
 [data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
 
-/* ---- Dark: Inputs ---- */
+/* ---- Dark: Inputs & Form Elements ---- */
 [data-theme="dark"] input[type="text"],
 [data-theme="dark"] input[type="number"],
 [data-theme="dark"] input[type="search"],
 [data-theme="dark"] input[type="password"],
 [data-theme="dark"] input[type="date"],
 [data-theme="dark"] input[type="email"],
+[data-theme="dark"] input[type="tel"],
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
-  background: #1e293b;
+  background: #0f172a;
   color: #e2e8f0;
-  border-color: #475569;
+  border-color: #334155;
 }
 
 [data-theme="dark"] input::placeholder,
@@ -4872,36 +4949,108 @@ body.compact-mobile .quick-action-card {
   color: #64748b;
 }
 
-/* ---- Dark: Tables ---- */
+/* ---- Dark: Tables (Global) ---- */
+[data-theme="dark"] thead {
+  background: #1e293b;
+}
+
 [data-theme="dark"] table th {
   background: #1e293b;
-  color: #94a3b8;
+  color: #cbd5e1;
   border-color: #334155;
 }
 
 [data-theme="dark"] table td {
-  border-color: #334155;
+  border-color: #1f2937;
   color: #e2e8f0;
 }
 
-[data-theme="dark"] table tr:nth-child(even) {
-  background: rgba(30, 41, 59, 0.5);
+[data-theme="dark"] table tbody tr:nth-child(even) {
+  background: rgba(30, 41, 59, 0.45);
 }
 
-[data-theme="dark"] table tr:hover {
-  background: rgba(59, 130, 246, 0.08);
+[data-theme="dark"] table tbody tr:hover {
+  background: rgba(59, 130, 246, 0.12);
 }
 
-/* ---- Dark: Modal ---- */
-[data-theme="dark"] .modal-content {
+[data-theme="dark"] .product-thumb {
   background: #1e293b;
+}
+
+/* ---- Dark: Badges & Prices ---- */
+[data-theme="dark"] .badge-success {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+[data-theme="dark"] .badge-warning {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .badge-danger {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+[data-theme="dark"] .badge-info {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
+[data-theme="dark"] .price-iqd {
+  color: #4ade80;
+}
+
+[data-theme="dark"] .price-badge-iqd {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #4ade80;
+}
+
+[data-theme="dark"] .price-badge-usd {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #60a5fa;
+}
+
+[data-theme="dark"] .location-badge {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+/* ---- Dark: Price Calc Card ---- */
+[data-theme="dark"] .price-calc-card {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .price-calc-header {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .price-box {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .profit-preview {
+  border-top-color: #334155;
+}
+
+/* ---- Dark: Panels, Modals, Tabs, Pagination ---- */
+[data-theme="dark"] .panel,
+[data-theme="dark"] .modal {
+  background: #111827;
   border: 1px solid #334155;
+  color: #e2e8f0;
 }
 
 [data-theme="dark"] .modal-header {
-  background: #0f172a;
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
   border-bottom-color: #334155;
-  color: #e2e8f0;
+  color: #ffffff;
 }
 
 [data-theme="dark"] .modal-footer {
@@ -4909,15 +5058,26 @@ body.compact-mobile .quick-action-card {
   border-top-color: #334155;
 }
 
-/* ---- Dark: Buttons outline ---- */
+[data-theme="dark"] .section-tabs {
+  background: #111827;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .loading-overlay {
+  background: rgba(11, 17, 32, 0.8);
+}
+
+/* ---- Dark: Buttons ---- */
 [data-theme="dark"] .btn-outline {
+  background: #1e293b;
   border-color: #475569;
-  color: #94a3b8;
+  color: #e2e8f0;
 }
 
 [data-theme="dark"] .btn-outline:hover {
   background: #334155;
-  color: #e2e8f0;
+  border-color: #3b82f6;
+  color: #93c5fd;
 }
 
 /* ---- Dark: Filter bar ---- */
@@ -4926,9 +5086,9 @@ body.compact-mobile .quick-action-card {
   border-bottom-color: #334155;
 }
 
-/* ---- Dark: Dashboard panels ---- */
+/* ---- Dark: Dashboard panels & cards ---- */
 [data-theme="dark"] .dashboard-panel {
-  background: #1e293b;
+  background: #111827;
   border-color: #334155;
 }
 
@@ -4937,16 +5097,60 @@ body.compact-mobile .quick-action-card {
 }
 
 [data-theme="dark"] .dashboard-panel-kicker {
-  color: #64748b;
+  color: #94a3b8;
 }
 
 [data-theme="dark"] .dashboard-panel h3 {
-  color: #e2e8f0;
+  color: #f1f5f9;
 }
 
-/* ---- Dark: Safe POS Launcher ---- */
-[data-theme="dark"] .safe-pos-launcher-container {
+[data-theme="dark"] .stock-health-center {
+  background: #111827;
+}
+
+[data-theme="dark"] .category-bar-track {
   background: #1e293b;
+}
+
+[data-theme="dark"] .dashboard-report-switcher {
+  background: #0f172a;
+}
+
+[data-theme="dark"] .dashboard-report-btn {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .dashboard-report-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+[data-theme="dark"] .alert-report-banner {
+  background: rgba(220, 38, 38, 0.14);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .stat-card {
+  background: #111827;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .stat-card.alert-card-interactive {
+  background: linear-gradient(135deg, #111827, #1f1419);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+[data-theme="dark"] .stat-card.blue .stat-icon { background: rgba(59, 130, 246, 0.18); }
+[data-theme="dark"] .stat-card.green .stat-icon { background: rgba(34, 197, 94, 0.18); }
+[data-theme="dark"] .stat-card.orange .stat-icon { background: rgba(245, 158, 11, 0.18); }
+[data-theme="dark"] .stat-card.red .stat-icon { background: rgba(239, 68, 68, 0.18); }
+
+/* ---- Dark: Safe POS Launcher & Tabs ---- */
+[data-theme="dark"] .safe-pos-launcher-container {
+  background: #111827;
   border-color: #334155;
 }
 
@@ -4954,146 +5158,508 @@ body.compact-mobile .quick-action-card {
   border-bottom-color: #334155;
 }
 
-/* ---- Dark: Stat cards ---- */
-[data-theme="dark"] .stat-card {
-  background: #1e293b;
-  border-color: #334155;
+[data-theme="dark"] .safe-pos-launcher-title {
+  color: #f1f5f9;
 }
 
-[data-theme="dark"] .stat-card.blue .stat-icon { background: rgba(59, 130, 246, 0.15); }
-[data-theme="dark"] .stat-card.green .stat-icon { background: rgba(34, 197, 94, 0.15); }
-[data-theme="dark"] .stat-card.orange .stat-icon { background: rgba(245, 158, 11, 0.15); }
-[data-theme="dark"] .stat-card.red .stat-icon { background: rgba(239, 68, 68, 0.15); }
-
-/* ---- Dark: Login ---- */
-[data-theme="dark"] .login-card {
-  background: #1e293b;
-  border: 1px solid #334155;
-}
-
-[data-theme="dark"] .login-body {
-  background: #1e293b;
-}
-
-[data-theme="dark"] .login-footer {
-  background: #0f172a;
-  border-top-color: #334155;
-  color: #64748b;
-}
-
-/* ---- Dark: Toast ---- */
-[data-theme="dark"] .toast {
-  background: #334155;
-  color: #e2e8f0;
-  border-color: #475569;
-}
-
-/* ---- Dark: Topbar elements ---- */
-[data-theme="dark"] .topbar-rate-card {
-  background: #0f172a;
-  border-color: #334155;
-  color: #e2e8f0;
-}
-
-[data-theme="dark"] .topbar-calc-btn {
-  background: #334155;
-  color: #e2e8f0;
-  border-color: #475569;
-}
-
-[data-theme="dark"] .topbar-calc-btn:hover {
-  background: #475569;
-}
-
-[data-theme="dark"] .topbar-help-btn {
-  background: #334155;
-  color: #e2e8f0;
-  border-color: #475569;
-}
-
-[data-theme="dark"] .topbar-help-btn:hover {
-  background: #475569;
-}
-
-/* ---- Dark: Account menu ---- */
-[data-theme="dark"] .account-menu {
-  background: #1e293b;
-  border-color: #334155;
-}
-
-[data-theme="dark"] .account-menu-logout:hover {
-  background: #334155;
-}
-
-/* ---- Dark: POS Sell area ---- */
-[data-theme="dark"] .pos-sell-container {
-  background: #0f172a;
-}
-
-[data-theme="dark"] .pos-sell-sidebar,
-[data-theme="dark"] .pos-sell-main,
-[data-theme="dark"] .pos-sell-products-panel {
-  background: #1e293b;
-  border-color: #334155;
-}
-
-[data-theme="dark"] .pos-product-row:hover {
-  background: rgba(59, 130, 246, 0.1);
-}
-
-/* ---- Dark: Category buttons in POS ---- */
-[data-theme="dark"] .pos-cat-btn {
-  background: #334155;
-  color: #e2e8f0;
-  border-color: #475569;
-}
-
-[data-theme="dark"] .pos-cat-btn.active,
-[data-theme="dark"] .pos-cat-btn:hover {
-  background: #3b82f6;
-  color: #fff;
-}
-
-/* ---- Dark: Alert report ---- */
-[data-theme="dark"] .alert-report-banner {
-  background: rgba(245, 158, 11, 0.1);
-  border-color: #92400e;
-}
-
-[data-theme="dark"] .dashboard-report-btn {
-  background: #334155;
-  color: #94a3b8;
-  border-color: #475569;
-}
-
-[data-theme="dark"] .dashboard-report-btn.active {
-  background: #3b82f6;
-  color: #fff;
-}
-
-/* ---- Dark: Safe POS tabs bar ---- */
 [data-theme="dark"] .safe-pos-tabs-bar {
-  background: #1e293b;
-  border-color: #334155;
+  background: #0f172a;
+  border-bottom-color: #334155;
 }
 
 [data-theme="dark"] .safe-pos-tab {
+  background: #1e293b;
   color: #94a3b8;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .safe-pos-tab:hover {
+  background: #334155;
+  color: #f1f5f9;
 }
 
 [data-theme="dark"] .safe-pos-tab.active {
-  color: #3b82f6;
-  border-bottom-color: #3b82f6;
+  background: #111827;
+  color: #60a5fa;
+  border-color: #334155;
+  border-top: 3px solid #3b82f6;
 }
 
-/* ---- Dark: Rezz AI / Help panel ---- */
-[data-theme="dark"] .rezz-ai-widget {
+[data-theme="dark"] .safe-pos-vertical-tab-strip {
+  background: #0f172a;
+  border-left-color: #334155;
+}
+
+[data-theme="dark"] .safe-pos-vertical-tab {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+/* ---- Dark: POS 30 Modules (Sales Invoices, Purchase, Debtors, Reports, etc.) ---- */
+[data-theme="dark"] .pos-module-section {
+  background: #111827;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-module-header {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .pos-module-title {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .pos-filter-bar {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-filter-group {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .pos-filter-input {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-stat-box {
   background: #1e293b;
   border-color: #334155;
 }
 
-[data-theme="dark"] .rezz-chat-input-row {
+[data-theme="dark"] .pos-stat-box .stat-label {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .pos-stat-box .stat-num {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .pos-table-wrap {
+  background: #111827;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-table th {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .pos-table td {
+  color: #e2e8f0;
+  border-bottom-color: #1f2937;
+}
+
+[data-theme="dark"] .pos-table tbody tr:nth-child(even) {
+  background: rgba(30, 41, 59, 0.45);
+}
+
+[data-theme="dark"] .pos-table tbody tr:hover {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+[data-theme="dark"] .pos-badge.success {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+[data-theme="dark"] .pos-badge.warning {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .pos-badge.danger {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+[data-theme="dark"] .pos-badge.info {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
+/* ---- Dark: POS Expenses ---- */
+[data-theme="dark"] .safe-pos-expenses-view {
   background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-expense-top-form,
+[data-theme="dark"] .pos-expense-filter-bar,
+[data-theme="dark"] .pos-table-card,
+[data-theme="dark"] .pos-expense-footer-bar {
+  background: #111827;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-field-wrap label,
+[data-theme="dark"] .pos-checkbox-label,
+[data-theme="dark"] .pos-expense-filter-bar label,
+[data-theme="dark"] .pos-footer-box {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .pos-control {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-expense-actions-bar {
+  border-top-color: #334155;
+}
+
+[data-theme="dark"] .pos-btn-refresh {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .pos-expense-table thead th {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .pos-expense-table tbody td {
+  color: #e2e8f0;
+  border-bottom-color: #1f2937;
+}
+
+[data-theme="dark"] .pos-expense-table tbody tr:hover {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+[data-theme="dark"] .pos-expense-cat-badge {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .pos-btn-delete-row {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .pos-footer-box strong {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #60a5fa;
+}
+
+[data-theme="dark"] .pos-footer-box.usd strong {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #4ade80;
+}
+
+/* ---- Dark: Safe Balance & Shelf Tags & Audit ---- */
+[data-theme="dark"] .safe-balance-card.iqd {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .safe-balance-card.usd {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .shelf-tag-card {
+  background: #1e293b;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .shelf-tag-card .tag-header {
+  color: #93c5fd;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .shelf-tag-card .tag-title {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .shelf-tag-card .tag-barcode {
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .stock-count-input {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .stock-count-input:focus {
+  background: #0f172a;
+  border-color: #3b82f6;
+}
+
+[data-theme="dark"] .inst-progress-bar {
+  background: #334155;
+}
+
+/* ---- Dark: POS Sell Workspace (کاڵا فرۆشتن) ---- */
+[data-theme="dark"] .pos-sell-workspace {
+  background: #0b1120;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-topbar,
+[data-theme="dark"] .pos-sell-right-pane,
+[data-theme="dark"] .pos-sell-center-pane,
+[data-theme="dark"] .pos-sell-left-sidebar {
+  background: #111827;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-check {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-sell-check:hover {
+  background: #334155;
+}
+
+[data-theme="dark"] .pos-sell-radios,
+[data-theme="dark"] .pos-sell-side-radios {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-radios label,
+[data-theme="dark"] .pos-sell-side-radios label,
+[data-theme="dark"] .pos-sell-label,
+[data-theme="dark"] .pos-sell-field-pair label {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .pos-sell-radios label:has(input:checked),
+[data-theme="dark"] .pos-sell-side-radios label:has(input:checked) {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pos-sell-search-box {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-search-box:focus-within {
+  background: #0f172a;
+  border-color: #3b82f6;
+}
+
+[data-theme="dark"] .pos-sell-search-box input {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .pos-sell-field-pair select,
+[data-theme="dark"] .pos-sell-field-pair input,
+[data-theme="dark"] .pos-sell-side-select,
+[data-theme="dark"] .pos-sell-inline-input {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .pos-sell-field-pair select:focus,
+[data-theme="dark"] .pos-sell-field-pair input:focus,
+[data-theme="dark"] .pos-sell-inline-input:focus {
+  background: #0f172a;
+  border-color: #3b82f6;
+}
+
+[data-theme="dark"] .pos-sell-inv-controls input {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .pos-sell-mini-btn,
+[data-theme="dark"] .pos-sell-side-btn,
+[data-theme="dark"] .pos-sell-lang-btn,
+[data-theme="dark"] .pos-sell-qty-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-sell-mini-btn:hover,
+[data-theme="dark"] .pos-sell-side-btn:hover,
+[data-theme="dark"] .pos-sell-qty-btn:hover {
+  background: #334155;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .pos-sell-lang-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pos-sell-right-tabs {
+  background: #0f172a;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-right-tab {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .pos-sell-right-tab:hover {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .pos-sell-right-tab.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pos-sell-categories-col {
+  background: #0f172a;
+  border-left-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-cat-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-sell-cat-btn:hover {
+  background: #334155;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .pos-sell-cat-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pos-sell-table th {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-table td {
+  border-bottom-color: #1f2937;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-sell-catalog-row:hover {
+  background: rgba(59, 130, 246, 0.14);
+}
+
+[data-theme="dark"] .pos-sell-sub {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .pos-sell-thumb,
+[data-theme="dark"] .pos-sell-thumb-placeholder {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-center-title {
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+}
+
+[data-theme="dark"] .pos-sell-del-btn {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .pos-sell-checkout-actions {
+  background: #0f172a;
+  border-top-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-green-btn:nth-child(2) {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .pos-sell-summary-bar {
+  background: #0f172a;
+  border-top-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-summary-box {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-total-box {
+  background: #020617;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-sell-discount-box {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+[data-theme="dark"] .pos-sell-discount-num,
+[data-theme="dark"] .pos-sell-discount-box small {
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .pos-sell-trash-btn {
+  background: #1e293b;
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #f87171;
+}
+
+/* ---- Dark: Rezz AI / Help panel ---- */
+[data-theme="dark"] .rezz-ai-panel {
+  background: #111827;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .rezz-quick-bar {
+  background: #0f172a;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .rezz-quick-chip {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+[data-theme="dark"] .rezz-chat-messages {
+  background: #0b1120;
+}
+
+[data-theme="dark"] .rezz-msg-bot .rezz-bubble {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .rezz-action-chip {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+[data-theme="dark"] .rezz-chat-input-row {
+  background: #111827;
   border-top-color: #334155;
 }
 
@@ -5103,13 +5669,7 @@ body.compact-mobile .quick-action-card {
   color: #e2e8f0;
 }
 
-/* ---- Dark: Image zoom modal ---- */
-[data-theme="dark"] .zoom-modal-content {
-  background: #1e293b;
-  border: 1px solid #334155;
-}
-
-/* ---- Dark: Product photo upload ---- */
+/* ---- Dark: Photo Upload & Zoom Modal ---- */
 [data-theme="dark"] .photo-upload-area {
   background: #0f172a;
   border-color: #475569;
@@ -5118,19 +5678,40 @@ body.compact-mobile .quick-action-card {
 
 [data-theme="dark"] .photo-upload-area:hover {
   border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.05);
+  background: rgba(59, 130, 246, 0.08);
 }
 
-/* ---- Dark: Toggle button active state ---- */
-[data-theme="dark"] .dark-mode-toggle {
-  background: #334155;
-  border-color: #475569;
+[data-theme="dark"] #photoZoomModal > div {
+  background: #111827 !important;
+  border: 1px solid #334155;
   color: #e2e8f0;
 }
 
-[data-theme="dark"] .dark-mode-toggle:hover {
-  background: #475569;
-  border-color: #64748b;
+/* ---- Dark: Mobile overrides ---- */
+@media (max-width: 768px) {
+  [data-theme="dark"] body {
+    background: #0b1120;
+  }
+  [data-theme="dark"] .sidebar {
+    background: rgba(17, 24, 39, 0.88);
+    border-color: #334155;
+  }
+  [data-theme="dark"] .topbar {
+    background: rgba(17, 24, 39, 0.88);
+    border-color: #334155;
+  }
+  [data-theme="dark"] .topbar-left .topbar-rate-card {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(52, 211, 153, 0.4);
+  }
+  [data-theme="dark"] .stat-card {
+    border-color: #334155;
+  }
+  [data-theme="dark"] .nav-item.active {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: rgba(59, 130, 246, 0.4);
+    color: #93c5fd;
+  }
 }
 
 /* ---- Dark: Print — revert to light ---- */
@@ -5141,5 +5722,9 @@ body.compact-mobile .quick-action-card {
     --text: #000;
     --dark: #000;
     --border: #ccc;
+  }
+  [data-theme="dark"] body {
+    background: #fff !important;
+    color: #000 !important;
   }
 }

@@ -443,7 +443,7 @@ function viewInvoiceDetails(id) {
     <div style="margin-bottom:10px">کڕیار: <strong>${inv.customer_name || 'کڕیاری گشتی'}</strong></div>
     <table style="width:100%;border-collapse:collapse;font-size:13px;margin:12px 0;text-align:right">
       <thead>
-        <tr style="background:#f1f5f9">
+        <tr style="background:var(--bg)">
           <th style="padding:6px">کاڵا</th>
           <th style="padding:6px">دانە</th>
           <th style="padding:6px">نرخ</th>
@@ -459,10 +459,10 @@ function viewInvoiceDetails(id) {
         </tr>
       </tbody>
     </table>
-    <div style="background:#f8fafc;padding:12px;border-radius:6px;border:1px solid #e2e8f0;font-size:14px">
+    <div style="background:var(--bg);padding:12px;border-radius:6px;border:1px solid var(--border);font-size:14px">
       <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>کۆی پسوڵە:</span><strong>${tot.toLocaleString()} د.ع</strong></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:4px;color:#16a34a"><span>پارەی دراو:</span><strong>${paid.toLocaleString()} د.ع</strong></div>
-      <div style="display:flex;justify-content:space-between;color:${due > 0 ? '#dc2626' : '#334155'};font-weight:700"><span>قەرزی ماوە:</span><strong>${due.toLocaleString()} د.ع</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;color:var(--secondary)"><span>پارەی دراو:</span><strong>${paid.toLocaleString()} د.ع</strong></div>
+      <div style="display:flex;justify-content:space-between;color:${due > 0 ? 'var(--danger)' : 'var(--text)'};font-weight:700"><span>قەرزی ماوە:</span><strong>${due.toLocaleString()} د.ع</strong></div>
     </div>
   `;
 

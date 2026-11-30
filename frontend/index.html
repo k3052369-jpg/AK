@@ -1043,8 +1043,8 @@
             <div class="pos-module-actions"><button class="btn btn-outline btn-sm" onclick="calcCashierHandover()">🔄 هەژمارکردنەوەی داهات</button></div>
           </div>
           <div style="display:grid;grid-template-columns:1.2fr 1.8fr;gap:20px">
-            <div style="background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #cbd5e1">
-              <h4 style="margin:0 0 12px 0;color:#1e3a8a">📝 فۆڕمی وەرگرتنی کاش لە کاشێر</h4>
+            <div style="background:var(--bg);padding:16px;border-radius:8px;border:1px solid var(--border)">
+              <h4 style="margin:0 0 12px 0;color:var(--primary)">📝 فۆڕمی وەرگرتنی کاش لە کاشێر</h4>
               <div class="form-group" style="margin-bottom:10px"><label>ناوی کاشێر</label><input type="text" id="handoverCashierName" class="pos-filter-input" style="width:100%" value="Admin (ئەدمینی کاشێر)" readonly></div>
               <div class="form-group" style="margin-bottom:10px"><label>داهاتی کاشی فرۆشتنی ئەمڕۆ (پێویست)</label><input type="text" id="handoverExpectedIqd" class="pos-filter-input" style="width:100%;font-weight:700;color:#1e40af" readonly value="0 د.ع"></div>
               <div class="form-group" style="margin-bottom:10px"><label>بڕی فیعلی ژمێردراو بە دینار (IQD)</label><input type="number" id="handoverActualIqd" class="pos-filter-input" style="width:100%;font-size:16px;font-weight:800" placeholder="بڕ بە دینار..." oninput="onHandoverCountChange()"></div>
@@ -1127,8 +1127,8 @@
             </div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:20px">
-            <div style="background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #cbd5e1">
-              <h4 style="margin:0 0 12px 0;color:#1e3a8a">⚙️ ڕێکخستنی بارکۆد</h4>
+            <div style="background:var(--bg);padding:16px;border-radius:8px;border:1px solid var(--border)">
+              <h4 style="margin:0 0 12px 0;color:var(--primary)">⚙️ ڕێکخستنی بارکۆد</h4>
               <div class="form-group" style="margin-bottom:10px"><label>بەرهەم هەڵبژێرە (یان دەستی بنووسە):</label><select id="barcodeProductSelect" class="pos-filter-input" style="width:100%" onchange="onBarcodeProductSelect()"><option value="">-- بەرهەم هەڵبژێرە --</option></select></div>
               <div class="form-group" style="margin-bottom:10px"><label>ناوی کاڵا:</label><input type="text" id="barcodeItemName" class="pos-filter-input" style="width:100%" placeholder="ناوی کاڵا..."></div>
               <div class="form-group" style="margin-bottom:10px"><label>ژمارەی بارکۆد:</label><div style="display:flex;gap:6px"><input type="text" id="barcodeCodeValue" class="pos-filter-input" style="flex:1" placeholder="89345..."><button class="btn btn-outline btn-sm" onclick="generateRandomBarcode()">🔀 خۆکار</button></div></div>
@@ -1476,8 +1476,8 @@
             <div class="pos-module-title"><span>💰 ڕاپۆرتی گشتی دارایی و داهات (Financial Statement)</span></div>
             <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپی ڕاپۆرت</button></div>
           </div>
-          <div style="max-width:650px;margin:0 auto;background:#f8fafc;padding:20px;border-radius:10px;border:1px solid #cbd5e1">
-            <h3 style="text-align:center;margin:0 0 16px 0;color:#1e3a8a">پوختەی دارایی Auto Part</h3>
+          <div style="max-width:650px;margin:0 auto;background:var(--bg);padding:20px;border-radius:10px;border:1px solid var(--border)">
+            <h3 style="text-align:center;margin:0 0 16px 0;color:var(--primary)">پوختەی دارایی Auto Part</h3>
             <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0"><span>کۆی گشتی داهاتی فرۆشتن:</span><strong id="finReportSales" style="color:#16a34a">0 د.ع</strong></div>
             <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0"><span>تێچووی کڕینی کاڵای فرۆشراو (COGS):</span><strong id="finReportCost" style="color:#dc2626">0 د.ع</strong></div>
             <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0"><span>قازانجی بەر لە مەسروف (Gross Profit):</span><strong id="finReportGross" style="color:#2563eb">0 د.ع</strong></div>
@@ -1534,24 +1534,24 @@
         <div class="pos-module-section">
           <div class="pos-module-header"><div class="pos-module-title"><span>💾 پاشەکەوتی داتاکان (Database Backup & Restore)</span></div></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
-            <div style="background:#f8fafc;padding:20px;border-radius:10px;border:1px solid #cbd5e1;text-align:center">
+            <div style="background:var(--bg);padding:20px;border-radius:10px;border:1px solid var(--border);text-align:center">
               <div style="font-size:42px;margin-bottom:8px">📥</div>
-              <h3 style="margin:0 0 8px 0;color:#1e3a8a">داگرتنی باکئەپی سەرجەم داتاکان</h3>
-              <p style="color:#64748b;font-size:13px;margin-bottom:16px">داگرتنی کۆپییەکی پارێزراو لە سەرجەم بەرهەم، فرۆشتن، مەسروفات، کڕیار و کۆمپانیاکان.</p>
+              <h3 style="margin:0 0 8px 0;color:var(--primary)">داگرتنی باکئەپی سەرجەم داتاکان</h3>
+              <p style="color:var(--text-light);font-size:13px;margin-bottom:16px">داگرتنی کۆپییەکی پارێزراو لە سەرجەم بەرهەم، فرۆشتن، مەسروفات، کڕیار و کۆمپانیاکان.</p>
               <button class="btn btn-primary" onclick="triggerPosBackup()">💾 داگرتنی باکئەپ (JSON Backup)</button>
             </div>
-            <div style="background:#f8fafc;padding:20px;border-radius:10px;border:1px solid #cbd5e1;text-align:center">
+            <div style="background:var(--bg);padding:20px;border-radius:10px;border:1px solid var(--border);text-align:center">
               <div style="font-size:42px;margin-bottom:8px">📤</div>
-              <h3 style="margin:0 0 8px 0;color:#1e3a8a">گەڕاندنەوەی داتاکان لە باکئەپ</h3>
-              <p style="color:#64748b;font-size:13px;margin-bottom:16px">گەڕاندنەوەی فایلێکی JSON یان Excel (.xlsx, .xls, .csv) بۆ ناو سیستەم.</p>
+              <h3 style="margin:0 0 8px 0;color:var(--primary)">گەڕاندنەوەی داتاکان لە باکئەپ</h3>
+              <p style="color:var(--text-light);font-size:13px;margin-bottom:16px">گەڕاندنەوەی فایلێکی JSON یان Excel (.xlsx, .xls, .csv) بۆ ناو سیستەم.</p>
               <input type="file" id="posBackupFileInput" accept=".json,.xlsx,.xls,.csv" style="display:none" onchange="handleRestoreBackup(event)">
               <button class="btn btn-outline" onclick="document.getElementById('posBackupFileInput').click()">📂 هەڵبژاردنی فایلی باکئەپ (JSON / Excel)</button>
             </div>
           </div>
 
-          <div style="margin-top:24px;background:#f0fdf4;padding:20px;border-radius:10px;border:1px solid #86efac">
-            <h3 style="margin:0 0 8px 0;color:#166534">📊 بەستنەوەی سیستەم بە Excel (Microsoft Excel)</h3>
-            <p style="color:#475569;font-size:13px;margin-bottom:16px">هەناردەکردنی هەموو داتاکانی سیستەم (بەرهەم، فرۆشتن، جۆر، کۆمپانیا، کڕیار و مەسروفات) بۆ یەک فایلی Excel یان هاوردەکردنی بەرهەم لە Excel.</p>
+          <div style="margin-top:24px;background:rgba(34,197,94,0.1);padding:20px;border-radius:10px;border:1px solid rgba(34,197,94,0.35)">
+            <h3 style="margin:0 0 8px 0;color:var(--secondary)">📊 بەستنەوەی سیستەم بە Excel (Microsoft Excel)</h3>
+            <p style="color:var(--text-light);font-size:13px;margin-bottom:16px">هەناردەکردنی هەموو داتاکانی سیستەم (بەرهەم، فرۆشتن، جۆر، کۆمپانیا، کڕیار و مەسروفات) بۆ یەک فایلی Excel یان هاوردەکردنی بەرهەم لە Excel.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <button class="btn btn-success" onclick="exportAllToExcel()">📊 هەناردەکردنی هەموو سیستەم بۆ Excel (.xlsx)</button>
               <button class="btn btn-outline" onclick="triggerExcelProductImport()">📥 هاوردەکردن لە Excel</button>
@@ -1559,19 +1559,19 @@
             </div>
           </div>
 
-          <div style="margin-top:24px;background:#eff6ff;padding:20px;border-radius:10px;border:1px solid #93c5fd">
+          <div style="margin-top:24px;background:var(--primary-light);padding:20px;border-radius:10px;border:1px solid rgba(59,130,246,0.35)">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
               <div>
-                <h3 style="margin:0 0 4px 0;color:#1e3a8a">♻️ سیستەمی گەڕاندنەوە و خاڵەکانی سەلامەتی (Recovery System)</h3>
-                <p style="margin:0;color:#475569;font-size:13px">هەموو ڕۆژێک و پێش هەر گەڕاندنەوەیەک، خاڵێکی سەلامەتی بە شێوەی خۆکار دروست دەکرێت بۆ پاراستنی داتاکانت.</p>
+                <h3 style="margin:0 0 4px 0;color:var(--primary)">♻️ سیستەمی گەڕاندنەوە و خاڵەکانی سەلامەتی (Recovery System)</h3>
+                <p style="margin:0;color:var(--text-light);font-size:13px">هەموو ڕۆژێک و پێش هەر گەڕاندنەوەیەک، خاڵێکی سەلامەتی بە شێوەی خۆکار دروست دەکرێت بۆ پاراستنی داتاکانت.</p>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <input type="text" id="recoveryPointLabel" placeholder="ناوی خاڵی گەڕاندنەوە (ئارەزوومەندانە)..." style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;min-width:220px">
+                <input type="text" id="recoveryPointLabel" placeholder="ناوی خاڵی گەڕاندنەوە (ئارەزوومەندانە)..." style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;min-width:220px">
                 <button class="btn btn-primary" onclick="createManualRecoveryPoint()">📸 دروستکردنی خاڵی گەڕاندنەوە</button>
                 <button class="btn btn-danger btn-sm" onclick="emergencyFactoryReset()">🔄 ڕیسێتی سەرەتایی</button>
               </div>
             </div>
-            <div class="table-container" style="background:#fff;border-radius:8px">
+            <div class="table-container" style="background:var(--bg-card);border-radius:8px">
               <table>
                 <thead>
                   <tr>
