@@ -142,6 +142,10 @@
         <h2 class="page-title" id="pageTitle">📊 داشبۆرد</h2>
       </div>
       <div class="topbar-left">
+        <button type="button" class="topbar-help-btn" onclick="toggleRezzPanel()" title="ڕێبەری سیستەم">
+          <span>📘</span>
+          <span>ڕێبەری سیستەم</span>
+        </button>
         <!-- Live Dollar Exchange Rate from AlanChand -->
         <div class="topbar-rate-card" title="سەرفی دۆلاری ڕاستەوخۆ بەپێی بۆرسەی ئالان چەند (alanchand.com)">
           <div class="rate-value-wrap">
@@ -1999,7 +2003,7 @@
   <script src="js/rezz-ai.js?v=1"></script>
   <script src="js/qr.js"></script>
 
-  <!-- Rezz System Help Guide Widget -->
+  <!-- Rezz System Help Guide Panel -->
   <div class="rezz-ai-widget" id="rezzAiWidget">
     <div class="rezz-ai-panel" id="rezzAiPanel">
       <div class="rezz-ai-header">
@@ -2025,10 +2029,6 @@
         <button type="submit" class="rezz-send-btn">ناردن</button>
       </form>
     </div>
-    <button type="button" class="rezz-ai-fab" onclick="toggleRezzPanel()">
-      <span>📘</span>
-      <span>ڕێبەری سیستەم</span>
-    </button>
   </div>
 
   <!-- PWA Service Worker Registration -->

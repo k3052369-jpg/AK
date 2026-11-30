@@ -4505,36 +4505,37 @@ body.compact-mobile .quick-action-card {
 }
 
 /* =============================================
-   Rezz Offline AI Assistant Widget
+   Rezz System Help Widget (Topbar Trigger)
    ============================================= */
-.rezz-ai-widget {
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  z-index: 9500;
-  direction: rtl;
-  font-family: inherit;
-}
-
-.rezz-ai-fab {
+.topbar-help-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: linear-gradient(135deg, #1d4ed8, #4f46e5);
   color: #fff;
   border: none;
   border-radius: 999px;
-  padding: 12px 18px;
-  font-size: 14px;
+  padding: 7px 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
 }
 
-.rezz-ai-fab:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.45);
+.topbar-help-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.rezz-ai-widget {
+  position: fixed;
+  top: 68px;
+  left: 20px;
+  z-index: 9500;
+  direction: rtl;
+  font-family: inherit;
 }
 
 .rezz-ai-panel {
@@ -4548,7 +4549,6 @@ body.compact-mobile .quick-action-card {
   border: 1px solid #cbd5e1;
   border-radius: 16px;
   box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22);
-  margin-bottom: 12px;
   overflow: hidden;
 }
 
