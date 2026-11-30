@@ -574,6 +574,7 @@ async function loadDashboard() {
 
 function renderCategoryOverview(categories) {
   const container = document.getElementById('categoryBars');
+  if (!container) return;
   if (!categories.length) {
     container.innerHTML = '<div class="dashboard-empty">هیچ جۆرێک نییە</div>';
     return;
