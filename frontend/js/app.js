@@ -1062,7 +1062,7 @@ function renderProductsTable(products, pagination) {
         <td style="color:var(--text-lighter);font-weight:600">${startNum + i + 1}</td>
         <td>
           <div class="product-name-cell">
-            <div class="product-thumb">⚙️</div>
+            <div class="product-thumb">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px">` : '⚙️'}</div>
             <div class="product-info">
               <div class="product-name">${escapeHtml(p.name)}</div>
               <div class="product-part-num">${escapeHtml(p.part_number || '-')}</div>
@@ -1426,29 +1426,64 @@ function quickAddCountry() {
 // ===== Product Photo Handlers =====
 window._productPhotoBase64 = null;
 
-function handleProductPhotoChange(e) {
-  const file = e.target.files[0];
+function processProductPhotoFile(file) {
   if (!file) return;
-  if (file.size > 5 * 1024 * 1024) { showToast('وێنەکە زۆر گەورەیە (بەرزترین 5MB)', 'error'); return; }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('وێنەکە زۆر گەورەیە (بەرزترین 5MB)', 'error');
+    return;
+  }
+
+  const applyPreview = (dataUrl) => {
+    window._productPhotoBase64 = dataUrl;
+    const prev = document.getElementById('productPhotoPreview');
+    const wrap = document.getElementById('productPhotoPreviewWrap');
+    const ph = document.getElementById('productPhotoPlaceholder');
+    if (prev) prev.src = dataUrl;
+    if (wrap) wrap.style.display = 'block';
+    if (ph) ph.style.display = 'none';
+  };
+
   const reader = new FileReader();
+  reader.onerror = () => showToast('نەتوانرا وێنەکە بخوێندرێتەوە', 'error');
   reader.onload = function(ev) {
     const img = new Image();
     img.onload = function() {
-      const canvas = document.createElement('canvas');
-      const MAX = 800;
-      let w = img.width, h = img.height;
-      if (w > MAX || h > MAX) { if (w > h) { h = Math.round(h * MAX / w); w = MAX; } else { w = Math.round(w * MAX / h); h = MAX; } }
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      const b64 = canvas.toDataURL('image/jpeg', 0.8);
-      window._productPhotoBase64 = b64;
-      document.getElementById('productPhotoPreview').src = b64;
-      document.getElementById('productPhotoPreviewWrap').style.display = 'block';
-      document.getElementById('productPhotoPlaceholder').style.display = 'none';
+      try {
+        const canvas = document.createElement('canvas');
+        const MAX = 800;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        applyPreview(canvas.toDataURL('image/jpeg', 0.8));
+      } catch (err) {
+        applyPreview(ev.target.result);
+      }
+    };
+    img.onerror = function() {
+      applyPreview(ev.target.result);
     };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+function handleProductPhotoChange(e) {
+  const file = e?.target?.files?.[0];
+  if (file) processProductPhotoFile(file);
+  if (e?.target) e.target.value = '';
+}
+
+function handleProductPhotoDrop(e) {
+  e.preventDefault();
+  const area = document.getElementById('productPhotoArea');
+  if (area) area.style.borderColor = '#cbd5e0';
+  const file = e?.dataTransfer?.files?.[0];
+  if (file) processProductPhotoFile(file);
 }
 
 function clearProductPhoto(e) {

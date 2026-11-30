@@ -721,16 +721,23 @@ function renderShelfTags() {
     return;
   }
 
-  grid.innerHTML = filtered.map(p => `
+  grid.innerHTML = filtered.map(p => {
+    const code = p.barcode || p.part_number || '8934500101';
+    const qrSrc = generateQRDataUrl(code, 76);
+    return `
     <div class="shelf-tag-card">
       <div class="tag-header">Auto Part &bull; ڕەفە: ${p.location || 'A-01'}</div>
       <div class="tag-title">${p.name}</div>
       <div style="font-size:11px;color:#64748b">${p.model || p.part_number || ''}</div>
       <div class="tag-price-iqd">${Number(p.sell_price_iqd || 0).toLocaleString()} د.ع</div>
       <div class="tag-price-usd">$ ${(Number(p.sell_price_usd) || 0).toFixed(2)}</div>
-      <div class="tag-barcode">|||| ${p.barcode || '8934500101'} ||||</div>
+      <div class="tag-barcode" style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px">
+        ${qrSrc ? `<img src="${qrSrc}" alt="QR ${code}" style="width:68px;height:68px;image-rendering:pixelated">` : ''}
+        <span style="font-family:monospace;font-size:10px;letter-spacing:1px">${code}</span>
+      </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 // =============================================================
@@ -767,6 +774,19 @@ function generateRandomBarcode() {
   updateBarcodePreview();
 }
 
+function generateQRDataUrl(text, size = 84) {
+  try {
+    if (typeof AutoPartQR !== 'undefined' && typeof AutoPartQR.draw === 'function') {
+      const canvas = document.createElement('canvas');
+      AutoPartQR.draw(canvas, String(text || '8934500101'), size);
+      return canvas.toDataURL('image/png');
+    }
+  } catch (e) {
+    console.warn('QR image generation failed:', e);
+  }
+  return '';
+}
+
 function updateBarcodePreview() {
   const name = document.getElementById('barcodeItemName')?.value || 'پلاکی مەکینە تۆیۆتا';
   const code = document.getElementById('barcodeCodeValue')?.value || '8934500101';
@@ -776,14 +796,16 @@ function updateBarcodePreview() {
   const preview = document.getElementById('barcodePreviewArea');
   if (!preview) return;
 
+  const qrSrc = generateQRDataUrl(code, 84);
   let html = '';
   for (let i = 0; i < count; i++) {
     html += `
-      <div style="border:1px solid #000;padding:8px;text-align:center;border-radius:4px;background:#fff">
+      <div style="border:1px solid #000;padding:8px;text-align:center;border-radius:4px;background:#fff;display:flex;flex-direction:column;align-items:center">
         <div style="font-size:11px;font-weight:700">Auto Part</div>
         <div style="font-size:12px;font-weight:800;margin:3px 0">${name}</div>
         <div style="font-size:15px;font-weight:900;color:#000">${price.toLocaleString()} د.ع</div>
-        <div style="font-family:monospace;letter-spacing:3px;font-size:11px;margin-top:3px">||| ${code} |||</div>
+        ${qrSrc ? `<img src="${qrSrc}" alt="QR ${code}" style="width:78px;height:78px;margin-top:4px;image-rendering:pixelated">` : ''}
+        <div style="font-family:monospace;letter-spacing:1px;font-size:11px;margin-top:2px">${code}</div>
       </div>
     `;
   }
