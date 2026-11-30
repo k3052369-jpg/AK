@@ -4770,3 +4770,376 @@ body.compact-mobile .quick-action-card {
     display: none !important;
   }
 }
+
+
+/* =============================================
+   DARK MODE
+   ============================================= */
+
+/* Dark Mode Toggle Button */
+.dark-mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: inherit;
+  user-select: none;
+}
+
+.dark-mode-toggle:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+.dark-mode-toggle .toggle-icon {
+  font-size: 16px;
+  transition: transform 0.4s ease;
+}
+
+[data-theme="dark"] .dark-mode-toggle .toggle-icon {
+  transform: rotate(180deg);
+}
+
+/* ---- Dark Theme Variables ---- */
+[data-theme="dark"] {
+  --primary: #3b82f6;
+  --primary-dark: #2563eb;
+  --primary-light: rgba(59, 130, 246, 0.15);
+  --secondary: #22c55e;
+  --secondary-dark: #16a34a;
+  --danger: #ef4444;
+  --danger-dark: #dc2626;
+  --warning: #f59e0b;
+  --warning-dark: #d97706;
+  --info: #38bdf8;
+  --dark: #f1f5f9;
+  --text: #e2e8f0;
+  --text-light: #94a3b8;
+  --text-lighter: #64748b;
+  --border: #334155;
+  --bg: #0f172a;
+  --bg-card: #1e293b;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4), 0 2px 4px -2px rgba(0,0,0,0.3);
+  --shadow-lg: 0 10px 25px -3px rgba(0,0,0,0.5), 0 4px 6px -4px rgba(0,0,0,0.4);
+  --shadow-xl: 0 20px 40px -5px rgba(0,0,0,0.6);
+}
+
+/* ---- Dark: Sidebar ---- */
+[data-theme="dark"] .sidebar {
+  background: linear-gradient(180deg, #0a0a1a 0%, #0d1525 50%, #0a1e3d 100%);
+  box-shadow: -4px 0 20px rgba(0,0,0,0.5);
+}
+
+/* ---- Dark: Topbar ---- */
+[data-theme="dark"] .topbar {
+  background: #1e293b;
+  border-bottom-color: #334155;
+}
+
+/* ---- Dark: Scrollbar ---- */
+[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* ---- Dark: Inputs ---- */
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] input[type="search"],
+[data-theme="dark"] input[type="password"],
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="email"],
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #64748b;
+}
+
+/* ---- Dark: Tables ---- */
+[data-theme="dark"] table th {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: #334155;
+}
+
+[data-theme="dark"] table td {
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] table tr:nth-child(even) {
+  background: rgba(30, 41, 59, 0.5);
+}
+
+[data-theme="dark"] table tr:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+/* ---- Dark: Modal ---- */
+[data-theme="dark"] .modal-content {
+  background: #1e293b;
+  border: 1px solid #334155;
+}
+
+[data-theme="dark"] .modal-header {
+  background: #0f172a;
+  border-bottom-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .modal-footer {
+  background: #0f172a;
+  border-top-color: #334155;
+}
+
+/* ---- Dark: Buttons outline ---- */
+[data-theme="dark"] .btn-outline {
+  border-color: #475569;
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .btn-outline:hover {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+/* ---- Dark: Filter bar ---- */
+[data-theme="dark"] .filter-bar {
+  background: #0f172a;
+  border-bottom-color: #334155;
+}
+
+/* ---- Dark: Dashboard panels ---- */
+[data-theme="dark"] .dashboard-panel {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .dashboard-panel-header {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .dashboard-panel-kicker {
+  color: #64748b;
+}
+
+[data-theme="dark"] .dashboard-panel h3 {
+  color: #e2e8f0;
+}
+
+/* ---- Dark: Safe POS Launcher ---- */
+[data-theme="dark"] .safe-pos-launcher-container {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .safe-pos-launcher-header {
+  border-bottom-color: #334155;
+}
+
+/* ---- Dark: Stat cards ---- */
+[data-theme="dark"] .stat-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .stat-card.blue .stat-icon { background: rgba(59, 130, 246, 0.15); }
+[data-theme="dark"] .stat-card.green .stat-icon { background: rgba(34, 197, 94, 0.15); }
+[data-theme="dark"] .stat-card.orange .stat-icon { background: rgba(245, 158, 11, 0.15); }
+[data-theme="dark"] .stat-card.red .stat-icon { background: rgba(239, 68, 68, 0.15); }
+
+/* ---- Dark: Login ---- */
+[data-theme="dark"] .login-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+}
+
+[data-theme="dark"] .login-body {
+  background: #1e293b;
+}
+
+[data-theme="dark"] .login-footer {
+  background: #0f172a;
+  border-top-color: #334155;
+  color: #64748b;
+}
+
+/* ---- Dark: Toast ---- */
+[data-theme="dark"] .toast {
+  background: #334155;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+/* ---- Dark: Topbar elements ---- */
+[data-theme="dark"] .topbar-rate-card {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .topbar-calc-btn {
+  background: #334155;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .topbar-calc-btn:hover {
+  background: #475569;
+}
+
+[data-theme="dark"] .topbar-help-btn {
+  background: #334155;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .topbar-help-btn:hover {
+  background: #475569;
+}
+
+/* ---- Dark: Account menu ---- */
+[data-theme="dark"] .account-menu {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .account-menu-logout:hover {
+  background: #334155;
+}
+
+/* ---- Dark: POS Sell area ---- */
+[data-theme="dark"] .pos-sell-container {
+  background: #0f172a;
+}
+
+[data-theme="dark"] .pos-sell-sidebar,
+[data-theme="dark"] .pos-sell-main,
+[data-theme="dark"] .pos-sell-products-panel {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .pos-product-row:hover {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+/* ---- Dark: Category buttons in POS ---- */
+[data-theme="dark"] .pos-cat-btn {
+  background: #334155;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .pos-cat-btn.active,
+[data-theme="dark"] .pos-cat-btn:hover {
+  background: #3b82f6;
+  color: #fff;
+}
+
+/* ---- Dark: Alert report ---- */
+[data-theme="dark"] .alert-report-banner {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: #92400e;
+}
+
+[data-theme="dark"] .dashboard-report-btn {
+  background: #334155;
+  color: #94a3b8;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .dashboard-report-btn.active {
+  background: #3b82f6;
+  color: #fff;
+}
+
+/* ---- Dark: Safe POS tabs bar ---- */
+[data-theme="dark"] .safe-pos-tabs-bar {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .safe-pos-tab {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .safe-pos-tab.active {
+  color: #3b82f6;
+  border-bottom-color: #3b82f6;
+}
+
+/* ---- Dark: Rezz AI / Help panel ---- */
+[data-theme="dark"] .rezz-ai-widget {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .rezz-chat-input-row {
+  background: #0f172a;
+  border-top-color: #334155;
+}
+
+[data-theme="dark"] .rezz-chat-input-row input {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+/* ---- Dark: Image zoom modal ---- */
+[data-theme="dark"] .zoom-modal-content {
+  background: #1e293b;
+  border: 1px solid #334155;
+}
+
+/* ---- Dark: Product photo upload ---- */
+[data-theme="dark"] .photo-upload-area {
+  background: #0f172a;
+  border-color: #475569;
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .photo-upload-area:hover {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.05);
+}
+
+/* ---- Dark: Toggle button active state ---- */
+[data-theme="dark"] .dark-mode-toggle {
+  background: #334155;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .dark-mode-toggle:hover {
+  background: #475569;
+  border-color: #64748b;
+}
+
+/* ---- Dark: Print — revert to light ---- */
+@media print {
+  [data-theme="dark"] {
+    --bg: #fff;
+    --bg-card: #fff;
+    --text: #000;
+    --dark: #000;
+    --border: #ccc;
+  }
+}

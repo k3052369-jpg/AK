@@ -2045,3 +2045,46 @@ function handleLogout(showNotification = true) {
   }
 }
 
+
+
+// =============================================
+// DARK MODE
+// =============================================
+function toggleDarkMode() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    html.removeAttribute('data-theme');
+    localStorage.setItem('autopart-theme', 'light');
+    updateDarkModeButton(false);
+  } else {
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('autopart-theme', 'dark');
+    updateDarkModeButton(true);
+  }
+}
+
+function updateDarkModeButton(isDark) {
+  const btn = document.querySelector('.dark-mode-toggle');
+  if (!btn) return;
+  const icon = btn.querySelector('.toggle-icon');
+  const label = btn.querySelector('.toggle-label');
+  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+  if (label) label.textContent = isDark ? 'ڕووناکی' : 'تاریکی';
+}
+
+// Apply saved theme on load
+(function initDarkMode() {
+  const saved = localStorage.getItem('autopart-theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    // Update button after DOM is ready
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() {
+        updateDarkModeButton(true);
+      });
+    } else {
+      updateDarkModeButton(true);
+    }
+  }
+})();
