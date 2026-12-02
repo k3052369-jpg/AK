@@ -18,6 +18,62 @@ function initSafePosLauncher() {
   if (dInput && !dInput.value) {
     dInput.value = new Date().toISOString().slice(0, 10);
   }
+  initPosCardMorphListener();
+}
+
+function initPosCardMorphListener() {
+  const grid = document.querySelector('.safe-pos-grid');
+  if (!grid || grid.dataset.morphBound) return;
+  grid.dataset.morphBound = '1';
+  grid.addEventListener('click', (e) => {
+    const card = e.target.closest('.safe-pos-card');
+    if (card) runPosMorphTransition(card);
+  }, true);
+}
+
+function runPosMorphTransition(cardEl) {
+  if (!cardEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rect = cardEl.getBoundingClientRect();
+  const contentEl = document.querySelector('.content');
+  const targetRect = contentEl
+    ? contentEl.getBoundingClientRect()
+    : { top: 80, left: 20, width: window.innerWidth - 40, height: window.innerHeight - 100 };
+
+  const style = window.getComputedStyle(cardEl);
+  const ghost = document.createElement('div');
+  ghost.className = 'pos-morph-ghost';
+  ghost.style.background = style.backgroundImage !== 'none' ? style.backgroundImage : style.backgroundColor;
+  ghost.style.top = rect.top + 'px';
+  ghost.style.left = rect.left + 'px';
+  ghost.style.width = rect.width + 'px';
+  ghost.style.height = rect.height + 'px';
+
+  const iconEl = cardEl.querySelector('.card-icon');
+  const labelEl = cardEl.querySelector('.card-label');
+  if (iconEl || labelEl) {
+    ghost.innerHTML = `
+      <div class="pos-morph-ghost-inner">
+        ${iconEl ? `<div class="card-icon">${iconEl.innerHTML}</div>` : ''}
+        ${labelEl ? `<div class="card-label">${labelEl.textContent}</div>` : ''}
+      </div>
+    `;
+  }
+
+  document.body.appendChild(ghost);
+  // Force layout before animating
+  ghost.getBoundingClientRect();
+
+  requestAnimationFrame(() => {
+    ghost.classList.add('morphing');
+    ghost.style.top = Math.max(targetRect.top, 60) + 'px';
+    ghost.style.left = targetRect.left + 'px';
+    ghost.style.width = targetRect.width + 'px';
+    ghost.style.height = Math.min(targetRect.height, window.innerHeight - 90) + 'px';
+  });
+
+  setTimeout(() => {
+    ghost.remove();
+  }, 420);
 }
 
 // -------------------------------------------------------------
@@ -59,6 +115,13 @@ function switchSafePosTab(tabName) {
 
   // Switch displayed section
   switchPage(tabObj.pageId);
+
+  const activeSection = document.getElementById('page-' + tabObj.pageId);
+  if (activeSection) {
+    activeSection.classList.remove('pos-page-morph-in');
+    void activeSection.offsetWidth;
+    activeSection.classList.add('pos-page-morph-in');
+  }
 
   // Trigger data loaders for specific sections
   triggerSectionLoader(tabObj.pageId);

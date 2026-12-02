@@ -5998,3 +5998,83 @@ body.compact-mobile .quick-action-card {
     display: none;
   }
 }
+
+
+/* =============================================
+   CARD-TO-PAGE MORPH TRANSITION
+   ============================================= */
+.pos-morph-ghost {
+  position: fixed;
+  z-index: 4000;
+  border-radius: 14px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+  transition:
+    top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease 0.12s;
+  will-change: top, left, width, height, opacity;
+  overflow: hidden;
+}
+
+.pos-morph-ghost-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.28s ease, opacity 0.2s ease;
+}
+
+.pos-morph-ghost .card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.pos-morph-ghost .card-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pos-morph-ghost.morphing {
+  border-radius: 18px;
+  opacity: 0;
+}
+
+.pos-morph-ghost.morphing .pos-morph-ghost-inner {
+  transform: scale(1.25);
+  opacity: 0;
+}
+
+@keyframes posPageMorphIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.pos-page-morph-in {
+  animation: posPageMorphIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pos-page-morph-in {
+    animation: none !important;
+  }
+}
