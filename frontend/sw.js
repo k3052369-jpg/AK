@@ -1,5 +1,5 @@
 // Auto Part - Service Worker for PWA / Offline support
-const CACHE_NAME = 'autopart-v30';
+const CACHE_NAME = 'autopart-v31';
 const ASSETS = [
   './index.html',
   './css/style.css',
@@ -13,6 +13,7 @@ const ASSETS = [
   './js/recovery.js',
   './js/rezz-ai.js',
   './js/qr.js',
+  './js/i18n.js',
   './img/products/air-filter.svg',
   './img/products/brake-pad.svg',
   './img/products/spark-plug.svg',

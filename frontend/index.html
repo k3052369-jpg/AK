@@ -150,6 +150,11 @@
           <span class="toggle-icon">🌙</span>
           <span class="toggle-label">تاریکی</span>
         </button>
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-switch-btn active" data-lang="ku" onclick="setAppLanguage('ku')">KU</button>
+          <button type="button" class="lang-switch-btn" data-lang="ar" onclick="setAppLanguage('ar')">AR</button>
+          <button type="button" class="lang-switch-btn" data-lang="en" onclick="setAppLanguage('en')">EN</button>
+        </div>
         <!-- Live Dollar Exchange Rate from AlanChand -->
         <div class="topbar-rate-card" title="سەرفی دۆلاری ڕاستەوخۆ بەپێی بۆرسەی ئالان چەند (alanchand.com)">
           <div class="rate-value-wrap">
@@ -732,6 +737,7 @@
               <button type="button" class="pos-sell-side-btn" onclick="startNewPosSellInvoice()">وەسڵی نوێ</button>
               <div class="pos-sell-lang-row">
                 <button type="button" id="posSellLangKu" class="pos-sell-lang-btn active" onclick="togglePosSellUiLang('KU')">KU</button>
+                <button type="button" id="posSellLangAr" class="pos-sell-lang-btn" onclick="togglePosSellUiLang('AR')">AR</button>
                 <button type="button" id="posSellLangEn" class="pos-sell-lang-btn" onclick="togglePosSellUiLang('EN')">EN</button>
               </div>
               <button type="button" class="pos-sell-side-btn" onclick="addExternalItemToPosSell()">کاڵا دەرەکی</button>
@@ -1981,6 +1987,7 @@
   <script src="js/recovery.js?v=1"></script>
   <script src="js/rezz-ai.js?v=1"></script>
   <script src="js/qr.js"></script>
+  <script src="js/i18n.js?v=1"></script>
 
   <!-- Rezz System Help Guide Panel -->
   <div class="rezz-ai-widget" id="rezzAiWidget">

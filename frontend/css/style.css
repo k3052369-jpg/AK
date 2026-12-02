@@ -5728,3 +5728,79 @@ body.compact-mobile .quick-action-card {
     color: #000 !important;
   }
 }
+
+
+/* =============================================
+   MULTI-LANGUAGE SWITCHER & LTR SUPPORT
+   ============================================= */
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+.lang-switch-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: inherit;
+}
+
+.lang-switch-btn:hover {
+  color: var(--primary);
+}
+
+.lang-switch-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.pos-sell-lang-row {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+[dir="ltr"] body {
+  direction: ltr;
+  text-align: left;
+}
+
+[dir="ltr"] th,
+[dir="ltr"] .pos-table,
+[dir="ltr"] .pos-expense-table,
+[dir="ltr"] .pos-stat-box,
+[dir="ltr"] .account-menu-toggle,
+[dir="ltr"] .account-menu-logout,
+[dir="ltr"] input[type="text"],
+[dir="ltr"] input[type="number"],
+[dir="ltr"] input[type="search"],
+[dir="ltr"] select,
+[dir="ltr"] textarea {
+  text-align: left;
+  direction: ltr;
+}
+
+[dir="ltr"] .safe-pos-grid,
+[dir="ltr"] .safe-pos-tabs-bar {
+  direction: ltr;
+}
+
+[dir="ltr"] .pos-sell-categories-col {
+  border-left: none;
+  border-right: 1px solid var(--border);
+}
+
+[dir="ltr"] .account-menu {
+  right: auto;
+  left: 0;
+  transform-origin: top left;
+}

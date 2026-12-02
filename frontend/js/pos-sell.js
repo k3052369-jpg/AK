@@ -685,5 +685,9 @@ function holdCurrentPosSellInvoice() {
 function togglePosSellUiLang(lang) {
   posSellState.uiLang = lang;
   document.getElementById('posSellLangKu')?.classList.toggle('active', lang === 'KU');
+  document.getElementById('posSellLangAr')?.classList.toggle('active', lang === 'AR');
   document.getElementById('posSellLangEn')?.classList.toggle('active', lang === 'EN');
+  if (typeof setAppLanguage === 'function') {
+    setAppLanguage(lang.toLowerCase());
+  }
 }
