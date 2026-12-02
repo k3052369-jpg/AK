@@ -40,14 +40,6 @@
           </div>
 
           <div class="login-form-group">
-            <label for="loginEmail">ئیمەیڵ (Email)</label>
-            <div class="input-with-icon">
-              <span class="input-icon">📧</span>
-              <input type="email" id="loginEmail" placeholder="example@email.com" required autocomplete="email">
-            </div>
-          </div>
-
-          <div class="login-form-group">
             <label for="loginPassword">وشەی نهێنی (Password)</label>
             <div class="input-with-icon">
               <span class="input-icon">🔑</span>
@@ -57,37 +49,8 @@
           </div>
 
           <button type="submit" class="login-submit-btn" id="loginSubmitBtn">
-            <span>ناردنی کۆدی پشتڕاستکردنەوە 📧</span>
+            <span>چوونەژوورەوە 🔓</span>
           </button>
-        </form>
-
-        <form id="verifyForm" onsubmit="submitVerifyCode(event)" style="display: none;">
-          <div class="verify-email-banner">
-            <span>📩 کۆدی پشتڕاستکردنەوە نێردرا بۆ:</span>
-            <strong id="verifyEmailTarget"></strong>
-          </div>
-
-          <div class="verify-demo-box" id="verifyDemoBox" style="display: none;">
-            <span>🔑 کۆدی پشتڕاستکردنەوە:</span>
-            <strong id="verifyDemoCode"></strong>
-          </div>
-
-          <div class="login-form-group">
-            <label for="loginVerifyCode">کۆدی ٦ ژمارەیی (Verification Code)</label>
-            <div class="input-with-icon">
-              <span class="input-icon">🛡️</span>
-              <input type="text" id="loginVerifyCode" class="verify-code-input" placeholder="••••••" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code">
-            </div>
-          </div>
-
-          <button type="submit" class="login-submit-btn" id="verifySubmitBtn">
-            <span>پشتڕاستکردنەوە و چوونەژوورەوە ✅</span>
-          </button>
-
-          <div class="verify-actions-row">
-            <button type="button" class="verify-secondary-btn" id="resendCodeBtn" onclick="resendVerificationCode()">🔄 ناردنەوەی کۆد</button>
-            <button type="button" class="verify-secondary-btn" onclick="backToLoginForm()">↩️ گەڕانەوە</button>
-          </div>
         </form>
       </div>
 

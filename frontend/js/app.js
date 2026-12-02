@@ -130,67 +130,11 @@ function handleMockApi(endpoint, method, data) {
   const params = new URLSearchParams(queryString || '');
 
   // 0. Authentication Handler (Mock / Offline fallback)
-  if (path === '/auth/send-code' && method === 'POST') {
-    const username = (data && data.username ? data.username.trim() : '');
-    const password = (data && data.password ? data.password.trim() : '');
-    const email = (data && data.email ? data.email.trim().toLowerCase() : '');
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return { success: false, message: 'تکایە ئیمەیڵێکی دروست بنووسە' };
-    }
-    if (username === 'admin' && password === '1234') {
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      sessionStorage.setItem('autopart_mock_otp', JSON.stringify({
-        username,
-        email,
-        code,
-        expiresAt: Date.now() + 5 * 60 * 1000
-      }));
-      return {
-        success: true,
-        requiresVerification: true,
-        email,
-        emailSent: false,
-        demoCode: code,
-        message: 'کۆدی پشتڕاستکردنەوە دروستکرا'
-      };
-    }
-    return { success: false, message: 'ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە!' };
-  }
-
-  if (path === '/auth/verify-code' && method === 'POST') {
-    const username = (data && data.username ? data.username.trim() : '');
-    const email = (data && data.email ? data.email.trim().toLowerCase() : '');
-    const code = (data && data.code ? data.code.trim() : '');
-    let stored = null;
-    try {
-      stored = JSON.parse(sessionStorage.getItem('autopart_mock_otp') || 'null');
-    } catch (_) {}
-    if (!stored || stored.username !== username || stored.email !== email) {
-      return { success: false, message: 'داواکاری پشتڕاستکردنەوە نەدۆزرایەوە، تکایە دووبارە هەوڵبدە' };
-    }
-    if (Date.now() > stored.expiresAt) {
-      sessionStorage.removeItem('autopart_mock_otp');
-      return { success: false, message: 'کۆدەکە بەسەرچووە، تکایە کۆدی نوێ داوا بکە' };
-    }
-    if (stored.code !== code) {
-      return { success: false, message: 'کۆدی پشتڕاستکردنەوە هەڵەیە!' };
-    }
-    sessionStorage.removeItem('autopart_mock_otp');
-    const mockUser = { id: 1, username: 'admin', fullName: 'ئەدمینی سەرەکی', role: 'admin', email };
-    return {
-      success: true,
-      message: 'چوونەژوورەوە سەرکەوتوو بوو',
-      token: 'mock-jwt-token-autopart-2026',
-      user: mockUser
-    };
-  }
-
   if (path === '/auth/login' && method === 'POST') {
     const username = (data && data.username ? data.username.trim() : '');
     const password = (data && data.password ? data.password.trim() : '');
-    const email = (data && data.email ? data.email.trim().toLowerCase() : '');
-    if (username === 'admin' && password === '1234' && email) {
-      const mockUser = { id: 1, username: 'admin', fullName: 'ئەدمینی سەرەکی', role: 'admin', email };
+    if (username === 'admin' && password === '1234') {
+      const mockUser = { id: 1, username: 'admin', fullName: 'ئەدمینی سەرەکی', role: 'admin' };
       return {
         success: true,
         message: 'چوونەژوورەوە سەرکەوتوو بوو',
@@ -200,7 +144,7 @@ function handleMockApi(endpoint, method, data) {
     } else {
       return {
         success: false,
-        message: 'ناوی بەکارهێنەر، ئیمەیڵ یان وشەی نهێنی هەڵەیە!'
+        message: 'ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە!'
       };
     }
   }
@@ -1985,27 +1929,18 @@ function updateUserUI(user) {
   }
 }
 
-let pendingAuthState = { username: '', email: '', password: '' };
-
 async function submitLogin(e) {
   if (e) e.preventDefault();
 
   const usernameInput = document.getElementById('loginUsername');
-  const emailInput = document.getElementById('loginEmail');
   const passwordInput = document.getElementById('loginPassword');
   const submitBtn = document.getElementById('loginSubmitBtn');
 
   const username = usernameInput ? usernameInput.value.trim() : '';
-  const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
   const password = passwordInput ? passwordInput.value.trim() : '';
 
-  if (!username || !email || !password) {
-    showLoginAlert('تکایە ناوی بەکارهێنەر، ئیمەیڵ و وشەی نهێنی بنووسە', 'error');
-    return;
-  }
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    showLoginAlert('تکایە ئیمەیڵێکی دروست بنووسە', 'error');
+  if (!username || !password) {
+    showLoginAlert('تکایە ناوی بەکارهێنەر و وشەی نهێنی بنووسە', 'error');
     return;
   }
 
@@ -2015,14 +1950,25 @@ async function submitLogin(e) {
   }
 
   try {
-    const res = await apiCall('/auth/send-code', 'POST', { username, email, password });
+    const res = await apiCall('/auth/login', 'POST', { username, password });
 
-    if (res && res.success && res.requiresVerification) {
-      pendingAuthState = { username, email, password };
-      showVerifyStep(email, res.demoCode || null, res.emailSent);
-      showLoginAlert(res.message || 'کۆدی پشتڕاستکردنەوە نێردرا', 'success');
-    } else if (res && res.success && res.token) {
-      completeLoginSuccess(res);
+    if (res && res.success && res.token) {
+      localStorage.setItem('autopart_auth_token', res.token);
+      localStorage.setItem('autopart_auth_user', JSON.stringify(res.user));
+
+      updateUserUI(res.user);
+      if (passwordInput) passwordInput.value = '';
+      showLoginAlert(res.message || 'چوونەژوورەوە سەرکەوتوو بوو', 'success');
+
+      setTimeout(() => {
+        const overlay = document.getElementById('loginOverlay');
+        if (overlay) overlay.classList.add('hidden');
+        showToast('بەخێربێیت بۆ سیستەمی Auto Part! 👋', 'success');
+        initExchangeRate();
+        loadDashboard();
+        loadCategoriesDropdown();
+      }, 500);
+
     } else {
       showLoginAlert((res && res.message) ? res.message : 'ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە!', 'error');
     }
@@ -2031,130 +1977,9 @@ async function submitLogin(e) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = '<span>ناردنی کۆدی پشتڕاستکردنەوە 📧</span>';
+      submitBtn.innerHTML = '<span>چوونەژوورەوە 🔓</span>';
     }
   }
-}
-
-function showVerifyStep(email, demoCode, emailSent) {
-  const loginForm = document.getElementById('loginForm');
-  const verifyForm = document.getElementById('verifyForm');
-  const emailTarget = document.getElementById('verifyEmailTarget');
-  const demoBox = document.getElementById('verifyDemoBox');
-  const demoCodeEl = document.getElementById('verifyDemoCode');
-  const codeInput = document.getElementById('loginVerifyCode');
-
-  if (loginForm) loginForm.style.display = 'none';
-  if (verifyForm) verifyForm.style.display = 'block';
-  if (emailTarget) emailTarget.textContent = email;
-
-  if (demoBox && demoCodeEl) {
-    if (!emailSent && demoCode) {
-      demoCodeEl.textContent = demoCode;
-      demoBox.style.display = 'flex';
-    } else {
-      demoBox.style.display = 'none';
-    }
-  }
-
-  if (codeInput) {
-    codeInput.value = '';
-    codeInput.focus();
-  }
-}
-
-function backToLoginForm() {
-  const loginForm = document.getElementById('loginForm');
-  const verifyForm = document.getElementById('verifyForm');
-  const alertEl = document.getElementById('loginAlert');
-  if (verifyForm) verifyForm.style.display = 'none';
-  if (loginForm) loginForm.style.display = 'block';
-  if (alertEl) alertEl.style.display = 'none';
-}
-
-async function resendVerificationCode() {
-  const resendBtn = document.getElementById('resendCodeBtn');
-  if (!pendingAuthState.username || !pendingAuthState.email || !pendingAuthState.password) {
-    backToLoginForm();
-    return;
-  }
-  if (resendBtn) resendBtn.disabled = true;
-  try {
-    const res = await apiCall('/auth/send-code', 'POST', pendingAuthState);
-    if (res && res.success) {
-      showVerifyStep(pendingAuthState.email, res.demoCode || null, res.emailSent);
-      showLoginAlert(res.message || 'کۆدی نوێ نێردرا', 'success');
-    } else {
-      showLoginAlert((res && res.message) ? res.message : 'هەڵە لە ناردنەوەی کۆد', 'error');
-    }
-  } finally {
-    if (resendBtn) {
-      setTimeout(() => { resendBtn.disabled = false; }, 15000);
-    }
-  }
-}
-
-async function submitVerifyCode(e) {
-  if (e) e.preventDefault();
-
-  const codeInput = document.getElementById('loginVerifyCode');
-  const verifyBtn = document.getElementById('verifySubmitBtn');
-  const code = codeInput ? codeInput.value.trim() : '';
-
-  if (!/^\d{6}$/.test(code)) {
-    showLoginAlert('تکایە کۆدی ٦ ژمارەیی دروست بنووسە', 'error');
-    return;
-  }
-
-  if (verifyBtn) {
-    verifyBtn.disabled = true;
-    verifyBtn.innerHTML = '<span>کەمێک چاوەڕوانبە... ⏳</span>';
-  }
-
-  try {
-    const res = await apiCall('/auth/verify-code', 'POST', {
-      username: pendingAuthState.username,
-      email: pendingAuthState.email,
-      code
-    });
-
-    if (res && res.success && res.token) {
-      completeLoginSuccess(res);
-    } else {
-      showLoginAlert((res && res.message) ? res.message : 'کۆدی پشتڕاستکردنەوە هەڵەیە!', 'error');
-    }
-  } catch (err) {
-    showLoginAlert(err.message || 'هەڵەیەک ڕوویدا لە کاتی پەیوەندی کردن', 'error');
-  } finally {
-    if (verifyBtn) {
-      verifyBtn.disabled = false;
-      verifyBtn.innerHTML = '<span>پشتڕاستکردنەوە و چوونەژوورەوە ✅</span>';
-    }
-  }
-}
-
-function completeLoginSuccess(res) {
-  const passwordInput = document.getElementById('loginPassword');
-  const codeInput = document.getElementById('loginVerifyCode');
-
-  localStorage.setItem('autopart_auth_token', res.token);
-  localStorage.setItem('autopart_auth_user', JSON.stringify(res.user));
-
-  updateUserUI(res.user);
-  if (passwordInput) passwordInput.value = '';
-  if (codeInput) codeInput.value = '';
-  pendingAuthState = { username: '', email: '', password: '' };
-  showLoginAlert(res.message || 'چوونەژوورەوە سەرکەوتوو بوو', 'success');
-
-  setTimeout(() => {
-    const overlay = document.getElementById('loginOverlay');
-    if (overlay) overlay.classList.add('hidden');
-    backToLoginForm();
-    showToast('بەخێربێیت بۆ سیستەمی Auto Part! 👋', 'success');
-    initExchangeRate();
-    loadDashboard();
-    loadCategoriesDropdown();
-  }, 450);
 }
 
 function showLoginAlert(msg, type = 'error') {
@@ -2202,7 +2027,6 @@ function handleLogout(showNotification = true) {
 
   const overlay = document.getElementById('loginOverlay');
   if (overlay) overlay.classList.remove('hidden');
-  backToLoginForm();
 
   const alertEl = document.getElementById('loginAlert');
   if (alertEl) alertEl.style.display = 'none';
