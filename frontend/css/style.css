@@ -5922,3 +5922,79 @@ body.compact-mobile .quick-action-card {
   background: #334155;
   border-color: #3b82f6;
 }
+
+
+/* =============================================
+   LAUNCHER CARD ANIMATIONS
+   ============================================= */
+@keyframes posCardPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes posIconBounce {
+  0% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.16) rotate(-6deg); }
+  75% { transform: scale(1.1) rotate(4deg); }
+  100% { transform: scale(1.1) rotate(0deg); }
+}
+
+.safe-pos-card {
+  animation: posCardPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle staggered entrance across the grid */
+.safe-pos-card:nth-child(6n+1) { animation-delay: 0.02s; }
+.safe-pos-card:nth-child(6n+2) { animation-delay: 0.05s; }
+.safe-pos-card:nth-child(6n+3) { animation-delay: 0.08s; }
+.safe-pos-card:nth-child(6n+4) { animation-delay: 0.11s; }
+.safe-pos-card:nth-child(6n+5) { animation-delay: 0.14s; }
+.safe-pos-card:nth-child(6n+6) { animation-delay: 0.17s; }
+
+/* Glossy diagonal shine sweep on hover */
+.safe-pos-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.safe-pos-card:hover::after {
+  left: 140%;
+}
+
+.safe-pos-card:hover .card-icon {
+  animation: posIconBounce 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.safe-pos-card:hover .card-label {
+  transform: translateY(-1px);
+  transition: transform 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safe-pos-card,
+  .safe-pos-card:hover .card-icon {
+    animation: none !important;
+  }
+  .safe-pos-card::after {
+    display: none;
+  }
+}
