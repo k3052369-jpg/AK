@@ -1,5 +1,5 @@
 // Auto Part - Service Worker for PWA / Offline support
-const CACHE_NAME = 'autopart-v39';
+const CACHE_NAME = 'autopart-v40';
 const ASSETS = [
   './index.html',
   './css/style.css',
@@ -41,8 +41,10 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || event.request.url.includes('/api/')) {
     return;
   }
+  const isNav = event.request.mode === 'navigate' || event.request.url.endsWith('.html') || event.request.url.endsWith('/');
+  const fetchReq = isNav ? new Request(event.request, { cache: 'no-store' }) : event.request;
   event.respondWith(
-    fetch(event.request)
+    fetch(fetchReq)
       .then(response => {
         if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
