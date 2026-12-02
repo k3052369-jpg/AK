@@ -146,15 +146,6 @@
           <span>📘</span>
           <span>ڕێبەری سیستەم</span>
         </button>
-        <button type="button" class="dark-mode-toggle" onclick="toggleDarkMode()" title="تاریکی / ڕووناکی">
-          <span class="toggle-icon">🌙</span>
-          <span class="toggle-label">تاریکی</span>
-        </button>
-        <div class="lang-switcher" role="group" aria-label="Language">
-          <button type="button" class="lang-switch-btn active" data-lang="ku" onclick="setAppLanguage('ku')">KU</button>
-          <button type="button" class="lang-switch-btn" data-lang="ar" onclick="setAppLanguage('ar')">AR</button>
-          <button type="button" class="lang-switch-btn" data-lang="en" onclick="setAppLanguage('en')">EN</button>
-        </div>
         <!-- Live Dollar Exchange Rate from AlanChand -->
         <div class="topbar-rate-card" title="سەرفی دۆلاری ڕاستەوخۆ بەپێی بۆرسەی ئالان چەند (alanchand.com)">
           <div class="rate-value-wrap">
@@ -172,22 +163,43 @@
         <div class="topbar-user" id="topbarUser">
           <button
             type="button"
-            class="account-menu-toggle"
+            class="account-menu-toggle settings-topbar-btn"
             id="accountMenuToggle"
             onclick="toggleAccountMenu(event)"
-            aria-label="هەژماری بەکارهێنەر"
+            aria-label="ڕێکخستنەکان"
             aria-haspopup="true"
             aria-expanded="false"
             aria-controls="accountMenu"
           >
-            <span class="user-info">
-              <span class="name" id="currentUserName">ئەدمین</span>
-              <span class="role" id="currentUserRole">بەڕێوەبەر</span>
-            </span>
-            <span class="user-avatar" id="currentUserAvatar">A</span>
+            <span class="settings-btn-icon">⚙️</span>
+            <span>ڕێکخستنەکان</span>
             <span class="account-menu-chevron" aria-hidden="true">⌄</span>
           </button>
-          <div class="account-menu" id="accountMenu" role="menu" aria-label="مینیوی هەژمار">
+          <div class="account-menu settings-popover" id="accountMenu" role="menu" aria-label="ڕێکخستنەکان">
+            <div class="settings-user-card">
+              <span class="user-avatar" id="currentUserAvatar">A</span>
+              <span class="user-info">
+                <span class="name" id="currentUserName">ئەدمین</span>
+                <span class="role" id="currentUserRole">بەڕێوەبەر</span>
+              </span>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-row">
+              <span class="settings-row-label">شێوازی ڕووکار</span>
+              <button type="button" class="dark-mode-toggle" onclick="toggleDarkMode()" title="تاریکی / ڕووناکی">
+                <span class="toggle-icon">🌙</span>
+                <span class="toggle-label">تاریکی</span>
+              </button>
+            </div>
+            <div class="settings-row">
+              <span class="settings-row-label">زمان</span>
+              <div class="lang-switcher" role="group" aria-label="Language">
+                <button type="button" class="lang-switch-btn active" data-lang="ku" onclick="setAppLanguage('ku')">KU</button>
+                <button type="button" class="lang-switch-btn" data-lang="ar" onclick="setAppLanguage('ar')">AR</button>
+                <button type="button" class="lang-switch-btn" data-lang="en" onclick="setAppLanguage('en')">EN</button>
+              </div>
+            </div>
+            <div class="settings-divider"></div>
             <button type="button" class="account-menu-logout" role="menuitem" onclick="handleLogout()">
               🚪 دەرچوون
             </button>
