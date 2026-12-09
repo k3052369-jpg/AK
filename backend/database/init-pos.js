@@ -111,6 +111,11 @@ async function initPosTables() {
     await ensureColumn(connection, 'products', 'brand', 'VARCHAR(150) NULL');
     await ensureColumn(connection, 'products', 'expiry_date', 'DATE NULL');
     await ensureColumn(connection, 'products', 'photo', 'LONGTEXT NULL');
+    await ensureColumn(connection, 'products', 'sell_price_wholesale_iqd', 'DECIMAL(15,2) DEFAULT 0.00');
+    await ensureColumn(connection, 'products', 'sell_price_wholesale_usd', 'DECIMAL(15,2) DEFAULT 0.00');
+    await ensureColumn(connection, 'products', 'sell_price_special_iqd', 'DECIMAL(15,2) DEFAULT 0.00');
+    await ensureColumn(connection, 'products', 'sell_price_special_usd', 'DECIMAL(15,2) DEFAULT 0.00');
+    await ensureColumn(connection, 'suppliers', 'opening_balance_iqd', 'DECIMAL(15,2) DEFAULT 0.00');
     if (addedPaidAmount) {
       await connection.query('UPDATE sales SET paid_amount = total_price');
     }

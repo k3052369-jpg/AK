@@ -542,8 +542,32 @@ async function printSaleReceipt(id) {
       sale = getLocalSales().find(s => String(s.id) === String(id)) || null;
     }
     if (!sale) throw new Error('نەتوانرا وەسڵی فرۆشتن بهێنرێت');
+    const total = Number(sale.total_price || 0);
+    const discount = Number(sale.discount || 0);
+    const paid = Number(sale.paid_amount || 0);
+    const due = Math.max(0, total - paid);
+    if (typeof renderThermalReceipt80mm === 'function') {
+      renderThermalReceipt80mm({
+        invoiceNo: sale.id,
+        customerName: sale.customer_name || 'کڕیاری نەناسراو',
+        date: formatDate(sale.sale_date),
+        currency: 'IQD',
+        paymentType: due > 0 ? 'credit' : 'cash',
+        items: [{
+          name: sale.stock_name || sale.product_name || 'کاڵا',
+          part_number: sale.part_number || sale.qr_code || '',
+          quantity: Number(sale.quantity || 1),
+          unit_price: Number(sale.unit_price || total)
+        }],
+        gross: total + discount,
+        discount,
+        net: total,
+        paid,
+        due
+      });
+      return;
+    }
     const receipt = document.getElementById('saleReceiptPrint');
-    const due = Math.max(0, Number(sale.total_price) - Number(sale.paid_amount || 0));
     receipt.innerHTML = `
       <header class="sale-receipt-header">
         <strong>Auto Part</strong>
@@ -560,9 +584,9 @@ async function printSaleReceipt(id) {
         <span>${Number(sale.quantity)} × ${Number(sale.unit_price).toLocaleString()} IQD</span>
       </div>
       <hr>
-      ${Number(sale.discount || 0) > 0 ? `<div class="sale-receipt-total"><span>داشکاندن</span><strong>${Number(sale.discount).toLocaleString()} IQD</strong></div>` : ''}
-      <div class="sale-receipt-total"><span>کۆی گشتی</span><strong>${Number(sale.total_price).toLocaleString()} IQD</strong></div>
-      <div class="sale-receipt-total"><span>پارەی وەرگیراو</span><strong>${Number(sale.paid_amount || 0).toLocaleString()} IQD</strong></div>
+      ${discount > 0 ? `<div class="sale-receipt-total"><span>داشکاندن</span><strong>${discount.toLocaleString()} IQD</strong></div>` : ''}
+      <div class="sale-receipt-total"><span>کۆی گشتی</span><strong>${total.toLocaleString()} IQD</strong></div>
+      <div class="sale-receipt-total"><span>پارەی وەرگیراو</span><strong>${paid.toLocaleString()} IQD</strong></div>
       <div class="sale-receipt-total"><span>ماوە</span><strong>${due.toLocaleString()} IQD</strong></div>
       <footer>سوپاس بۆ کڕینتان</footer>
     `;

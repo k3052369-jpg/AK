@@ -36,6 +36,10 @@ CREATE TABLE IF NOT EXISTS products (
   sell_price_iqd DECIMAL(15, 2) DEFAULT 0.00,
   buy_price_usd DECIMAL(15, 2) DEFAULT 0.00,
   sell_price_usd DECIMAL(15, 2) DEFAULT 0.00,
+  sell_price_wholesale_iqd DECIMAL(15, 2) DEFAULT 0.00,
+  sell_price_wholesale_usd DECIMAL(15, 2) DEFAULT 0.00,
+  sell_price_special_iqd DECIMAL(15, 2) DEFAULT 0.00,
+  sell_price_special_usd DECIMAL(15, 2) DEFAULT 0.00,
   min_stock INT DEFAULT 5,
   location VARCHAR(255),
   expiry_date DATE,
@@ -59,6 +63,7 @@ CREATE TABLE IF NOT EXISTS suppliers (
   phone VARCHAR(50),
   address TEXT,
   notes TEXT,
+  opening_balance_iqd DECIMAL(15, 2) DEFAULT 0.00,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;

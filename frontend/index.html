@@ -4,16 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Auto Part - سیستەمی بەڕێوەبردنی مەخزەن</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=12">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Auto Part">
   <meta name="mobile-web-app-capable" content="yes">
-  <style>
-    /* Inline critical icons using emoji/text to avoid external CDN */
-  </style>
 </head>
 <body>
   <!-- Login Screen -->
@@ -86,7 +83,11 @@
       </div>
       <div class="nav-item" data-page="products" onclick="switchPage('products')">
         <span class="icon">⚙️</span>
-        <span>بەرهەمەکان</span>
+        <span>لیستی کاڵاکان</span>
+      </div>
+      <div class="nav-item" data-page="product-create" onclick="openProductRegistrationPage()">
+        <span class="icon">📦</span>
+        <span>ناساندنی کاڵای نوێ</span>
       </div>
       <div class="nav-item" data-page="expiry" onclick="switchPage('expiry')">
         <span class="icon">⏳</span>
@@ -453,8 +454,8 @@
           <div class="panel-header">
             <div class="panel-title">⚙️ لیستی بەرهەمەکان</div>
             <div class="btn-group">
-              <button class="btn btn-success" onclick="openAddProductModal()">
-                ➕ زیادکردنی بەرهەم
+              <button class="btn btn-success" onclick="openProductRegistrationPage()">
+                ➕ ناساندنی کاڵای نوێ
               </button>
               <button class="btn btn-outline" onclick="exportProductsToExcel()">
                 📊 هەناردە بۆ Excel
@@ -528,6 +529,16 @@
           <!-- Pagination -->
           <div class="pagination" id="paginationContainer">
           </div>
+        </div>
+      </div>
+
+      <div id="page-product-create" class="page-section" style="display:none;">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">📦 ناساندنی کاڵای نوێ</div>
+            <button class="btn btn-outline" onclick="openProductListPage()">📋 گەڕانەوە بۆ لیستی کاڵاکان</button>
+          </div>
+          <div id="productCreateFormHost"></div>
         </div>
       </div>
 
@@ -642,7 +653,8 @@
             <div class="pos-sell-top-group pos-sell-search-wrap">
               <span class="pos-sell-label">گەڕان بەناو / بارکۆد:</span>
               <div class="pos-sell-search-box">
-                <input type="text" id="posSellSearchInput" placeholder="ناوی کاڵا بنووسە یان بارکۆد لێبدە" oninput="onPosSellSearchInput(this.value)" onkeydown="onPosSellSearchKeydown(event)">
+                <input type="text" id="posSellSearchInput" placeholder="ناوی کاڵا بنووسە یان بارکۆد / QR سکان بکە" oninput="onPosSellSearchInput(this.value)" onkeydown="onPosSellSearchKeydown(event)">
+                <button type="button" class="pos-sell-scan-btn" onclick="startPosSellScanner()" title="سکان بە کامێرا (QR / بارکۆد)">📷</button>
                 <button type="button" class="pos-sell-clear-btn" onclick="clearPosSellSearch()" title="پاککردنەوە">✕</button>
               </div>
             </div>
@@ -1097,13 +1109,13 @@
             <div class="pos-stat-box red"><div class="stat-label">کۆی بەهای زەرەر (IQD)</div><div class="stat-num" id="damagedTotalLossIqd">0 د.ع</div></div>
             <div class="pos-stat-box red"><div class="stat-label">کۆی بەهای زەرەر (USD)</div><div class="stat-num" id="damagedTotalLossUsd">$ 0.00</div></div>
           </div>
-          <div style="background:#fff1f2;border:1px solid #fecaca;padding:14px;border-radius:8px;margin-bottom:16px">
-            <h4 style="margin:0 0 10px 0;color:#991b1b">➕ تۆمارکردنی کاڵای بەهەدەرچوو و کەمکردنەوە لە مەخزەن</h4>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;align-items:end">
-              <div><label style="font-size:12px;font-weight:700">کاڵا هەڵبژێرە:</label><select id="damagedProductSelect" class="pos-filter-input" style="width:100%" onchange="onDamagedProductSelect()"><option value="">-- بەرهەم هەڵبژێرە --</option></select></div>
-              <div><label style="font-size:12px;font-weight:700">ژمارەی دانەی بەهەدەرچوو:</label><input type="number" id="damagedQuantity" class="pos-filter-input" style="width:100%" min="1" value="1"></div>
-              <div><label style="font-size:12px;font-weight:700">هۆکاری بەهەدەرچوون:</label><select id="damagedReasonSelect" class="pos-filter-input" style="width:100%"><option>شکانی کاتی داگرتن و گواستنەوە</option><option>عەیبداری کارگە و مەعمەل</option><option>ژەنگ هەڵهێنان و کۆنبوون</option><option>بەسەرچوونی ماوە</option><option>وونبوون / هیتر</option></select></div>
-              <div><label style="font-size:12px;font-weight:700">تێبینی زیاتر:</label><input type="text" id="damagedNotes" class="pos-filter-input" style="width:100%" placeholder="تێبینی..."></div>
+          <div class="pos-damaged-form-card">
+            <h4 class="pos-damaged-form-title">➕ تۆمارکردنی کاڵای بەهەدەرچوو و کەمکردنەوە لە مەخزەن</h4>
+            <div class="pos-damaged-form-grid">
+              <div><label class="pos-damaged-form-label">کاڵا هەڵبژێرە:</label><select id="damagedProductSelect" class="pos-filter-input" style="width:100%" onchange="onDamagedProductSelect()"><option value="">-- بەرهەم هەڵبژێرە --</option></select></div>
+              <div><label class="pos-damaged-form-label">ژمارەی دانەی بەهەدەرچوو:</label><input type="number" id="damagedQuantity" class="pos-filter-input" style="width:100%" min="1" value="1"></div>
+              <div><label class="pos-damaged-form-label">هۆکاری بەهەدەرچوون:</label><select id="damagedReasonSelect" class="pos-filter-input" style="width:100%"><option>شکانی کاتی داگرتن و گواستنەوە</option><option>عەیبداری کارگە و مەعمەل</option><option>ژەنگ هەڵهێنان و کۆنبوون</option><option>بەسەرچوونی ماوە</option><option>وونبوون / هیتر</option></select></div>
+              <div><label class="pos-damaged-form-label">تێبینی زیاتر:</label><input type="text" id="damagedNotes" class="pos-filter-input" style="width:100%" placeholder="تێبینی..."></div>
               <div><button class="btn btn-primary" style="width:100%;background:#dc2626" onclick="saveDamagedItem()">💾 تۆمارکردن و دەرهێنان لە ستۆک</button></div>
             </div>
           </div>
@@ -1120,15 +1132,19 @@
       <div id="page-shelf-tags" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>🏷️ نرخ بۆ سەر ڕەفە (دیزاین و چاپی ستیکەری ڕەفە)</span></div>
-            <div class="pos-module-actions">
-              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپکردنی نرخەکانی سەر ڕەفە</button>
+            <div class="pos-module-title"><span>🏷️ نرخ و لێبڵی QR بۆ سەر ڕەفە</span></div>
+            <div class="pos-module-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;cursor:pointer;background:var(--bg);padding:5px 10px;border-radius:6px;border:1px solid var(--border)">
+                <input type="checkbox" onchange="toggleSelectAllShelfTags(this.checked)"> دیاریکردنی هەموو
+              </label>
+              <button class="btn btn-outline btn-sm" onclick="printShelfTagsSheet('selected')">🖨️ چاپی دیاریکراوەکان</button>
+              <button class="btn btn-primary btn-sm" onclick="printShelfTagsSheet('all')">🖨️ چاپکردنی نرخەکانی سەر ڕەفە</button>
             </div>
           </div>
           <div class="pos-filter-bar">
             <div class="pos-filter-group"><label>فلتەر بەپێی جۆر:</label><select id="shelfCategoryFilter" class="pos-filter-input" onchange="renderShelfTags()"><option value="all">هەموو جۆرەکان</option></select></div>
-            <div class="pos-filter-group"><label>گەڕان بەدوای بەرهەم:</label><input type="text" id="shelfSearchInput" class="pos-filter-input" placeholder="ناوی کاڵا یان بارکۆد..." oninput="renderShelfTags()"></div>
-            <div class="pos-filter-group"><label>قەبارەی ستیکەر:</label><select id="shelfSizeSelect" class="pos-filter-input" onchange="renderShelfTags()"><option value="standard">ستاندارد (مامناوەند)</option><option value="large">گەورە (دیار)</option><option value="compact">بچووک (پوخت)</option></select></div>
+            <div class="pos-filter-group"><label>گەڕان بەدوای بەرهەم:</label><input type="text" id="shelfSearchInput" class="pos-filter-input" placeholder="ناوی کاڵا یان بارکۆد / QR..." oninput="renderShelfTags()"></div>
+            <div class="pos-filter-group"><label>قەبارەی ستیکەر:</label><select id="shelfSizeSelect" class="pos-filter-input" onchange="renderShelfTags()"><option value="standard">60 × 40 مم (ستاندارد)</option><option value="thermal">50 × 30 مم (لێبڵی حراراتی)</option><option value="large">80 × 50 مم (گەورە)</option><option value="compact">40 × 30 مم (بچووک)</option></select></div>
           </div>
           <div class="shelf-tags-grid" id="shelfTagsGrid">
             <!-- Shelf tag cards rendered dynamically -->
@@ -1152,6 +1168,7 @@
               <div class="form-group" style="margin-bottom:10px"><label>ناوی کاڵا:</label><input type="text" id="barcodeItemName" class="pos-filter-input" style="width:100%" placeholder="ناوی کاڵا..."></div>
               <div class="form-group" style="margin-bottom:10px"><label>ژمارەی بارکۆد:</label><div style="display:flex;gap:6px"><input type="text" id="barcodeCodeValue" class="pos-filter-input" style="flex:1" placeholder="89345..."><button class="btn btn-outline btn-sm" onclick="generateRandomBarcode()">🔀 خۆکار</button></div></div>
               <div class="form-group" style="margin-bottom:10px"><label>نرخی فرۆشتن (دینار):</label><input type="number" id="barcodeItemPrice" class="pos-filter-input" style="width:100%" placeholder="15000"></div>
+              <div class="form-group" style="margin-bottom:10px"><label>قەبارەی ستانداردی لەزگە:</label><select id="barcodeLabelSize" class="pos-filter-input" style="width:100%" onchange="updateBarcodePreview()"><option value="50x30">50 × 30 مم (ستاندارد)</option><option value="40x30">40 × 30 مم</option><option value="50x25">50 × 25 مم</option></select></div>
               <div class="form-group" style="margin-bottom:14px"><label>ژمارەی لەزگە بۆ چاپ:</label><input type="number" id="barcodePrintCount" class="pos-filter-input" style="width:100%" value="12" min="1" max="100"></div>
               <button class="btn btn-primary" style="width:100%" onclick="updateBarcodePreview()">👁️ نوێکردنەوەی پێشبینین</button>
             </div>
@@ -1203,7 +1220,7 @@
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>ناوی کۆمپانیا</th><th>ژمارەی مۆبایل</th><th>کۆی کڕینەکان</th><th>کۆی پارەی دراو</th><th>قەرزی ماوە (IQD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
+              <thead><tr><th>ناوی کۆمپانیا</th><th>ژمارەی مۆبایل</th><th>کۆی کڕینەکان</th><th>کۆی پارەی دراو</th><th>قەرزی ماوە (IQD/USD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
               <tbody id="companyDebtsTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
@@ -1399,13 +1416,52 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>🥧 جۆردی فرۆشراوەکان (کۆی گشتی دانە و نرخی فرۆشراو)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپکردنی جەردی فرۆشتن</button></div>
+            <div class="pos-module-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('today')">📅 ئەمڕۆ</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('week')">🗓️ ئەم هەفتەیە</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('last-week')">🗓️ هەفتەی پێشوو</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('month')">🗓️ ئەم مانگە</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('year')">🗓️ ئەم ساڵە</button>
+              <label for="salesAuditDateFrom" style="font-size:12px">لە بەرواری</label>
+              <input type="date" id="salesAuditDateFrom" class="pos-filter-input" onchange="loadSalesAudit()">
+              <label for="salesAuditDateTo" style="font-size:12px">بۆ بەرواری</label>
+              <input type="date" id="salesAuditDateTo" class="pos-filter-input" onchange="loadSalesAudit()">
+              <button type="button" class="btn btn-outline btn-sm" onclick="clearSalesAuditRange()">✖ پاککردنەوە</button>
+              <button class="btn btn-outline btn-sm" onclick="loadSalesAudit()">🔄 نوێکردنەوە</button>
+              <button class="btn btn-primary btn-sm" onclick="printSalesAuditReport()">🖨️ چاپکردنی جەردی فرۆشتن</button>
+            </div>
           </div>
+          <div class="pos-stats-strip">
+            <div class="pos-stat-box"><div class="stat-label">کۆی دانەی فرۆشراو</div><div class="stat-num" id="salesAuditTotalQty">0 دانە</div></div>
+            <div class="pos-stat-box green"><div class="stat-label">کۆی نرخی فرۆشراو</div><div class="stat-num" id="salesAuditTotalRevenue">0 د.ع</div></div>
+            <div class="pos-stat-box"><div class="stat-label">کۆی پارەی وەرگیراو</div><div class="stat-num" id="salesAuditTotalPaid">0 د.ع</div></div>
+          </div>
+          
           <div class="pos-table-wrap">
             <table class="pos-table">
               <thead><tr><th>ڕیزبەندی</th><th>ناوی بەرهەم</th><th>کۆدی پارچە</th><th>کۆی دانەی فرۆشراو</th><th>کۆی نرخی فرۆشراو (IQD)</th><th>پشکی فرۆشتن</th></tr></thead>
               <tbody id="salesAuditTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
+          </div>
+          <div class="sales-audit-chart-card">
+            <div class="sales-audit-chart-header">
+              <strong id="salesAuditChartTitle">📊 چارتی دانەی فرۆشراوی بەرهەمەکان</strong>
+              <div class="sales-audit-chart-types">
+                <button type="button" class="btn btn-primary btn-sm" data-sales-chart="bar" onclick="setSalesAuditChart('bar')">📊 بار چارتی</button>
+                <button type="button" class="btn btn-outline btn-sm" data-sales-chart="pie" onclick="setSalesAuditChart('pie')"> ◔ پای چارتی</button>
+                <button type="button" class="btn btn-outline btn-sm" data-sales-chart="donut" onclick="setSalesAuditChart('donut')">🍩 دۆنات چارتی</button>
+                <button type="button" class="btn btn-outline btn-sm" data-sales-chart="line" onclick="setSalesAuditChart('line')">📈 هێڵی چارتی</button>
+                <button type="button" class="btn btn-outline btn-sm" id="salesAuditDetailToggle" onclick="toggleSalesAuditDetails()">👁️ وردەکاری</button>
+              </div>
+            </div>
+            <div class="sales-audit-chart-stage">
+              <canvas id="salesAuditChart" height="300" style="display:block;width:100%;max-width:100%;touch-action:pan-y"></canvas>
+              <div id="salesAuditChartTooltip" class="sales-audit-chart-tooltip" role="tooltip" aria-hidden="true"></div>
+              <div id="salesAuditChartDetail" class="sales-audit-chart-detail" aria-live="polite" hidden>
+                <button type="button" class="sales-audit-detail-close" onclick="hideSalesAuditDetails()" aria-label="داخستن">✕</button>
+                <div id="salesAuditDetailContent"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1514,6 +1570,19 @@
             <div class="pos-module-actions">
               <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ چاپی فۆڕمی جەردکردن</button>
               <button class="btn btn-primary btn-sm" onclick="reconcileStocktaking()">💾 پەسەندکردنی جیاوازییەکان و یەکسانکردن</button>
+            </div>
+          </div>
+          <div class="pos-filter-bar" style="margin-bottom:14px">
+            <div class="pos-filter-group" style="flex:2">
+              <label>⚡ سکانکردنی خێرای QR / بارکۆد بۆ جەرد (+1):</label>
+              <div style="display:flex;gap:6px">
+                <input type="text" id="stocktakingScanInput" class="pos-filter-input" style="flex:1;border-color:#2563eb;font-weight:700" placeholder="QR یان بارکۆدی ڕەفە سکان بکە و Enter داگرە..." onkeydown="onStocktakingScanKeydown(event)">
+                <button type="button" class="btn btn-primary btn-sm" onclick="startStocktakingScanner()">📷 سکان بە کامێرا</button>
+              </div>
+            </div>
+            <div class="pos-filter-group" style="flex:1">
+              <label>🔍 گەڕان لە خشتەی جەرد:</label>
+              <input type="text" id="stocktakingFilterInput" class="pos-filter-input" placeholder="ناو، کۆد یان ڕەفە..." oninput="filterStocktakingTable()">
             </div>
           </div>
           <div class="pos-stats-strip">
@@ -1644,8 +1713,11 @@
       <div class="modal-body">
         <form id="productForm" onsubmit="saveProduct(event)">
           <input type="hidden" id="productId">
-          <div class="form-grid">
-            <div class="form-group full-width">
+          <div class="product-entry-columns">
+            <section class="product-entry-column product-entry-details">
+              <h3>📦 زانیاری کاڵا</h3>
+              <div class="form-grid">
+            <div class="form-group">
               <label>ناوی بەرهەم <span class="required">*</span></label>
               <input type="text" id="productName" required placeholder="ناوی بەرهەم بنووسە...">
             </div>
@@ -1695,8 +1767,16 @@
             </div>
             <div class="form-group">
               <label>بارکۆد</label>
-              <input type="text" id="productBarcode" placeholder="بارکۆد" style="direction:ltr;text-align:right">
+              <div style="display:flex;gap:6px;align-items:center">
+                <input type="text" id="productBarcode" placeholder="بارکۆد" style="direction:ltr;text-align:right;flex:1">
+                <button type="button" class="btn btn-outline btn-sm" onclick="generateProductBarcode()" title="دروستکردنی بارکۆدی خۆکار" aria-label="دروستکردنی بارکۆدی خۆکار">🔀</button>
+              </div>
             </div>
+              </div>
+            </section>
+            <section class="product-entry-column product-entry-pricing">
+              <h3>💰 ژمارە و نرخی کاڵا</h3>
+              <div class="form-grid">
             <div class="form-group">
               <label>دانە لە مەخزەن</label>
               <input type="number" id="productQuantity" value="0" min="0">
@@ -1758,6 +1838,49 @@
                 </div>
               </div>
 
+              <div class="price-calc-grid" style="margin-top:12px">
+                <div class="price-box">
+                  <div class="price-box-title">📤 نرخی فرۆشتنی جوملە</div>
+                  <div class="price-inputs">
+                    <div>
+                      <label>بە دۆلار ($)</label>
+                      <div class="input-with-symbol">
+                        <input type="number" id="productWholesalePriceUSD" value="0" min="0" step="0.25" placeholder="0.00" oninput="convertPrice('wholesale', 'usd')">
+                        <span class="symbol">$</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label>بە دینار (IQD)</label>
+                      <div class="input-with-symbol">
+                        <input type="number" id="productWholesalePriceIQD" value="0" min="0" step="250" placeholder="0" oninput="convertPrice('wholesale', 'iqd')">
+                        <span class="symbol">د.ع</span>
+                      </div>
+                    </div>
+                  </div>
+                  <small>ئەگەر ٠ بێت، داشکاندنی جوملەی ئێستا بەکاردێت.</small>
+                </div>
+                <div class="price-box">
+                  <div class="price-box-title">⭐ نرخی فرۆشتنی تایبەت</div>
+                  <div class="price-inputs">
+                    <div>
+                      <label>بە دۆلار ($)</label>
+                      <div class="input-with-symbol">
+                        <input type="number" id="productSpecialPriceUSD" value="0" min="0" step="0.25" placeholder="0.00" oninput="convertPrice('special', 'usd')">
+                        <span class="symbol">$</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label>بە دینار (IQD)</label>
+                      <div class="input-with-symbol">
+                        <input type="number" id="productSpecialPriceIQD" value="0" min="0" step="250" placeholder="0" oninput="convertPrice('special', 'iqd')">
+                        <span class="symbol">د.ع</span>
+                      </div>
+                    </div>
+                  </div>
+                  <small>ئەگەر ٠ بێت، داشکاندنی تایبەتی ئێستا بەکاردێت.</small>
+                </div>
+              </div>
+
               <!-- Profit Margin Preview -->
               <div class="profit-preview" id="profitPreview">
                 <span>قازانجی پێشبینیکراو بۆ هەر دانەیەک:</span>
@@ -1769,6 +1892,11 @@
               <label>کەمترین ستۆک</label>
               <input type="number" id="productMinStock" value="5" min="0">
             </div>
+              </div>
+            </section>
+            <section class="product-entry-column product-entry-media">
+              <h3>🖼️ وێنە و وردەکاری</h3>
+              <div class="form-grid">
             <div class="form-group">
               <label>شوێنی مەخزەن</label>
               <input type="text" id="productLocation" placeholder="A-1-01">
@@ -1786,7 +1914,7 @@
             <div class="form-group full-width">
               <label>📷 وێنەی بەرهەم</label>
               <div class="photo-upload-area" id="productPhotoArea" ondragover="event.preventDefault();this.style.borderColor='#2563eb'" ondragleave="this.style.borderColor='#cbd5e0'" ondrop="handleProductPhotoDrop(event)" style="position:relative;border:2px dashed #cbd5e0;border-radius:12px;padding:18px;text-align:center;cursor:pointer;background:#f8fafc;transition:border-color .2s">
-                <input type="file" id="productPhotoInput" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1" onchange="handleProductPhotoChange(event)">
+                <input type="file" id="productPhotoInput" accept="image/*" capture="environment" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1" onchange="handleProductPhotoChange(event)">
                 <div id="productPhotoPreviewWrap" style="display:none;position:relative;z-index:2">
                   <img id="productPhotoPreview" src="" alt="وێنەی بەرهەم" onclick="event.stopPropagation();openPhotoZoom(this.src, document.getElementById('productName')?.value || '')" title="کلیک بکە بۆ گەورەکردن" style="max-width:100%;max-height:200px;border-radius:8px;object-fit:contain;cursor:zoom-in">
                   <br>
@@ -1798,8 +1926,18 @@
                   <div style="color:#a0aec0;font-size:12px">JPG, PNG, WEBP — بەرزترین 5MB</div>
                 </div>
               </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="startProductPhotoCamera()">📸 گرتنی وێنە بە کامێرا</button>
+              <div class="product-photo-camera" id="productPhotoCameraWrap" hidden>
+                <video id="productPhotoCameraVideo" playsinline muted></video>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="captureProductPhoto()">گرتنی وێنە</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="stopProductPhotoCamera()">داخستن</button>
+                </div>
+              </div>
             </div>
 
+              </div>
+            </section>
           </div>
         </form>
       </div>
@@ -1858,6 +1996,20 @@
           <div class="form-group" style="margin-top:16px">
             <label>ناونیشان</label>
             <textarea id="supplierAddress" placeholder="ناونیشان..."></textarea>
+          </div>
+          <div class="form-group" style="margin-top:16px">
+            <label>قەرزی سەرەتایی</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div>
+                <label for="supplierOpeningBalanceIQD">بە دینار (IQD)</label>
+                <input type="number" id="supplierOpeningBalanceIQD" min="0" step="1" value="0" oninput="convertSupplierDebt('iqd')" inputmode="decimal">
+              </div>
+              <div>
+                <label for="supplierOpeningBalanceUSD">بە دۆلار ($)</label>
+                <input type="number" id="supplierOpeningBalanceUSD" min="0" step="0.01" value="0" oninput="convertSupplierDebt('usd')" inputmode="decimal">
+              </div>
+            </div>
+            <small style="display:block;margin-top:6px;color:var(--text-lighter)">گۆڕینی یەک بڕ، بڕی هاوتای دراوەکەی تر بە نرخی ئاڵوگۆڕی ئێستا خۆکارانە نوێ دەکاتەوە.</small>
           </div>
         </form>
       </div>
@@ -1993,14 +2145,15 @@
 
   <script src="js/vendor/xlsx.full.min.js"></script>
   <script src="js/app.js?v=3"></script>
-  <script src="js/sales.js?v=3"></script>
-  <script src="js/pos.js"></script>
-  <script src="js/pos-launcher.js"></script>
-  <script src="js/pos-sell.js?v=1"></script>
+  <script src="js/sales.js?v=4"></script>
+  <script src="js/pos.js?v=4"></script>
+  <script src="js/pos-launcher.js?v=10"></script>
+  <script src="js/pos-sell.js?v=4"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>
   <script src="js/rezz-ai.js?v=1"></script>
   <script src="js/qr.js"></script>
+  <script src="js/thermal-print.js?v=11"></script>
   <script src="js/i18n.js?v=1"></script>
 
   <!-- Rezz System Help Guide Panel -->
@@ -2083,6 +2236,7 @@
   </div>
 
   <div id="saleReceiptPrint" class="sale-receipt-print" aria-hidden="true"></div>
+  <div id="shelfTagsPrintSheet" class="shelf-tags-print-sheet" aria-hidden="true"></div>
 
   <!-- Photo Zoom Lightbox Modal -->
   <div class="modal-overlay" id="photoZoomModal" onclick="if(event.target===this)closeModal('photoZoomModal')" style="z-index:10050">
@@ -2178,7 +2332,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" onclick="closeModal('posInvoiceDetailsModal')">داخستن</button>
-        <button class="btn btn-primary" id="posInvoiceDetailsPrintBtn">🖨️ چاپی پسوڵە</button>
+        <button class="btn btn-primary" id="posInvoiceDetailsPrintBtn">🖨️ چاپی پسوڵەی A4</button>
       </div>
     </div>
   </div>

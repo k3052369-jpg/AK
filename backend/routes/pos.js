@@ -120,10 +120,18 @@ router.get('/suppliers', async (req, res) => {
   try {
     const [rows] = await db.query(`
       SELECT s.id, s.name, s.phone,
+        COALESCE(s.opening_balance_iqd, 0) + COALESCE((
+          SELECT SUM(p.total_amount) FROM pos_purchases p WHERE p.supplier_id = s.id
+        ), 0) AS total_purchased,
+        COALESCE((
+          SELECT SUM(p.paid_amount) FROM pos_purchases p WHERE p.supplier_id = s.id
+        ), 0) + COALESCE((
+          SELECT SUM(sp.amount) FROM supplier_payments sp WHERE sp.supplier_id = s.id
+        ), 0) AS total_paid,
         COALESCE((
           SELECT SUM(p.total_amount - p.paid_amount)
           FROM pos_purchases p WHERE p.supplier_id = s.id
-        ), 0) - COALESCE((
+        ), 0) + COALESCE(s.opening_balance_iqd, 0) - COALESCE((
           SELECT SUM(sp.amount) FROM supplier_payments sp WHERE sp.supplier_id = s.id
         ), 0) AS balance
       FROM suppliers s
@@ -172,6 +180,38 @@ router.get('/purchases', async (req, res) => {
   } catch (err) {
     console.error('Error fetching purchases:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە هێنانی کڕینەکان' });
+  }
+});
+
+router.get('/purchases/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!isPositiveInteger(id)) {
+      return res.status(400).json({ success: false, message: 'ژمارەی پسوڵە دروست نییە' });
+    }
+    const [rows] = await db.query(`
+      SELECT p.id, p.supplier_id, p.total_amount, p.paid_amount, p.notes, p.purchased_at,
+             s.name AS supplier_name, s.phone AS supplier_phone
+      FROM pos_purchases p
+      LEFT JOIN suppliers s ON s.id = p.supplier_id
+      WHERE p.id = ?
+      LIMIT 1
+    `, [id]);
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'پسوڵەی کڕین نەدۆزرایەوە' });
+    }
+    const [items] = await db.query(`
+      SELECT pi.id, pi.product_id, pi.quantity, pi.unit_cost, pi.total_cost,
+             pr.name AS product_name, pr.part_number, pr.barcode
+      FROM pos_purchase_items pi
+      LEFT JOIN products pr ON pr.id = pi.product_id
+      WHERE pi.purchase_id = ?
+      ORDER BY pi.id ASC
+    `, [id]);
+    res.json({ success: true, data: { ...rows[0], items } });
+  } catch (err) {
+    console.error('Error fetching purchase details:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هێنانی وردەکاری کڕین' });
   }
 });
 

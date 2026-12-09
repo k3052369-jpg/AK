@@ -144,16 +144,38 @@ function getPosSellProductPrice(product) {
   const baseIQD = Number(product.sell_price_iqd || 0);
   const baseUSD = Number(product.sell_price_usd || 0);
   const rate = getPosSellRate();
-  let priceIQD = baseIQD > 0 ? baseIQD : Math.round(baseUSD * rate);
+  const explicitTierPrice = posSellState.priceTier === 'wholesale'
+    ? {
+        iqd: Number(product.sell_price_wholesale_iqd || 0),
+        usd: Number(product.sell_price_wholesale_usd || 0)
+      }
+    : posSellState.priceTier === 'special'
+      ? {
+          iqd: Number(product.sell_price_special_iqd || 0),
+          usd: Number(product.sell_price_special_usd || 0)
+        }
+      : null;
 
-  if (posSellState.priceTier === 'wholesale') {
-    priceIQD = Math.round(priceIQD * 0.9);
-  } else if (posSellState.priceTier === 'special') {
-    priceIQD = Math.round(priceIQD * 0.95);
+  if (explicitTierPrice && (explicitTierPrice.iqd > 0 || explicitTierPrice.usd > 0)) {
+    if (posSellState.currency === 'USD') {
+      return explicitTierPrice.usd > 0
+        ? Number(explicitTierPrice.usd.toFixed(2))
+        : Number((explicitTierPrice.iqd / rate).toFixed(2));
+    }
+    return explicitTierPrice.iqd > 0
+      ? explicitTierPrice.iqd
+      : Math.round(explicitTierPrice.usd * rate);
   }
 
+  let discount = 1;
+  if (posSellState.priceTier === 'wholesale') discount = 0.9;
+  else if (posSellState.priceTier === 'special') discount = 0.95;
+
+  const priceIQD = Math.round((baseIQD > 0 ? baseIQD : baseUSD * rate) * discount);
   if (posSellState.currency === 'USD') {
-    return baseUSD > 0 ? Number(baseUSD.toFixed(2)) : Number((priceIQD / rate).toFixed(2));
+    return baseUSD > 0
+      ? Number((baseUSD * discount).toFixed(2))
+      : Number((priceIQD / rate).toFixed(2));
   }
   return priceIQD;
 }
@@ -166,18 +188,41 @@ function onPosSellSearchInput(value) {
 function onPosSellSearchKeydown(event) {
   if (event.key !== 'Enter') return;
   event.preventDefault();
-  const term = (posSellState.searchTerm || '').trim().toLowerCase();
+  const term = (posSellState.searchTerm || '').trim();
   if (!term) return;
 
-  const exact = posSellState.products.find(p =>
-    String(p.barcode || '').toLowerCase() === term ||
-    String(p.part_number || '').toLowerCase() === term ||
-    String(p.id) === term
-  );
+  const exact = typeof findProductByScanCode === 'function'
+    ? findProductByScanCode(posSellState.products, term)
+    : posSellState.products.find(p =>
+        String(p.barcode || '').toLowerCase() === term.toLowerCase() ||
+        String(p.part_number || '').toLowerCase() === term.toLowerCase() ||
+        String(p.id) === term
+      );
   if (exact) {
     addProductToPosSellCart(exact.id);
     clearPosSellSearch();
   }
+}
+
+function startPosSellScanner() {
+  if (typeof startBarcodeScanner !== 'function') return;
+  startBarcodeScanner((code) => {
+    const found = typeof findProductByScanCode === 'function'
+      ? findProductByScanCode(posSellState.products, code)
+      : posSellState.products.find(p =>
+          String(p.barcode || '').toLowerCase() === code.toLowerCase() ||
+          String(p.part_number || '').toLowerCase() === code.toLowerCase()
+        );
+    if (found) {
+      addProductToPosSellCart(found.id);
+      showToast(`✅ ${found.name} زیادکرا بۆ وەسڵ`, 'success');
+    } else {
+      const input = document.getElementById('posSellSearchInput');
+      if (input) input.value = code;
+      onPosSellSearchInput(code);
+      showToast(`کاڵا نەدۆزرایەوە بۆ کۆدی: ${code}`, 'error');
+    }
+  });
 }
 
 function clearPosSellSearch() {
@@ -454,6 +499,8 @@ async function completePosSell(mode) {
     return;
   }
 
+  const receiptLang = document.querySelector('input[name="posSellReceiptLang"]:checked')?.value || posSellState.receiptLang || 'KU';
+
   // ── Build receipt snapshot BEFORE any async work ──
   const receiptSnapshot = {
     invoiceNo: posSellState.invoiceNo,
@@ -464,6 +511,10 @@ async function completePosSell(mode) {
     net,
     paid: isCredit ? 0 : net,
     due: isCredit ? net : 0,
+    currency: posSellState.currency,
+    paymentType,
+    rate: getPosSellRate(),
+    lang: receiptLang,
     date: new Date().toLocaleString('ku-IQ')
   };
 
@@ -564,10 +615,24 @@ async function completePosSell(mode) {
 }
 
 function printPosSellReceipt(data, mode) {
+  if (mode !== 'a4' && typeof renderThermalReceipt80mm === 'function') {
+    renderThermalReceipt80mm(data);
+    return;
+  }
+
   const receipt = document.getElementById('saleReceiptPrint');
   if (!receipt) return;
 
   const layoutClass = mode === 'a4' ? 'printing-sale-receipt-a4' : 'printing-sale-receipt';
+  const curr = String(data.currency || 'IQD').toUpperCase();
+  const rate = Number(data.rate) > 0 ? Number(data.rate) : getPosSellRate();
+  const fmtDual = (val) => {
+    if (typeof formatThermalDualCurrency === 'function') {
+      const d = formatThermalDualCurrency(val, curr, rate);
+      return `${d.iqdText} (${d.usdText})`;
+    }
+    return `${Number(val).toLocaleString()} ${curr}`;
+  };
 
   if (mode === 'a4') {
     // ── A4 full-page invoice layout ──
@@ -581,13 +646,14 @@ function printPosSellReceipt(data, mode) {
           <div><strong>ژمارەی وەسڵ:</strong> #${data.invoiceNo}</div>
           <div><strong>بەروار:</strong> ${posSellEscape(data.date)}</div>
           <div><strong>کڕیار:</strong> ${posSellEscape(data.customerName)}</div>
+          <div><strong>نرخی دۆلار:</strong> $100 = ${(rate * 100).toLocaleString()} د.ع</div>
         </div>
         <table class="a4-invoice-table">
           <thead>
             <tr>
               <th>#</th>
               <th>ناوی کاڵا</th>
-              <th>نرخی یەکە</th>
+              <th>نرخی یەکە (${curr === 'USD' ? '$' : 'IQD'})</th>
               <th>دانە</th>
               <th>کۆی گشتی</th>
             </tr>
@@ -597,46 +663,21 @@ function printPosSellReceipt(data, mode) {
               <tr>
                 <td>${idx + 1}</td>
                 <td>${posSellEscape(item.name)}</td>
-                <td>${Number(item.unit_price).toLocaleString()} IQD</td>
+                <td>${curr === 'USD' ? '$' + Number(item.unit_price).toFixed(2) : Number(item.unit_price).toLocaleString() + ' IQD'}</td>
                 <td>${item.quantity}</td>
-                <td>${(item.quantity * item.unit_price).toLocaleString()} IQD</td>
+                <td>${curr === 'USD' ? '$' + (item.quantity * item.unit_price).toFixed(2) : (item.quantity * item.unit_price).toLocaleString() + ' IQD'}</td>
               </tr>
             `).join('')}
           </tbody>
         </table>
         <div class="a4-invoice-totals">
-          ${data.discount > 0 ? `<div class="a4-total-row"><span>داشکاندن:</span><strong>${data.discount.toLocaleString()} IQD</strong></div>` : ''}
-          <div class="a4-total-row a4-total-net"><span>کۆی گشتی:</span><strong>${data.net.toLocaleString()} IQD</strong></div>
-          <div class="a4-total-row"><span>پارەی وەرگیراو:</span><strong>${data.paid.toLocaleString()} IQD</strong></div>
-          <div class="a4-total-row"><span>ماوە:</span><strong>${data.due.toLocaleString()} IQD</strong></div>
+          ${data.discount > 0 ? `<div class="a4-total-row"><span>داشکاندن:</span><strong>${fmtDual(data.discount)}</strong></div>` : ''}
+          <div class="a4-total-row a4-total-net"><span>کۆی گشتی:</span><strong>${fmtDual(data.net)}</strong></div>
+          <div class="a4-total-row"><span>پارەی وەرگیراو:</span><strong>${fmtDual(data.paid)}</strong></div>
+          <div class="a4-total-row"><span>ماوە:</span><strong>${fmtDual(data.due)}</strong></div>
         </div>
         <div class="a4-invoice-footer">سوپاس بۆ سەردانتان</div>
       </div>
-    `;
-  } else {
-    // ── Cashier / thermal receipt layout ──
-    receipt.innerHTML = `
-      <header class="sale-receipt-header">
-        <strong>SAFE POS - Auto Part</strong>
-        <span>وەسڵی فرۆشتن #${data.invoiceNo} (کاشێر)</span>
-      </header>
-      <div class="sale-receipt-meta">
-        <span>بەروار: ${posSellEscape(data.date)}</span>
-        <span>کڕیار: ${posSellEscape(data.customerName)}</span>
-      </div>
-      <hr>
-      ${data.items.map(item => `
-        <div class="sale-receipt-item">
-          <strong>${posSellEscape(item.name)}</strong>
-          <span>${item.quantity} × ${Number(item.unit_price).toLocaleString()} = ${(item.quantity * item.unit_price).toLocaleString()} IQD</span>
-        </div>
-      `).join('')}
-      <hr>
-      ${data.discount > 0 ? `<div class="sale-receipt-total"><span>داشکاندن</span><strong>${data.discount.toLocaleString()} IQD</strong></div>` : ''}
-      <div class="sale-receipt-total"><span>کۆی گشتی</span><strong>${data.net.toLocaleString()} IQD</strong></div>
-      <div class="sale-receipt-total"><span>پارەی وەرگیراو</span><strong>${data.paid.toLocaleString()} IQD</strong></div>
-      <div class="sale-receipt-total"><span>ماوە</span><strong>${data.due.toLocaleString()} IQD</strong></div>
-      <footer>سوپاس بۆ سەردانتان</footer>
     `;
   }
 

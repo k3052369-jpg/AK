@@ -254,7 +254,10 @@ async function loadSupplierBalances() {
   body.innerHTML = suppliers.length ? suppliers.map(supplier => `<tr>
     <td>${posEscape(supplier.name)}</td>
     <td>${posEscape(supplier.phone || '-')}</td>
-    <td class="${Number(supplier.balance) > 0 ? 'pos-debt' : 'pos-credit'}">${formatNumber(supplier.balance)} IQD</td>
+    <td class="${Number(supplier.balance) > 0 ? 'pos-debt' : 'pos-credit'}">
+      ${formatNumber(supplier.balance)} IQD
+      <small style="display:block">${(Number(supplier.balance) / ((typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100)).toFixed(2)} USD</small>
+    </td>
   </tr>`).join('') : '<tr><td colspan="3" class="pos-empty">کۆمپانیا نییە</td></tr>';
 }
 
@@ -486,20 +489,22 @@ function applyPosSettings() {
   if (expiryShortcut) expiryShortcut.style.display = showExpiry ? '' : 'none';
 }
 
-async function startBarcodeScanner() {
+async function startBarcodeScanner(onDetected) {
   if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
-    showToast('سکانکەری بارکۆد لەم وێبگەڕەدا بەردەست نییە؛ ژمارەی بارکۆد بە دەستی بنووسە', 'info');
-    document.getElementById('searchInput')?.focus();
+    showToast('سکانکەری بارکۆد/QR لەم وێبگەڕەدا بەردەست نییە؛ کۆدەکە بە دەستی بنووسە', 'info');
+    if (typeof onDetected !== 'function') {
+      document.getElementById('searchInput')?.focus();
+    }
     return;
   }
   try {
-    const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'];
+    const formats = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'];
     const supportedFormats = typeof BarcodeDetector.getSupportedFormats === 'function'
       ? await BarcodeDetector.getSupportedFormats()
       : formats;
     const acceptedFormats = formats.filter(format => supportedFormats.includes(format));
     if (!acceptedFormats.length) {
-      showToast('جۆری بارکۆدەکە پشتگیری ناکرێت؛ بە دەستی بگەڕێ', 'info');
+      showToast('جۆری بارکۆد/QR پشتگیری ناکرێت؛ بە دەستی بگەڕێ', 'info');
       return;
     }
 
@@ -520,16 +525,22 @@ async function startBarcodeScanner() {
         try {
           const codes = await detector.detect(video);
           if (codes.length && codes[0].rawValue) {
-            document.getElementById('searchInput').value = codes[0].rawValue;
+            const detectedCode = String(codes[0].rawValue).trim();
             stopBarcodeScanner();
             closeModal('barcodeScannerModal');
-            debounceSearch();
+            if (typeof onDetected === 'function') {
+              onDetected(detectedCode);
+            } else {
+              const searchEl = document.getElementById('searchInput');
+              if (searchEl) searchEl.value = detectedCode;
+              debounceSearch();
+            }
             return;
           }
         } catch (err) {
           stopBarcodeScanner();
           closeModal('barcodeScannerModal');
-          showToast('نەتوانرا بارکۆد بخوێندرێتەوە', 'error');
+          showToast('نەتوانرا بارکۆد/QR بخوێندرێتەوە', 'error');
           return;
         }
       }
@@ -539,7 +550,7 @@ async function startBarcodeScanner() {
   } catch (err) {
     stopBarcodeScanner();
     closeModal('barcodeScannerModal');
-    showToast('کامێرا نەکراوە؛ مۆڵەتی کامێرا بدە یان بارکۆدەکە بە دەستی بنووسە', 'error');
+    showToast('کامێرا نەکراوە؛ مۆڵەتی کامێرا بدە یان کۆدەکە بە دەستی بنووسە', 'error');
   }
 }
 

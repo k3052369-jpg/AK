@@ -11,6 +11,13 @@ let safePosOpenTabs = [{ id: 'main', title: 'سەرەکی', pageId: 'dashboard' 
 document.addEventListener('DOMContentLoaded', () => {
   initSafePosLauncher();
   initSafePosExpenses();
+  initSalesAuditCanvasInteractions();
+  updateSalesAuditDetailToggle();
+  window.addEventListener('resize', () => {
+    if (typeof renderSalesAuditChart === 'function') {
+      renderSalesAuditChart(salesAuditChartItems);
+    }
+  });
 });
 
 function initSafePosLauncher() {
@@ -18,7 +25,688 @@ function initSafePosLauncher() {
   if (dInput && !dInput.value) {
     dInput.value = new Date().toISOString().slice(0, 10);
   }
+  initSalesAuditDates();
   initPosCardMorphListener();
+}
+
+function initSalesAuditDates() {
+  const fromInput = document.getElementById('salesAuditDateFrom');
+  const toInput = document.getElementById('salesAuditDateTo');
+  if (!fromInput || !toInput) return;
+
+  if (typeof fromInput.dataset.initialized === 'undefined') {
+    fromInput.dataset.initialized = '1';
+    const now = new Date();
+    fromInput.value = formatSalesAuditDate(new Date(now.getFullYear(), now.getMonth(), 1));
+    toInput.value = formatSalesAuditDate(now);
+  }
+}
+
+function formatSalesAuditDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function setSalesAuditRange(range) {
+  const fromInput = document.getElementById('salesAuditDateFrom');
+  const toInput = document.getElementById('salesAuditDateTo');
+  if (!fromInput || !toInput) return;
+
+  const now = new Date();
+  let from = new Date(now);
+  let to = new Date(now);
+
+  if (range === 'today') {
+    // Use today as both boundaries.
+  } else if (range === 'week') {
+    const daysSinceSaturday = (now.getDay() + 1) % 7;
+    from.setDate(now.getDate() - daysSinceSaturday);
+    to.setDate(from.getDate() + 6);
+  } else if (range === 'last-week') {
+    const daysSinceSaturday = (now.getDay() + 1) % 7;
+    from.setDate(now.getDate() - daysSinceSaturday - 7);
+    to = new Date(from);
+    to.setDate(from.getDate() + 6);
+  } else if (range === 'month') {
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+  } else if (range === 'year') {
+    from = new Date(now.getFullYear(), 0, 1);
+  }
+
+  fromInput.value = formatSalesAuditDate(from);
+  toInput.value = formatSalesAuditDate(to);
+  loadSalesAudit();
+}
+
+function clearSalesAuditRange() {
+  const fromInput = document.getElementById('salesAuditDateFrom');
+  const toInput = document.getElementById('salesAuditDateTo');
+  if (!fromInput || !toInput) return;
+  fromInput.value = '';
+  toInput.value = '';
+  loadSalesAudit();
+}
+
+let salesAuditChartType = 'bar';
+let salesAuditChartItems = [];
+let salesAuditDetailsEnabled = true;
+let salesAuditLastDetailItem = null;
+let salesAuditSelectedIndex = -1;
+let salesAuditSuppressedHoverIndex = -1;
+
+function setSalesAuditChart(type) {
+  if (!['bar', 'pie', 'donut', 'line'].includes(type)) return;
+  salesAuditChartType = type;
+  salesAuditSelectedIndex = -1;
+  salesAuditHoveredIndex = -1;
+  salesAuditSuppressedHoverIndex = -1;
+  document.querySelector('.sales-audit-chart-stage')?.classList.remove('is-focused');
+  document.querySelectorAll('[data-sales-chart]').forEach(button => {
+    const active = button.dataset.salesChart === type;
+    button.classList.toggle('btn-primary', active);
+    button.classList.toggle('btn-outline', !active);
+  });
+  renderSalesAuditChart(salesAuditChartItems);
+}
+
+function escapeSalesAuditText(value) {
+  const span = document.createElement('span');
+  span.textContent = value == null ? '' : String(value);
+  return span.innerHTML;
+}
+
+function updateSalesAuditDetailToggle() {
+  const button = document.getElementById('salesAuditDetailToggle');
+  if (!button) return;
+  button.textContent = salesAuditDetailsEnabled ? '👁️ شاردنەوەی وردەکاری' : '👁️ نیشاندانی وردەکاری';
+  button.classList.toggle('btn-primary', salesAuditDetailsEnabled);
+  button.classList.toggle('btn-outline', !salesAuditDetailsEnabled);
+}
+
+function toggleSalesAuditDetails() {
+  salesAuditDetailsEnabled = !salesAuditDetailsEnabled;
+  if (!salesAuditDetailsEnabled) {
+    hideSalesAuditDetails();
+  } else if (salesAuditLastDetailItem) {
+    showSalesAuditDetails(salesAuditLastDetailItem);
+  } else if (salesAuditChartItems.length) {
+    showSalesAuditDetails(salesAuditChartItems[0]);
+  }
+  updateSalesAuditDetailToggle();
+}
+
+function getSalesAuditPercentage(item) {
+  const totalSold = salesAuditChartItems.reduce((sum, chartItem) => {
+    return sum + (Number(chartItem.sold) || 0);
+  }, 0);
+  if (!totalSold || !item) return '0.0';
+  return (((Number(item.sold) || 0) / totalSold) * 100).toFixed(1);
+}
+
+let salesAuditAnimProgress = [];
+let salesAuditAnimRaf = null;
+let salesAuditHoveredIndex = -1;
+
+function printSalesAuditReport() {
+  if (!salesAuditChartItems || salesAuditChartItems.length === 0) {
+    showToast('هیچ داتایەکی جەردی فرۆشتن نییە بۆ چاپ', 'error');
+    return;
+  }
+  const dateFrom = document.getElementById('salesAuditDateFrom')?.value || '';
+  const dateTo = document.getElementById('salesAuditDateTo')?.value || '';
+  const totalQty = salesAuditChartItems.reduce((s, it) => s + Number(it.sold || 0), 0);
+  const totalRevenue = salesAuditChartItems.reduce((s, it) => s + Number(it.revenue || 0), 0);
+  const paidText = document.getElementById('salesAuditTotalPaid')?.textContent || '0';
+  const totalPaid = Number(String(paidText).replace(/[^\d.-]/g, '')) || totalRevenue;
+
+  if (typeof renderSalesAuditPrintA4 === 'function') {
+    renderSalesAuditPrintA4({
+      items: salesAuditChartItems,
+      dateFrom,
+      dateTo,
+      totalQty,
+      totalRevenue,
+      totalPaid
+    });
+  } else {
+    window.print();
+  }
+}
+
+function startSalesAuditAnimationLoop() {
+  if (salesAuditAnimRaf) return;
+  const step = () => {
+    let needsMore = false;
+    const len = salesAuditChartItems.length;
+    if (salesAuditAnimProgress.length !== len) {
+      salesAuditAnimProgress = Array.from({ length: len }, (_, i) =>
+        (i === salesAuditSelectedIndex || i === salesAuditHoveredIndex ? 1 : 0)
+      );
+    }
+    for (let i = 0; i < len; i++) {
+      const target = i === salesAuditSelectedIndex || i === salesAuditHoveredIndex ? 1 : 0;
+      const current = salesAuditAnimProgress[i] || 0;
+      const diff = target - current;
+      if (Math.abs(diff) > 0.005) {
+        salesAuditAnimProgress[i] = current + diff * 0.18;
+        needsMore = true;
+      } else {
+        salesAuditAnimProgress[i] = target;
+      }
+    }
+    renderSalesAuditChart(salesAuditChartItems, true);
+    if (needsMore) {
+      salesAuditAnimRaf = requestAnimationFrame(step);
+    } else {
+      salesAuditAnimRaf = null;
+    }
+  };
+  salesAuditAnimRaf = requestAnimationFrame(step);
+}
+
+function hideSalesAuditDetails() {
+  const detail = document.getElementById('salesAuditChartDetail');
+  const tooltip = document.getElementById('salesAuditChartTooltip');
+  if (detail) detail.hidden = true;
+  salesAuditSuppressedHoverIndex = salesAuditHoveredIndex >= 0
+    ? salesAuditHoveredIndex
+    : salesAuditSelectedIndex;
+  salesAuditSelectedIndex = -1;
+  salesAuditHoveredIndex = -1;
+  document.querySelector('.sales-audit-chart-stage')?.classList.remove('is-focused');
+  startSalesAuditAnimationLoop();
+  if (tooltip) {
+    tooltip.classList.remove('visible');
+    tooltip.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function showSalesAuditDetails(item) {
+  if (!item || !salesAuditDetailsEnabled) return;
+  salesAuditLastDetailItem = item;
+  const itemColor = getSalesAuditItemColor(item);
+  const nextIdx = salesAuditChartItems.findIndex(chartItem =>
+    chartItem === item ||
+    (chartItem.name === item.name && chartItem.code === item.code)
+  );
+  if (nextIdx !== salesAuditSelectedIndex) {
+    salesAuditSelectedIndex = nextIdx;
+    startSalesAuditAnimationLoop();
+  }
+  document.querySelector('.sales-audit-chart-stage')?.classList.add('is-focused');
+  const detail = document.getElementById('salesAuditChartDetail');
+  const content = document.getElementById('salesAuditDetailContent');
+  if (!detail || !content) return;
+
+  content.innerHTML = `
+    <strong style="display:block;font-size:15px;color:${itemColor};border-right:4px solid ${itemColor};padding-right:8px">${escapeSalesAuditText(item.name)}</strong>
+    <div>کۆدی پارچە: <b>${escapeSalesAuditText(item.code || '—')}</b></div>
+    <div>ژمارەی فرۆشراو: <b>${Number(item.sold || 0).toLocaleString()} دانە</b></div>
+    <div>کۆی نرخ: <b>${Number(item.revenue || 0).toLocaleString()} د.ع</b></div>
+    <div>ڕێژەی سەدی فرۆشتن: <b>${getSalesAuditPercentage(item)}%</b></div>
+  `;
+  detail.hidden = false;
+}
+
+function showSalesAuditTooltip(item, event) {
+  if (!item || !salesAuditDetailsEnabled) return;
+  const itemColor = getSalesAuditItemColor(item);
+  const tooltip = document.getElementById('salesAuditChartTooltip');
+  const stage = document.querySelector('.sales-audit-chart-stage');
+  if (!tooltip || !stage) return;
+
+  tooltip.innerHTML = `
+    <strong style="display:block;font-size:13px;color:${itemColor};border-right:3px solid ${itemColor};padding-right:7px">${escapeSalesAuditText(item.name)}</strong>
+    <span>ژمارەی فرۆشتن: <b>${Number(item.sold || 0).toLocaleString()} دانە</b></span><br>
+    <span>کۆی نرخ: <b>${Number(item.revenue || 0).toLocaleString()} د.ع</b></span><br>
+    <span>ڕێژەی سەدی فرۆشتن: <b>${getSalesAuditPercentage(item)}%</b></span>
+  `;
+  tooltip.classList.add('visible');
+  tooltip.setAttribute('aria-hidden', 'false');
+
+  const stageRect = stage.getBoundingClientRect();
+  let left = event.clientX - stageRect.left + 14;
+  let top = event.clientY - stageRect.top + 14;
+  const maxLeft = stageRect.width - tooltip.offsetWidth - 8;
+  const maxTop = stageRect.height - tooltip.offsetHeight - 8;
+  tooltip.style.left = `${Math.max(8, Math.min(left, maxLeft))}px`;
+  tooltip.style.top = `${Math.max(8, Math.min(top, maxTop))}px`;
+}
+
+function hideSalesAuditTooltip() {
+  const tooltip = document.getElementById('salesAuditChartTooltip');
+  if (!tooltip) return;
+  tooltip.classList.remove('visible');
+  tooltip.setAttribute('aria-hidden', 'true');
+}
+
+function getSalesAuditItemAtCanvasPoint(clientX, clientY) {
+  if (!salesAuditChartItems.length) return null;
+  const canvas = document.getElementById('salesAuditChart');
+  if (!canvas) return null;
+
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const width = rect.width;
+  const height = rect.height;
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+
+  if (salesAuditChartType === 'pie' || salesAuditChartType === 'donut') {
+    const values = salesAuditChartItems.map(item => item.sold);
+    const legendWidth = width < 600 ? 180 : Math.min(300, width * 0.42);
+    const chartSize = Math.max(150, Math.min(height - 30, width - legendWidth - 40));
+    const centerX = chartSize / 2 + 10;
+    const centerY = height / 2;
+    const radius = chartSize / 2 - 10;
+    const dx = x - centerX;
+    const dy = y - centerY;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (salesAuditChartType === 'donut' && distance < radius * 0.55) return null;
+    if (distance > radius) return null;
+
+    let angle = (Math.atan2(dy, dx) + Math.PI * 2.5) % (Math.PI * 2);
+    const total = values.reduce((sum, value) => sum + value, 0) || 1;
+    let start = 0;
+    for (let i = 0; i < values.length; i++) {
+      const slice = (values[i] / total) * Math.PI * 2;
+      if (angle >= start && angle < start + slice) return salesAuditChartItems[i];
+      start += slice;
+    }
+    return null;
+  }
+
+  if (salesAuditChartType === 'bar') {
+    const padding = { top: 24, right: 24, bottom: 82, left: 58 };
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+    const slotWidth = chartWidth / salesAuditChartItems.length;
+    const maxValue = Math.max(...salesAuditChartItems.map(item => item.sold), 1);
+
+    for (let i = 0; i < salesAuditChartItems.length; i++) {
+      const centerX = padding.left + i * slotWidth + slotWidth / 2;
+      const barHeight = (salesAuditChartItems[i].sold / maxValue) * chartHeight;
+      const topY = padding.top + chartHeight - barHeight;
+      const barWidth = Math.max(12, Math.min(48, slotWidth * 0.62));
+      if (
+        x >= centerX - barWidth &&
+        x <= centerX + barWidth &&
+        y >= topY &&
+        y <= padding.top + chartHeight
+      ) {
+        return salesAuditChartItems[i];
+      }
+    }
+    return null;
+  }
+
+  const padding = { top: 24, right: 24, bottom: 82, left: 58 };
+  const chartWidth = width - padding.left - padding.right;
+  const chartHeight = height - padding.top - padding.bottom;
+  const slotWidth = chartWidth / salesAuditChartItems.length;
+  const maxValue = Math.max(...salesAuditChartItems.map(item => item.sold), 1);
+
+  for (let i = 0; i < salesAuditChartItems.length; i++) {
+    const centerX = padding.left + i * slotWidth + slotWidth / 2;
+    const barHeight = (salesAuditChartItems[i].sold / maxValue) * chartHeight;
+    const topY = padding.top + chartHeight - barHeight;
+    if (salesAuditChartType === 'line') {
+      if (Math.abs(x - centerX) <= 10 && Math.abs(y - topY) <= 12) return salesAuditChartItems[i];
+    } else if (
+      x >= centerX - Math.min(24, slotWidth * 0.31) &&
+      x <= centerX + Math.min(24, slotWidth * 0.31) &&
+      y >= topY &&
+      y <= padding.top + chartHeight
+    ) {
+      return salesAuditChartItems[i];
+    }
+  }
+  return null;
+}
+
+function initSalesAuditCanvasInteractions() {
+  const canvas = document.getElementById('salesAuditChart');
+  if (!canvas || canvas.dataset.interactionsBound) return;
+  canvas.dataset.interactionsBound = '1';
+
+  canvas.addEventListener('pointermove', event => {
+    if (!salesAuditDetailsEnabled) return;
+    const item = getSalesAuditItemAtCanvasPoint(event.clientX, event.clientY);
+    if (item) {
+      showSalesAuditTooltip(item, event);
+      canvas.style.cursor = 'pointer';
+      const idx = salesAuditChartItems.indexOf(item);
+      if (idx === salesAuditSuppressedHoverIndex) {
+        if (salesAuditHoveredIndex !== -1) {
+          salesAuditHoveredIndex = -1;
+          startSalesAuditAnimationLoop();
+        }
+        return;
+      }
+      if (idx !== salesAuditHoveredIndex) {
+        salesAuditHoveredIndex = idx;
+        salesAuditSuppressedHoverIndex = -1;
+        startSalesAuditAnimationLoop();
+      }
+    } else {
+      hideSalesAuditTooltip();
+      canvas.style.cursor = 'default';
+      if (salesAuditHoveredIndex !== -1) {
+        salesAuditHoveredIndex = -1;
+        startSalesAuditAnimationLoop();
+      }
+    }
+  });
+  canvas.addEventListener('pointerleave', () => {
+    hideSalesAuditTooltip();
+    salesAuditHoveredIndex = -1;
+    salesAuditSuppressedHoverIndex = -1;
+    startSalesAuditAnimationLoop();
+  });
+  canvas.addEventListener('click', event => {
+    if (!salesAuditDetailsEnabled) return;
+    const item = getSalesAuditItemAtCanvasPoint(event.clientX, event.clientY);
+    if (item) {
+      salesAuditSuppressedHoverIndex = -1;
+      showSalesAuditDetails(item);
+    }
+  });
+}
+
+function getSalesAuditChartPalette(count) {
+  const palette = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5', '#0d9488', '#be185d'];
+  return Array.from({ length: count }, (_, i) => palette[i % palette.length]);
+}
+
+function getSalesAuditItemColor(item) {
+  if (!item) return '#2563eb';
+  const index = salesAuditChartItems.findIndex(chartItem =>
+    chartItem === item ||
+    (chartItem.name === item.name && chartItem.code === item.code)
+  );
+  const colors = getSalesAuditChartPalette(salesAuditChartItems.length);
+  return colors[index >= 0 ? index : 0];
+}
+
+function drawSalesAuditProductLabel(ctx, label, centerX, startY, maxWidth) {
+  const words = String(label).trim().split(/\s+/);
+  const lines = [];
+  let line = '';
+
+  words.forEach(word => {
+    const testLine = line ? `${line} ${word}` : word;
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = testLine;
+    }
+  });
+  if (line) lines.push(line);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#cbd5e1' : '#334155';
+  lines.slice(0, 2).forEach((text, index) => {
+    ctx.fillText(text, centerX, startY + index * 13);
+  });
+}
+
+function renderSalesAuditChart(items, fromAnim) {
+  const canvas = document.getElementById('salesAuditChart');
+  if (!canvas) return;
+
+  salesAuditChartItems = Array.isArray(items) ? items : [];
+  if (!fromAnim && salesAuditAnimProgress.length !== salesAuditChartItems.length) {
+    salesAuditAnimProgress = Array.from({ length: salesAuditChartItems.length }, (_, i) => (i === salesAuditSelectedIndex ? 1 : 0));
+  }
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  const labels = salesAuditChartItems.map(item => item.name);
+  const values = salesAuditChartItems.map(item => item.sold);
+  let width = Math.max(320, Math.floor(rect.width || canvas.parentElement?.clientWidth || 800));
+  let height = 360;
+
+  if (salesAuditChartType === 'bar') {
+    width = Math.max(width, values.length * 92);
+    height = 360;
+  } else if (salesAuditChartType === 'pie' || salesAuditChartType === 'donut') {
+    height = Math.max(height, 48 + values.length * 26);
+  }
+
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+
+  if (!salesAuditChartItems.length) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '14px Tahoma';
+    ctx.textAlign = 'center';
+    ctx.fillText('داتای فرۆشتن نییە', width / 2, height / 2);
+    return;
+  }
+
+  const colors = getSalesAuditChartPalette(values.length);
+  const chartTitle = document.getElementById('salesAuditChartTitle');
+  const titles = {
+    bar: '📊 چارتی بار - دانەی فرۆشراوی هەر بەرهەم',
+    pie: '🥧 چارتی پای - پێشاندانی پشکی فرۆشتن',
+    donut: '🍩 چارتی دۆنات - پشکی دانەی فرۆشراو',
+    line: '📈 چارتی هێڵی - دانەی فرۆشراوی هەر بەرهەم'
+  };
+  if (chartTitle) chartTitle.textContent = titles[salesAuditChartType];
+
+  if (salesAuditChartType === 'pie' || salesAuditChartType === 'donut') {
+    const legendWidth = width < 600 ? 180 : Math.min(300, width * 0.42);
+    const chartSize = Math.max(150, Math.min(height - 30, width - legendWidth - 40));
+    const centerX = chartSize / 2 + 10;
+    const centerY = height / 2;
+    const radius = chartSize / 2 - 10;
+    const total = values.reduce((sum, value) => sum + value, 0) || 1;
+    let angle = -Math.PI / 2;
+
+    values.forEach((value, index) => {
+      const slice = (value / total) * Math.PI * 2;
+      const midAngle = angle + slice / 2;
+      const prog = salesAuditAnimProgress[index] || 0;
+      const explodeOffset = prog * 10;
+      const sliceCenterX = centerX + Math.cos(midAngle) * explodeOffset;
+      const sliceCenterY = centerY + Math.sin(midAngle) * explodeOffset;
+      ctx.beginPath();
+      ctx.moveTo(sliceCenterX, sliceCenterY);
+      ctx.arc(sliceCenterX, sliceCenterY, radius + prog * 4, angle, angle + slice);
+      ctx.closePath();
+      ctx.fillStyle = colors[index];
+      if (prog > 0.02) {
+        ctx.shadowColor = `${colors[index]}88`;
+        ctx.shadowBlur = prog * 14;
+      }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      angle += slice;
+    });
+
+    if (salesAuditChartType === 'donut') {
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius * 0.55, 0, Math.PI * 2);
+      ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#111827' : '#ffffff';
+      ctx.fill();
+    }
+
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.font = '12px Tahoma';
+    labels.forEach((label, index) => {
+      const y = 34 + index * 26;
+      const percentage = total > 0 ? ((values[index] / total) * 100).toFixed(1) : '0.0';
+      ctx.fillStyle = colors[index];
+      ctx.fillRect(width - legendWidth, y - 6, 12, 12);
+      ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#cbd5e1' : '#334155';
+      const maxLabelLength = width < 600 ? 24 : 38;
+      const shortLabel = label.length > maxLabelLength ? label.slice(0, maxLabelLength - 3) + '...' : label;
+      ctx.fillText(`${shortLabel} — ${values[index]} دانە (${percentage}%)`, width - 10, y);
+    });
+    return;
+  }
+
+  if (salesAuditChartType === 'bar') {
+    const totalSold = values.reduce((sum, value) => sum + value, 0) || 1;
+    const maxValue = Math.max(...values, 1);
+    const padding = { top: 24, right: 24, bottom: 82, left: 58 };
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+    const slotWidth = chartWidth / values.length;
+
+    ctx.strokeStyle = document.documentElement.dataset.theme === 'dark' ? '#334155' : '#e2e8f0';
+    ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#94a3b8' : '#64748b';
+    ctx.lineWidth = 1;
+    ctx.font = '11px Tahoma';
+    ctx.textAlign = 'right';
+
+    for (let i = 0; i <= 4; i++) {
+      const y = padding.top + chartHeight - (chartHeight * i / 4);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(width - padding.right, y);
+      ctx.stroke();
+      ctx.fillText(String(Math.round(maxValue * i / 4)), padding.left - 8, y + 4);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    values.forEach((value, index) => {
+      const barHeight = (value / maxValue) * chartHeight;
+      const x = padding.left + index * slotWidth;
+      const centerX = x + slotWidth / 2;
+      const y = padding.top + chartHeight - barHeight;
+      const prog = salesAuditAnimProgress[index] || 0;
+      const selected = index === salesAuditSelectedIndex;
+      const name = labels[index];
+      const percentage = ((value / totalSold) * 100).toFixed(1);
+      const baseBarWidth = Math.max(12, Math.min(48, slotWidth * 0.62));
+      const barWidth = baseBarWidth * (1 + prog * 0.12);
+      const liftY = y - prog * 3;
+      const liftH = barHeight + prog * 3;
+
+      const gradient = ctx.createLinearGradient(0, liftY, 0, liftY + liftH);
+      gradient.addColorStop(0, `${colors[index]}cc`);
+      gradient.addColorStop(1, colors[index]);
+      ctx.fillStyle = gradient;
+      if (selected) {
+        ctx.shadowColor = `${colors[index]}99`;
+        ctx.shadowBlur = 10;
+      }
+      ctx.fillRect(centerX - barWidth / 2, liftY, barWidth, liftH);
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#cbd5e1' : '#334155';
+      ctx.font = 'bold 11px Tahoma';
+      ctx.fillText(`${value.toLocaleString()} — ${percentage}%`, centerX, y - 15);
+
+      ctx.font = '11px Tahoma';
+      drawSalesAuditProductLabel(
+        ctx,
+        name,
+        centerX,
+        padding.top + chartHeight + 12,
+        Math.max(68, slotWidth - 8)
+      );
+    });
+    return;
+  }
+
+  const padding = { top: 24, right: 24, bottom: 82, left: 58 };
+  const chartWidth = width - padding.left - padding.right;
+  const chartHeight = height - padding.top - padding.bottom;
+  const maxValue = Math.max(...values, 1);
+  ctx.strokeStyle = document.documentElement.dataset.theme === 'dark' ? '#334155' : '#e2e8f0';
+  ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#94a3b8' : '#64748b';
+  ctx.lineWidth = 1;
+  ctx.font = '11px Tahoma';
+  ctx.textAlign = 'right';
+
+  for (let i = 0; i <= 4; i++) {
+    const y = padding.top + chartHeight - (chartHeight * i / 4);
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(width - padding.right, y);
+    ctx.stroke();
+    ctx.fillText(String(Math.round(maxValue * i / 4)), padding.left - 8, y + 4);
+  }
+
+  const slotWidth = chartWidth / values.length;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+
+  values.forEach((value, index) => {
+    const barHeight = (value / maxValue) * chartHeight;
+    const x = padding.left + index * slotWidth;
+    const centerX = x + slotWidth / 2;
+    const y = padding.top + chartHeight - barHeight;
+
+    const prog = salesAuditAnimProgress[index] || 0;
+    if (salesAuditChartType === 'line') {
+      if (index > 0) {
+        const previousValue = values[index - 1];
+        const previousHeight = (previousValue / maxValue) * chartHeight;
+        const previousX = padding.left + (index - 1) * slotWidth + slotWidth / 2;
+        const previousY = padding.top + chartHeight - previousHeight;
+        ctx.beginPath();
+        ctx.moveTo(previousX, previousY);
+        ctx.lineTo(centerX, y);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      if (prog > 0.02) {
+        ctx.beginPath();
+        ctx.arc(centerX, y, 5 + prog * 8, 0, Math.PI * 2);
+        ctx.fillStyle = `${colors[index]}33`;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(centerX, y, 5 + prog * 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = colors[index];
+      if (prog > 0.02) {
+        ctx.shadowColor = colors[index];
+        ctx.shadowBlur = prog * 14;
+      }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    } else {
+      const baseBarWidth = Math.max(12, Math.min(48, slotWidth * 0.62));
+      const barWidth = baseBarWidth * (1 + prog * 0.12);
+      const liftY = y - prog * 3;
+      const liftH = barHeight + prog * 3;
+      const gradient = ctx.createLinearGradient(0, liftY, 0, liftY + liftH);
+      gradient.addColorStop(0, colors[index]);
+      gradient.addColorStop(1, `${colors[index]}b3`);
+      ctx.fillStyle = gradient;
+      if (prog > 0.02) {
+        ctx.shadowColor = `${colors[index]}99`;
+        ctx.shadowBlur = prog * 16;
+      }
+      ctx.fillRect(centerX - barWidth / 2, liftY, barWidth, liftH);
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#cbd5e1' : '#334155';
+    ctx.fillText(String(value), centerX, y - 15);
+    drawSalesAuditProductLabel(
+      ctx,
+      labels[index],
+      centerX,
+      padding.top + chartHeight + 12,
+      Math.max(68, slotWidth - 8)
+    );
+  });
 }
 
 function initPosCardMorphListener() {
@@ -244,10 +932,7 @@ function handlePosModule(moduleId) {
 
     case 'pos-new-item':
       // ناساندنی کاڵای نوێ
-      openPosTab('products', 'لیستی کاڵاکان', 'products');
-      if (typeof openAddProductModal === 'function') {
-        setTimeout(openAddProductModal, 250);
-      }
+      openProductRegistrationPage();
       break;
 
     case 'pos-items-list':
@@ -472,7 +1157,7 @@ function renderSalesInvoicesTable(list) {
           <td>${statusBadge}</td>
           <td>
             <button class="btn btn-outline btn-sm" onclick="viewInvoiceDetails(${inv.id})">👁️ بینین</button>
-            <button class="btn btn-primary btn-sm" onclick="printSingleInvoice(${inv.id})">🖨️ چاپ</button>
+            <button class="btn btn-primary btn-sm" onclick="printSingleInvoice(${inv.id})" title="چاپی پسوڵەی A4">🖨️ چاپ A4</button>
           </td>
         </tr>
       `;
@@ -536,7 +1221,38 @@ function viewInvoiceDetails(id) {
 }
 
 function printSingleInvoice(id) {
-  window.print();
+  const inv = cachedInvoicesList.find(x => String(x.id) === String(id));
+  if (!inv) {
+    showToast('نەتوانرا پسوڵەی فرۆشتن بدۆزرێتەوە', 'error');
+    return;
+  }
+  if (typeof printPosSellReceipt !== 'function') {
+    showToast('چاپکردنی پسوڵەی A4 بەردەست نییە', 'error');
+    return;
+  }
+  const tot = Number(inv.total_price) || 0;
+  const paid = Number(inv.paid_amount !== undefined ? inv.paid_amount : tot);
+  const due = Math.max(0, tot - paid);
+  const discount = Number(inv.discount || 0);
+  printPosSellReceipt({
+    invoiceNo: inv.id,
+    customerName: inv.customer_name || 'کڕیاری گشتی',
+    date: inv.sale_date ? String(inv.sale_date).slice(0, 16).replace('T', ' ') : new Date().toLocaleString('ku-IQ'),
+    currency: 'IQD',
+    rate: (typeof getPosSellRate === 'function') ? getPosSellRate() : undefined,
+    paymentType: due > 0 ? 'credit' : 'cash',
+    items: [{
+      name: inv.product_name || inv.stock_name || 'بەرهەم',
+      part_number: inv.part_number || inv.qr_code || '',
+      quantity: Number(inv.quantity || 1),
+      unit_price: Number(inv.unit_price || tot)
+    }],
+    gross: tot + discount,
+    discount,
+    net: tot,
+    paid,
+    due
+  }, 'a4');
 }
 
 // =============================================================
@@ -754,6 +1470,51 @@ function deleteDamagedItem(id) {
 // =============================================================
 // 4. نرخ بۆ سەر ڕەفە (Shelf Price Tags)
 // =============================================================
+let cachedShelfFilteredProducts = [];
+
+function getShelfSizeMeta(size) {
+  const map = {
+    compact: { label: '40 × 30 مم', qr: 54, barH: 16 },
+    thermal: { label: '50 × 30 مم', qr: 60, barH: 18 },
+    standard: { label: '60 × 40 مم', qr: 72, barH: 20 },
+    large: { label: '80 × 50 مم', qr: 88, barH: 24 }
+  };
+  return map[size] || map.standard;
+}
+
+function buildShelfCardMarkup(p, size, forPrint = false) {
+  const meta = getShelfSizeMeta(size);
+  const code = typeof getProductScanCode === 'function' ? getProductScanCode(p) : (p.barcode || p.part_number || `AP-${p.id}`);
+  const barcodeSvg = typeof generateCompactBarcodeSVG === 'function' ? generateCompactBarcodeSVG(code, meta.barH + 14) : '';
+  const rate = typeof getThermalExchangeRate === 'function' ? getThermalExchangeRate() : 1500;
+  const iqd = Number(p.sell_price_iqd || 0);
+  const usd = Number(p.sell_price_usd || 0) > 0 ? Number(p.sell_price_usd) : (iqd / rate);
+
+  return `
+    <div class="shelf-tag-card shelf-size-${size}">
+      ${!forPrint ? `
+        <div class="tag-card-controls">
+          <label class="tag-select-check" title="دیاریکردن بۆ چاپ">
+            <input type="checkbox" class="shelf-tag-checkbox" value="${p.id}">
+            <span>دیاریکردن</span>
+          </label>
+          <span class="tag-size-pill">${meta.label}</span>
+          <button type="button" class="tag-single-print-btn" onclick="printSingleShelfLabel(${p.id})" title="چاپی ئەم لێبڵە">🖨️</button>
+        </div>
+      ` : ''}
+      <div class="tag-header">SAFE POS &bull; ڕەفە: ${p.location || 'A-01'}</div>
+      <div class="tag-title">${p.name}</div>
+      <div class="tag-sub">${p.model || p.part_number || ''}</div>
+      <div class="tag-price-iqd">${iqd.toLocaleString()} د.ع</div>
+      <div class="tag-price-usd">$ ${usd.toFixed(2)}</div>
+      <div class="tag-barcode" style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px">
+        ${barcodeSvg}
+        <span class="tag-code-text" style="font-family:monospace;font-size:11px;letter-spacing:1.5px;font-weight:700">${code}</span>
+      </div>
+    </div>
+  `;
+}
+
 function renderShelfTags() {
   const grid = document.getElementById('shelfTagsGrid');
   if (!grid) return;
@@ -761,6 +1522,8 @@ function renderShelfTags() {
   const products = getPOSStorage('products', INITIAL_PRODUCTS);
   const search = (document.getElementById('shelfSearchInput')?.value || '').toLowerCase().trim();
   const cat = document.getElementById('shelfCategoryFilter')?.value || 'all';
+  const size = document.getElementById('shelfSizeSelect')?.value || 'standard';
+  grid.dataset.size = size;
 
   const catSelect = document.getElementById('shelfCategoryFilter');
   if (catSelect && catSelect.options.length <= 1) {
@@ -774,33 +1537,86 @@ function renderShelfTags() {
   }
 
   const filtered = products.filter(p => {
-    const matchName = !search || String(p.name).toLowerCase().includes(search) || String(p.barcode).includes(search);
+    const code = typeof getProductScanCode === 'function' ? getProductScanCode(p) : (p.barcode || p.part_number || `AP-${p.id}`);
+    const matchName = !search ||
+      String(p.name || '').toLowerCase().includes(search) ||
+      String(code).toLowerCase().includes(search) ||
+      String(p.part_number || '').toLowerCase().includes(search);
     const matchCat = cat === 'all' || String(p.category_id) === cat;
     return matchName && matchCat;
   });
+
+  cachedShelfFilteredProducts = filtered;
 
   if (filtered.length === 0) {
     grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#64748b">هیچ بەرهەمێک نەدۆزرایەوە</div>';
     return;
   }
 
-  grid.innerHTML = filtered.map(p => {
-    const code = p.barcode || p.part_number || '8934500101';
-    const qrSrc = generateQRDataUrl(code, 76);
-    return `
-    <div class="shelf-tag-card">
-      <div class="tag-header">Auto Part &bull; ڕەفە: ${p.location || 'A-01'}</div>
-      <div class="tag-title">${p.name}</div>
-      <div style="font-size:11px;color:#64748b">${p.model || p.part_number || ''}</div>
-      <div class="tag-price-iqd">${Number(p.sell_price_iqd || 0).toLocaleString()} د.ع</div>
-      <div class="tag-price-usd">$ ${(Number(p.sell_price_usd) || 0).toFixed(2)}</div>
-      <div class="tag-barcode" style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px">
-        ${qrSrc ? `<img src="${qrSrc}" alt="QR ${code}" style="width:68px;height:68px;image-rendering:pixelated">` : ''}
-        <span style="font-family:monospace;font-size:10px;letter-spacing:1px">${code}</span>
-      </div>
-    </div>
-  `;
-  }).join('');
+  grid.innerHTML = filtered.map(p => buildShelfCardMarkup(p, size, false)).join('');
+}
+
+function toggleSelectAllShelfTags(checked) {
+  document.querySelectorAll('.shelf-tag-checkbox').forEach(cb => {
+    cb.checked = Boolean(checked);
+  });
+}
+
+function printShelfTagsSheet(scope = 'all') {
+  const size = document.getElementById('shelfSizeSelect')?.value || 'standard';
+  let targets = cachedShelfFilteredProducts;
+
+  if (scope === 'selected') {
+    const selectedIds = Array.from(document.querySelectorAll('.shelf-tag-checkbox:checked')).map(el => String(el.value));
+    if (selectedIds.length === 0) {
+      showToast('تکایە سەرەتا لانی کەم یەک لێبڵ دیاری بکە', 'error');
+      return;
+    }
+    targets = cachedShelfFilteredProducts.filter(p => selectedIds.includes(String(p.id)));
+  }
+
+  if (!targets || targets.length === 0) {
+    showToast('هیچ لێبڵێک بۆ چاپ نەدۆزرایەوە', 'error');
+    return;
+  }
+
+  const sheet = document.getElementById('shelfTagsPrintSheet');
+  if (!sheet) {
+    window.print();
+    return;
+  }
+
+  sheet.dataset.size = size;
+  sheet.innerHTML = targets.map(p => buildShelfCardMarkup(p, size, true)).join('');
+
+  if (typeof printPosDocument === 'function') {
+    printPosDocument('printing-shelf-tags');
+  } else {
+    document.body.classList.add('printing-shelf-tags');
+    window.print();
+    document.body.classList.remove('printing-shelf-tags');
+  }
+}
+
+function printSingleShelfLabel(productId) {
+  const products = getPOSStorage('products', INITIAL_PRODUCTS);
+  const p = products.find(item => String(item.id) === String(productId));
+  if (!p) return;
+  const size = document.getElementById('shelfSizeSelect')?.value || 'standard';
+  const sheet = document.getElementById('shelfTagsPrintSheet');
+  if (!sheet) {
+    window.print();
+    return;
+  }
+  sheet.dataset.size = size;
+  sheet.innerHTML = buildShelfCardMarkup(p, size, true);
+  if (typeof printPosDocument === 'function') {
+    printPosDocument('printing-shelf-tags');
+  } else {
+    document.body.classList.add('printing-shelf-tags');
+    window.print();
+    document.body.classList.remove('printing-shelf-tags');
+  }
 }
 
 // =============================================================
@@ -811,8 +1627,9 @@ function initBarcodePage() {
   const products = getPOSStorage('products', INITIAL_PRODUCTS);
 
   if (pSelect) {
+    const escapeAttribute = value => escapeHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     pSelect.innerHTML = '<option value="">-- بەرهەمێک هەڵبژێرە --</option>' +
-      products.map(p => `<option value="${p.id}" data-barcode="${p.barcode || ''}" data-price="${p.sell_price_iqd || 0}" data-name="${p.name}">${p.name}</option>`).join('');
+      products.map(p => `<option value="${p.id}" data-barcode="${escapeAttribute(p.barcode || '')}" data-price="${Number(p.sell_price_iqd) || 0}" data-usd="${Number(p.sell_price_usd) || 0}" data-name="${escapeAttribute(p.name || '')}" data-model="${escapeAttribute(p.model || p.part_number || '')}" data-loc="${escapeAttribute(p.location || 'A-01')}">${escapeHtml(p.name || '')}</option>`).join('');
   }
 
   updateBarcodePreview();
@@ -832,7 +1649,7 @@ function onBarcodeProductSelect() {
 }
 
 function generateRandomBarcode() {
-  const code = '893' + Math.floor(1000000 + Math.random() * 9000000);
+  const code = createRandomBarcodeValue();
   if (document.getElementById('barcodeCodeValue')) document.getElementById('barcodeCodeValue').value = code;
   updateBarcodePreview();
 }
@@ -854,21 +1671,36 @@ function updateBarcodePreview() {
   const name = document.getElementById('barcodeItemName')?.value || 'پلاکی مەکینە تۆیۆتا';
   const code = document.getElementById('barcodeCodeValue')?.value || '8934500101';
   const price = Number(document.getElementById('barcodeItemPrice')?.value) || 25000;
-  const count = Math.min(30, Number(document.getElementById('barcodePrintCount')?.value) || 12);
+  const count = Math.min(100, Math.max(1, Number(document.getElementById('barcodePrintCount')?.value) || 12));
+  const size = document.getElementById('barcodeLabelSize')?.value || '50x30';
 
   const preview = document.getElementById('barcodePreviewArea');
   if (!preview) return;
+  preview.dataset.size = size;
 
-  const qrSrc = generateQRDataUrl(code, 84);
+  const pSelect = document.getElementById('barcodeProductSelect');
+  const selOpt = pSelect?.options?.[pSelect.selectedIndex];
+  const loc = selOpt?.getAttribute('data-loc') || 'A-01';
+  const model = selOpt?.getAttribute('data-model') || '';
+  const rate = typeof getThermalExchangeRate === 'function' ? getThermalExchangeRate() : 1500;
+  const rawUsd = Number(selOpt?.getAttribute('data-usd') || 0);
+  const usdPrice = rawUsd > 0 ? rawUsd : (price / rate);
+  const barH = size === '50x25' ? 28 : size === '40x30' ? 32 : 36;
+  const barcodeSvg = typeof generateCompactBarcodeSVG === 'function' ? generateCompactBarcodeSVG(code, barH) : '';
+
   let html = '';
   for (let i = 0; i < count; i++) {
     html += `
-      <div style="border:1px solid #000;padding:8px;text-align:center;border-radius:4px;background:#fff;display:flex;flex-direction:column;align-items:center">
-        <div style="font-size:11px;font-weight:700">Auto Part</div>
-        <div style="font-size:12px;font-weight:800;margin:3px 0">${name}</div>
-        <div style="font-size:15px;font-weight:900;color:#000">${price.toLocaleString()} د.ع</div>
-        ${qrSrc ? `<img src="${qrSrc}" alt="QR ${code}" style="width:78px;height:78px;margin-top:4px;image-rendering:pixelated">` : ''}
-        <div style="font-family:monospace;letter-spacing:1px;font-size:11px;margin-top:2px">${code}</div>
+      <div class="shelf-tag-card barcode-label-card">
+        <div class="tag-header barcode-label-brand">${escapeHtml(loc)} &bull; SAFE POS</div>
+        <div class="tag-title barcode-label-name">${escapeHtml(name)}</div>
+        ${model ? `<div class="tag-sub barcode-label-model">${escapeHtml(model)}</div>` : ''}
+        <div class="tag-price-iqd barcode-label-price">${price.toLocaleString()} د.ع</div>
+        <div class="tag-price-usd">$ ${usdPrice.toFixed(2)}</div>
+        <div class="tag-barcode barcode-label-bars" style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:2px;width:100%">
+          ${barcodeSvg}
+          <span class="barcode-label-code">${escapeHtml(code)}</span>
+        </div>
       </div>
     `;
   }
@@ -876,12 +1708,38 @@ function updateBarcodePreview() {
 }
 
 function printBarcodeSheet() {
+  updateBarcodePreview();
+  const preview = document.getElementById('barcodePreviewArea');
+  if (!preview) return;
+
+  const size = document.getElementById('barcodeLabelSize')?.value || '50x30';
+  const oldSheet = document.getElementById('barcodePrintSheet');
+  if (oldSheet) oldSheet.remove();
+
+  const sheet = document.createElement('div');
+  sheet.id = 'barcodePrintSheet';
+  sheet.dataset.size = size;
+  sheet.innerHTML = preview.innerHTML;
+  document.body.appendChild(sheet);
+
+  document.body.classList.add('printing-barcode-sheet');
+  const cleanup = () => {
+    document.body.classList.remove('printing-barcode-sheet');
+    sheet.remove();
+  };
+
+  window.addEventListener('afterprint', cleanup, { once: true });
   window.print();
+  window.setTimeout(() => {
+    if (document.body.classList.contains('printing-barcode-sheet')) cleanup();
+  }, 600);
 }
 
 // =============================================================
 // 6. وەسڵەکڕدراوەکان (Purchase Invoices)
 // =============================================================
+let cachedPurchasesList = [];
+
 async function loadPurchaseInvoicesList() {
   const tbody = document.getElementById('purchaseInvoicesTableBody');
   if (!tbody) return;
@@ -903,6 +1761,8 @@ async function loadPurchaseInvoicesList() {
     ];
     setPOSStorage('purchases_list', purchases);
   }
+
+  cachedPurchasesList = purchases;
 
   let totPurch = 0;
   let totPaid = 0;
@@ -927,7 +1787,12 @@ async function loadPurchaseInvoicesList() {
         <td style="color:#16a34a;font-weight:700">${paid.toLocaleString()} د.ع</td>
         <td style="color:${due > 0 ? '#dc2626' : '#64748b'};font-weight:700">${due > 0 ? due.toLocaleString() + ' د.ع' : '0'}</td>
         <td>${due <= 0 ? '<span class="pos-badge success">تەواو دراوە</span>' : '<span class="pos-badge danger">قەرزدار</span>'}</td>
-        <td><button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ چاپ</button></td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" onclick="printPurchaseInvoice(${p.id}, 'a4')" title="چاپی A4">🖨️ A4</button>
+            <button class="btn btn-outline btn-sm" onclick="printPurchaseInvoice(${p.id}, 'thermal')" title="چاپی حراراتی 80mm">🧾 80mm</button>
+          </div>
+        </td>
       </tr>
     `;
   }).join('');
@@ -938,40 +1803,71 @@ async function loadPurchaseInvoicesList() {
   if (document.getElementById('purchTotalRemaining')) document.getElementById('purchTotalRemaining').textContent = `${totDue.toLocaleString()} د.ع`;
 }
 
+async function printPurchaseInvoice(id, mode = 'a4') {
+  let purchase = cachedPurchasesList.find(p => String(p.id) === String(id)) || null;
+  try {
+    const res = await fetch(`/api/pos/purchases/${id}`);
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success && json.data) {
+      purchase = json.data;
+    }
+  } catch (e) {
+    // Fallback to cached purchase record
+  }
+
+  if (!purchase) {
+    showToast('پسوڵەی کڕین نەدۆزرایەوە', 'error');
+    return;
+  }
+
+  if (typeof renderPurchaseInvoicePrint === 'function') {
+    renderPurchaseInvoicePrint(purchase, mode);
+  } else {
+    window.print();
+  }
+}
+
 // =============================================================
 // 7. قەرزی کۆمپانیاکان (Company Debts)
 // =============================================================
-function loadCompanyDebts() {
+async function loadCompanyDebts() {
   const tbody = document.getElementById('companyDebtsTableBody');
   if (!tbody) return;
 
-  const suppliers = getPOSStorage('companies', INITIAL_COMPANIES);
-  const debts = getPOSStorage('supplier_debt_records', [
-    { id: 1, name: 'کۆمپانیای ئەڵمان پارت', phone: '0750 445 1234', total_purchased: 4500000, total_paid: 3200000, balance: 1300000 },
-    { id: 2, name: 'کۆمپانیای گۆڵدن ئۆتۆ', phone: '0770 152 7890', total_purchased: 3800000, total_paid: 2600000, balance: 1200000 },
-    { id: 3, name: 'کۆمپانیای داهێنەر بۆ هاوردە', phone: '0750 889 6543', total_purchased: 2000000, total_paid: 2000000, balance: 0 }
-  ]);
+  try {
+    const result = await posApiCall('/pos/suppliers');
+    const suppliers = result.data || [];
+    const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
+    let totalDebt = 0;
+    tbody.innerHTML = suppliers.length ? suppliers.map(supplier => {
+      const purchased = Number(supplier.total_purchased) || 0;
+      const paid = Number(supplier.total_paid) || 0;
+      const balance = Number(supplier.balance) || 0;
+      const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
+      totalDebt += balance;
+      return `
+        <tr>
+          <td><strong>${posEscape(supplier.name)}</strong></td>
+          <td>${posEscape(supplier.phone || '-')}</td>
+          <td>${formatNumber(purchased)} د.ع</td>
+          <td style="color:#16a34a;font-weight:700">${formatNumber(paid)} د.ع</td>
+          <td style="color:${balance > 0 ? '#dc2626' : '#16a34a'};font-weight:800">
+            ${formatNumber(balance)} د.ع
+            <small style="display:block">${balanceUsd} USD</small>
+          </td>
+          <td>${balance > 0 ? '<span class="pos-badge danger">قەرزی ماوە</span>' : '<span class="pos-badge success">هاوتایە</span>'}</td>
+          <td>
+            <button class="btn btn-primary btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="openPaySupplierModal(${Number(supplier.id)}, this.dataset.supplierName, ${balance})">💳 دانەوەی قەرز</button>
+          </td>
+        </tr>
+      `;
+    }).join('') : '<tr><td colspan="7" class="pos-empty">کۆمپانیا نییە</td></tr>';
 
-  let totalDebt = 0;
-  tbody.innerHTML = debts.map(s => {
-    totalDebt += s.balance;
-    return `
-      <tr>
-        <td><strong>${s.name}</strong></td>
-        <td>${s.phone || '-'}</td>
-        <td>${s.total_purchased.toLocaleString()} د.ع</td>
-        <td style="color:#16a34a;font-weight:700">${s.total_paid.toLocaleString()} د.ع</td>
-        <td style="color:${s.balance > 0 ? '#dc2626' : '#16a34a'};font-weight:800">${s.balance.toLocaleString()} د.ع</td>
-        <td>${s.balance > 0 ? '<span class="pos-badge danger">قەرزی ماوە</span>' : '<span class="pos-badge success">هاوتایە</span>'}</td>
-        <td>
-          <button class="btn btn-primary btn-sm" onclick="openPaySupplierModal(${s.id}, '${s.name}', ${s.balance})">💳 دانەوەی قەرز</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-
-  if (document.getElementById('compDebtCount')) document.getElementById('compDebtCount').textContent = debts.length;
-  if (document.getElementById('compDebtTotal')) document.getElementById('compDebtTotal').textContent = `${totalDebt.toLocaleString()} د.ع`;
+    if (document.getElementById('compDebtCount')) document.getElementById('compDebtCount').textContent = suppliers.length;
+    if (document.getElementById('compDebtTotal')) document.getElementById('compDebtTotal').textContent = `${formatNumber(totalDebt)} د.ع`;
+  } catch (err) {
+    showToast(err.message || 'هەڵە لە هێنانی قەرزی کۆمپانیاکان', 'error');
+  }
 }
 
 function openPaySupplierModal(id, name, due) {
@@ -981,7 +1877,7 @@ function openPaySupplierModal(id, name, due) {
   openModal('posSupplierPayModal');
 }
 
-function submitSupplierPayment() {
+async function submitSupplierPayment() {
   const id = Number(document.getElementById('posPaySupplierId')?.value);
   const amt = Number(document.getElementById('posPaySupplierAmount')?.value) || 0;
   if (amt <= 0) {
@@ -989,17 +1885,18 @@ function submitSupplierPayment() {
     return;
   }
 
-  const debts = getPOSStorage('supplier_debt_records', []);
-  const s = debts.find(x => x.id === id);
-  if (s) {
-    s.total_paid = (s.total_paid || 0) + amt;
-    s.balance = Math.max(0, (s.balance || 0) - amt);
-    setPOSStorage('supplier_debt_records', debts);
+  try {
+    const result = await posApiCall(`/pos/suppliers/${id}/payments`, 'POST', {
+      amount: amt,
+      notes: document.getElementById('posPaySupplierNotes')?.value.trim() || ''
+    });
+    if (!result.success) throw new Error(result.message || 'هەڵە لە تۆمارکردنی پارەدان');
+    closeModal('posSupplierPayModal');
+    showToast('✅ پارەدان بە کۆمپانیا بە سەرکەوتوویی تۆمارکرا', 'success');
+    await loadCompanyDebts();
+  } catch (err) {
+    showToast(err.message || 'هەڵە لە تۆمارکردنی پارەدانی کۆمپانیا', 'error');
   }
-
-  closeModal('posSupplierPayModal');
-  showToast('✅ پارەدان بە کۆمپانیا بە سەرکەوتوویی تۆمارکرا', 'success');
-  loadCompanyDebts();
 }
 
 // =============================================================
@@ -1484,21 +2381,102 @@ function loadLowStockItems() {
 // =============================================================
 // 16. جۆردی فرۆشراوەکان (Sales Audit)
 // =============================================================
-function loadSalesAudit() {
+async function loadSalesAudit() {
   const tbody = document.getElementById('salesAuditTableBody');
   if (!tbody) return;
 
-  const products = getPOSStorage('products', INITIAL_PRODUCTS);
-  const list = products.slice(0, 10).map((p, idx) => ({
-    rank: idx + 1,
-    name: p.name,
-    code: p.part_number || 'AUTO-P' + (idx + 1),
-    sold: Math.floor(15 + Math.random() * 45),
-    revenue: Math.floor(250000 + Math.random() * 950000)
-  })).sort((a, b) => b.sold - a.sold);
+  initSalesAuditDates();
+  const dateFrom = document.getElementById('salesAuditDateFrom')?.value || '';
+  const dateTo = document.getElementById('salesAuditDateTo')?.value || '';
 
-  tbody.innerHTML = list.map(item => `
-    <tr>
+  if (dateFrom && dateTo && dateFrom > dateTo) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#dc2626">بەرواری دەستپێک دەبێت پێش بەرواری کۆتایی بێت.</td></tr>';
+    document.getElementById('salesAuditTotalQty').textContent = '0 دانە';
+    document.getElementById('salesAuditTotalRevenue').textContent = '0 د.ع';
+    document.getElementById('salesAuditTotalPaid').textContent = '0 د.ع';
+    salesAuditChartItems = [];
+    renderSalesAuditChart([]);
+    hideSalesAuditDetails();
+    return;
+  }
+
+  let sales = getPOSStorage('sales', []);
+  try {
+    const res = await fetch('/api/sales');
+    const json = await res.json();
+    if (res.ok && json.success && Array.isArray(json.data)) {
+      sales = json.data;
+      setPOSStorage('sales', sales);
+    }
+  } catch (e) {
+    // Keep local/cached sales when the API is unavailable.
+  }
+
+  const filtered = sales.filter(sale => {
+    if (!dateFrom && !dateTo) return true;
+    const rawDate = sale.sale_date || sale.created_at || sale.date || '';
+    const saleDate = String(rawDate).slice(0, 10);
+    if (!saleDate) return false;
+    if (dateFrom && saleDate < dateFrom) return false;
+    if (dateTo && saleDate > dateTo) return false;
+    return true;
+  });
+
+  const byProduct = new Map();
+  let totalQty = 0;
+  let totalRevenue = 0;
+  let totalPaid = 0;
+
+  filtered.forEach(sale => {
+    const qty = Number(sale.quantity) || 0;
+    const unitPrice = Number(sale.unit_price) || 0;
+    const discount = Number(sale.discount) || 0;
+    const saleRevenue = sale.total_price !== undefined
+      ? (Number(sale.total_price) || 0)
+      : Math.max(0, (qty * unitPrice) - discount);
+    const paid = sale.paid_amount !== undefined
+      ? (Number(sale.paid_amount) || 0)
+      : saleRevenue;
+
+    totalQty += qty;
+    totalRevenue += saleRevenue;
+    totalPaid += paid;
+
+    const productName = sale.product_name || sale.stock_name || sale.name || 'بەرهەمی نەناسراو';
+    const productCode = sale.part_number || sale.qr_code || '—';
+    const key = `${sale.product_id || ''}|${productName}|${productCode}`;
+    const current = byProduct.get(key) || {
+      name: productName,
+      code: productCode,
+      sold: 0,
+      revenue: 0
+    };
+    current.sold += qty;
+    current.revenue += saleRevenue;
+    byProduct.set(key, current);
+  });
+
+  const list = Array.from(byProduct.values())
+    .sort((a, b) => b.sold - a.sold)
+    .map((item, idx) => ({ ...item, rank: idx + 1 }));
+
+  document.getElementById('salesAuditTotalQty').textContent = `${totalQty.toLocaleString()} دانە`;
+  document.getElementById('salesAuditTotalRevenue').textContent = `${totalRevenue.toLocaleString()} د.ع`;
+  document.getElementById('salesAuditTotalPaid').textContent = `${totalPaid.toLocaleString()} د.ع`;
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">لە ئەم ماوەیەدا فرۆشتن نییە.</td></tr>';
+    salesAuditChartItems = [];
+    renderSalesAuditChart([]);
+    hideSalesAuditDetails();
+    return;
+  }
+
+  salesAuditChartItems = list;
+  renderSalesAuditChart(list);
+
+  tbody.innerHTML = list.map((item, idx) => `
+    <tr onmouseenter="if(salesAuditChartItems[${idx}]) showSalesAuditDetails(salesAuditChartItems[${idx}])">
       <td><strong>#${item.rank}</strong></td>
       <td><strong>${item.name}</strong></td>
       <td><code>${item.code}</code></td>
@@ -1669,15 +2647,13 @@ function loadStocktaking() {
   if (!tbody) return;
 
   const products = getPOSStorage('products', INITIAL_PRODUCTS);
-  let matched = 0;
-  let diffCount = 0;
 
-  tbody.innerHTML = products.map((p, idx) => {
-    matched++;
+  tbody.innerHTML = products.map((p) => {
+    const code = typeof getProductScanCode === 'function' ? getProductScanCode(p) : (p.barcode || p.part_number || `AP-${p.id}`);
     return `
-      <tr data-id="${p.id}" data-sys="${p.quantity || 0}">
+      <tr id="stockRow_${p.id}" data-id="${p.id}" data-sys="${p.quantity || 0}" data-search="${String((p.name || '') + ' ' + code + ' ' + (p.location || '')).toLowerCase()}">
         <td><strong>${p.name}</strong></td>
-        <td><code>${p.barcode || '-'}</code></td>
+        <td><code>${code}</code></td>
         <td>${p.location || 'A-01'}</td>
         <td style="font-weight:700">${p.quantity || 0}</td>
         <td>
@@ -1689,9 +2665,84 @@ function loadStocktaking() {
     `;
   }).join('');
 
-  if (document.getElementById('stocktakingTotalItems')) document.getElementById('stocktakingTotalItems').textContent = products.length;
+  updateStocktakingSummaryCounters();
+  setTimeout(() => document.getElementById('stocktakingScanInput')?.focus(), 120);
+}
+
+function updateStocktakingSummaryCounters() {
+  const rows = document.querySelectorAll('#stocktakingTableBody tr[data-id]');
+  let matched = 0;
+  let diffCount = 0;
+  rows.forEach(row => {
+    const id = row.getAttribute('data-id');
+    const sysVal = Number(row.getAttribute('data-sys')) || 0;
+    const inp = document.getElementById(`stockInp_${id}`);
+    const actualVal = Number(inp?.value) || 0;
+    if (actualVal === sysVal) matched++;
+    else diffCount++;
+  });
+  if (document.getElementById('stocktakingTotalItems')) document.getElementById('stocktakingTotalItems').textContent = rows.length;
   if (document.getElementById('stocktakingMatched')) document.getElementById('stocktakingMatched').textContent = matched;
   if (document.getElementById('stocktakingDiffs')) document.getElementById('stocktakingDiffs').textContent = diffCount;
+}
+
+function filterStocktakingTable() {
+  const q = (document.getElementById('stocktakingFilterInput')?.value || '').trim().toLowerCase();
+  document.querySelectorAll('#stocktakingTableBody tr[data-id]').forEach(row => {
+    const hay = row.getAttribute('data-search') || '';
+    row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+  });
+}
+
+function onStocktakingScanKeydown(event) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  const input = document.getElementById('stocktakingScanInput');
+  const code = (input?.value || '').trim();
+  if (!code) return;
+  processStocktakingScan(code);
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+}
+
+function startStocktakingScanner() {
+  if (typeof startBarcodeScanner !== 'function') return;
+  startBarcodeScanner((code) => {
+    processStocktakingScan(code);
+  });
+}
+
+function processStocktakingScan(rawCode) {
+  const products = getPOSStorage('products', INITIAL_PRODUCTS);
+  const found = typeof findProductByScanCode === 'function'
+    ? findProductByScanCode(products, rawCode)
+    : products.find(p =>
+        String(p.barcode || '').toLowerCase() === String(rawCode).toLowerCase() ||
+        String(p.part_number || '').toLowerCase() === String(rawCode).toLowerCase()
+      );
+
+  if (!found) {
+    showToast(`⚠️ هیچ کاڵایەک نەدۆزرایەوە بۆ کۆدی: ${rawCode}`, 'error');
+    return;
+  }
+
+  const inp = document.getElementById(`stockInp_${found.id}`);
+  const row = document.getElementById(`stockRow_${found.id}`);
+  if (!inp || !row) return;
+
+  const currentVal = Number(inp.value) || 0;
+  inp.value = currentVal + 1;
+  onStocktakingInputChange(found.id);
+
+  row.style.display = '';
+  row.classList.remove('stock-row-scanned');
+  void row.offsetWidth;
+  row.classList.add('stock-row-scanned');
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  showToast(`✅ ${found.name} (+1) -> ژمارەی فیعلی: ${inp.value}`, 'success');
 }
 
 function onStocktakingInputChange(id) {
@@ -1719,6 +2770,8 @@ function onStocktakingInputChange(id) {
     diffEl.textContent = `${diff} (کەمی)`;
     statEl.innerHTML = '<span class="pos-badge danger">کەمی هەیە</span>';
   }
+
+  updateStocktakingSummaryCounters();
 }
 
 function reconcileStocktaking() {

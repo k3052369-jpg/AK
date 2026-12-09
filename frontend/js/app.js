@@ -359,6 +359,7 @@ setInterval(updateDate, 60000);
 
 // ---- Page Navigation ----
 function switchPage(page) {
+  if (page !== 'product-create') restoreProductModalToBody();
   document.querySelectorAll('.page-section').forEach(el => el.style.display = 'none');
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
 
@@ -369,7 +370,8 @@ function switchPage(page) {
 
   const titles = {
     dashboard:            '📊 داشبۆرد',
-    products:             '⚙️ بەرهەمەکان',
+    products:             '📋 لیستی کاڵاکان',
+    'product-create':     '📦 ناساندنی کاڵای نوێ',
     expiry:               '⏳ بەرهەمە بەسەرچووەکان',
     categories:           '📁 جۆرەکان',
     suppliers:            '🏢 کۆمپانیاکان',
@@ -512,8 +514,15 @@ function openModal(id) {
 }
 
 function closeModal(id) {
+  const modal = document.getElementById(id);
+  if (id === 'productModal' && modal.classList.contains('product-inline-form')) {
+    stopProductPhotoCamera();
+    openProductListPage();
+    return;
+  }
   if (id === 'barcodeScannerModal' && typeof stopBarcodeScanner === 'function') stopBarcodeScanner();
-  document.getElementById(id).classList.remove('active');
+  if (id === 'productModal') stopProductPhotoCamera();
+  modal.classList.remove('active');
   document.body.style.overflow = '';
 }
 
@@ -1243,18 +1252,18 @@ function onGlobalRateChange(val) {
   updateRateDisplays(rate);
   
   // If product modal is open, recalculate IQD from USD
-  const buyUSD = parseFloat(document.getElementById('productBuyPriceUSD')?.value) || 0;
-  const sellUSD = parseFloat(document.getElementById('productSellPriceUSD')?.value) || 0;
-  if (buyUSD > 0) convertPrice('buy', 'usd');
-  if (sellUSD > 0) convertPrice('sell', 'usd');
+  ['buy', 'sell', 'wholesale', 'special'].forEach(type => {
+    const usdInput = document.getElementById(`product${type[0].toUpperCase()}${type.slice(1)}PriceUSD`);
+    if (Number(usdInput?.value) > 0) convertPrice(type, 'usd');
+  });
 }
 
 function convertPrice(type, fromCurrency) {
   const rate = getExchangeRate();
   const ratePerDollar = rate / 100;
-  
-  const usdInput = document.getElementById(type === 'buy' ? 'productBuyPriceUSD' : 'productSellPriceUSD');
-  const iqdInput = document.getElementById(type === 'buy' ? 'productBuyPriceIQD' : 'productSellPriceIQD');
+  const suffix = type[0].toUpperCase() + type.slice(1);
+  const usdInput = document.getElementById(`product${suffix}PriceUSD`);
+  const iqdInput = document.getElementById(`product${suffix}PriceIQD`);
   
   if (!usdInput || !iqdInput) return;
   
@@ -1326,7 +1335,45 @@ function runQuickConverter(fromCurrency) {
   }
 }
 
-// Open Add Product Modal
+function restoreProductModalToBody() {
+  const modal = document.getElementById('productModal');
+  if (!modal.classList.contains('product-inline-form')) return;
+  document.body.appendChild(modal);
+  modal.classList.remove('product-inline-form', 'active');
+  document.body.style.overflow = '';
+}
+
+function openProductRegistrationPage() {
+  if (typeof openPosTab === 'function') {
+    openPosTab('product-create', 'ناساندنی کاڵای نوێ', 'product-create');
+  } else {
+    switchPage('product-create');
+  }
+  const host = document.getElementById('productCreateFormHost');
+  const modal = document.getElementById('productModal');
+  host.appendChild(modal);
+  modal.classList.add('product-inline-form');
+  openAddProductModal();
+}
+
+function openProductListPage() {
+  if (typeof openPosTab === 'function') {
+    openPosTab('products', 'لیستی کاڵاکان', 'products');
+  } else {
+    switchPage('products');
+  }
+}
+
+function createRandomBarcodeValue() {
+  return '893' + Math.floor(1000000 + Math.random() * 9000000);
+}
+
+function generateProductBarcode() {
+  const barcodeInput = document.getElementById('productBarcode');
+  if (barcodeInput) barcodeInput.value = createRandomBarcodeValue();
+}
+
+// Open Add Product Form
 function openAddProductModal() {
   document.getElementById('productId').value = '';
   document.getElementById('productForm').reset();
@@ -1335,6 +1382,10 @@ function openAddProductModal() {
   document.getElementById('productSellPriceIQD').value = '0';
   document.getElementById('productBuyPriceUSD').value = '0';
   document.getElementById('productSellPriceUSD').value = '0';
+  document.getElementById('productWholesalePriceIQD').value = '0';
+  document.getElementById('productWholesalePriceUSD').value = '0';
+  document.getElementById('productSpecialPriceIQD').value = '0';
+  document.getElementById('productSpecialPriceUSD').value = '0';
   document.getElementById('productMinStock').value = '5';
   document.getElementById('productModalTitle').textContent = '➕ زیادکردنی بەرهەمی نوێ';
   clearProductPhoto();
@@ -1343,6 +1394,9 @@ function openAddProductModal() {
   loadCategoriesDropdown('productCategory');
   loadBrandsDropdown('productBrand');
   openModal('productModal');
+  if (document.getElementById('productModal').classList.contains('product-inline-form')) {
+    document.body.style.overflow = '';
+  }
 }
 
 // ===== Quick Add/Delete helpers =====
@@ -1447,6 +1501,7 @@ function quickAddCountry() {
 
 // ===== Product Photo Handlers =====
 window._productPhotoBase64 = null;
+let productPhotoStream = null;
 
 function openPhotoZoom(src, title = '') {
   if (!src) return;
@@ -1457,22 +1512,22 @@ function openPhotoZoom(src, title = '') {
   if (typeof openModal === 'function') openModal('photoZoomModal');
 }
 
+function setProductPhotoPreview(dataUrl) {
+  window._productPhotoBase64 = dataUrl;
+  const prev = document.getElementById('productPhotoPreview');
+  const wrap = document.getElementById('productPhotoPreviewWrap');
+  const placeholder = document.getElementById('productPhotoPlaceholder');
+  if (prev) prev.src = dataUrl;
+  if (wrap) wrap.style.display = 'block';
+  if (placeholder) placeholder.style.display = 'none';
+}
+
 function processProductPhotoFile(file) {
   if (!file) return;
   if (file.size > 5 * 1024 * 1024) {
     showToast('وێنەکە زۆر گەورەیە (بەرزترین 5MB)', 'error');
     return;
   }
-
-  const applyPreview = (dataUrl) => {
-    window._productPhotoBase64 = dataUrl;
-    const prev = document.getElementById('productPhotoPreview');
-    const wrap = document.getElementById('productPhotoPreviewWrap');
-    const ph = document.getElementById('productPhotoPlaceholder');
-    if (prev) prev.src = dataUrl;
-    if (wrap) wrap.style.display = 'block';
-    if (ph) ph.style.display = 'none';
-  };
 
   const reader = new FileReader();
   reader.onerror = () => showToast('نەتوانرا وێنەکە بخوێندرێتەوە', 'error');
@@ -1490,17 +1545,82 @@ function processProductPhotoFile(file) {
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        applyPreview(canvas.toDataURL('image/jpeg', 0.8));
+        setProductPhotoPreview(canvas.toDataURL('image/jpeg', 0.8));
       } catch (err) {
-        applyPreview(ev.target.result);
+        setProductPhotoPreview(ev.target.result);
       }
     };
     img.onerror = function() {
-      applyPreview(ev.target.result);
+      setProductPhotoPreview(ev.target.result);
     };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+async function startProductPhotoCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    showToast('کامێرا لەم وێبگەڕەدا بەردەست نییە', 'error');
+    return;
+  }
+
+  stopProductPhotoCamera();
+  try {
+    productPhotoStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    const video = document.getElementById('productPhotoCameraVideo');
+    const cameraWrap = document.getElementById('productPhotoCameraWrap');
+    if (!video || !cameraWrap) {
+      stopProductPhotoCamera();
+      showToast('خانەی پێشبینینی کامێرا نەدۆزرایەوە', 'error');
+      return;
+    }
+    video.srcObject = productPhotoStream;
+    cameraWrap.hidden = false;
+    await video.play();
+  } catch (err) {
+    stopProductPhotoCamera();
+    showToast(err.message || 'نەتوانرا کامێرا بکرێتەوە', 'error');
+  }
+}
+
+function captureProductPhoto() {
+  const video = document.getElementById('productPhotoCameraVideo');
+  if (!video || !video.videoWidth || !video.videoHeight) {
+    showToast('کامێرا ئامادە نییە بۆ گرتنی وێنە', 'error');
+    return;
+  }
+
+  const scale = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  const context = canvas.getContext('2d');
+  if (!context) {
+    showToast('نەتوانرا وێنەکە ئامادە بکرێت', 'error');
+    return;
+  }
+
+  try {
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    setProductPhotoPreview(canvas.toDataURL('image/jpeg', 0.8));
+    stopProductPhotoCamera();
+  } catch (err) {
+    showToast(err.message || 'نەتوانرا وێنەکە لە کامێراوە تۆمار بکرێت', 'error');
+  }
+}
+
+function stopProductPhotoCamera() {
+  if (productPhotoStream) {
+    productPhotoStream.getTracks().forEach(track => track.stop());
+    productPhotoStream = null;
+  }
+  const video = document.getElementById('productPhotoCameraVideo');
+  if (video) video.srcObject = null;
+  const cameraWrap = document.getElementById('productPhotoCameraWrap');
+  if (cameraWrap) cameraWrap.hidden = true;
 }
 
 function handleProductPhotoChange(e) {
@@ -1519,6 +1639,7 @@ function handleProductPhotoDrop(e) {
 
 function clearProductPhoto(e) {
   if (e) e.stopPropagation();
+  stopProductPhotoCamera();
   window._productPhotoBase64 = null;
   const inp = document.getElementById('productPhotoInput');
   if (inp) inp.value = '';
@@ -1546,6 +1667,10 @@ async function editProduct(id) {
     document.getElementById('productSellPriceIQD').value = p.sell_price_iqd;
     document.getElementById('productBuyPriceUSD').value = p.buy_price_usd;
     document.getElementById('productSellPriceUSD').value = p.sell_price_usd;
+    document.getElementById('productWholesalePriceIQD').value = p.sell_price_wholesale_iqd || 0;
+    document.getElementById('productWholesalePriceUSD').value = p.sell_price_wholesale_usd || 0;
+    document.getElementById('productSpecialPriceIQD').value = p.sell_price_special_iqd || 0;
+    document.getElementById('productSpecialPriceUSD').value = p.sell_price_special_usd || 0;
     document.getElementById('productMinStock').value = p.min_stock;
     document.getElementById('productLocation').value = p.location || '';
     document.getElementById('productExpiryDate').value = p.expiry_date ? String(p.expiry_date).slice(0, 10) : '';
@@ -1590,12 +1715,21 @@ async function saveProduct(e) {
     sell_price_iqd: parseFloat(document.getElementById('productSellPriceIQD').value) || 0,
     buy_price_usd: parseFloat(document.getElementById('productBuyPriceUSD').value) || 0,
     sell_price_usd: parseFloat(document.getElementById('productSellPriceUSD').value) || 0,
+    sell_price_wholesale_iqd: parseFloat(document.getElementById('productWholesalePriceIQD').value) || 0,
+    sell_price_wholesale_usd: parseFloat(document.getElementById('productWholesalePriceUSD').value) || 0,
+    sell_price_special_iqd: parseFloat(document.getElementById('productSpecialPriceIQD').value) || 0,
+    sell_price_special_usd: parseFloat(document.getElementById('productSpecialPriceUSD').value) || 0,
     min_stock: parseInt(document.getElementById('productMinStock').value) || 5,
     location: document.getElementById('productLocation').value,
     expiry_date: document.getElementById('productExpiryDate').value || null,
     description: document.getElementById('productDescription').value,
     photo: window._productPhotoBase64 || null
   };
+
+  if (!id && !data.barcode.trim()) {
+    data.barcode = createRandomBarcodeValue();
+    document.getElementById('productBarcode').value = data.barcode;
+  }
 
   try {
     if (id) {
@@ -1617,6 +1751,10 @@ async function saveProduct(e) {
       document.getElementById('productSellPriceIQD').value = '0';
       document.getElementById('productBuyPriceUSD').value = '0';
       document.getElementById('productSellPriceUSD').value = '0';
+      document.getElementById('productWholesalePriceIQD').value = '0';
+      document.getElementById('productWholesalePriceUSD').value = '0';
+      document.getElementById('productSpecialPriceIQD').value = '0';
+      document.getElementById('productSpecialPriceUSD').value = '0';
       document.getElementById('productMinStock').value = '5';
       document.getElementById('productLocation').value = '';
       document.getElementById('productExpiryDate').value = '';
@@ -1771,7 +1909,7 @@ function renderSuppliersTable(suppliers) {
       <td>${escapeHtml(s.address || '-')}</td>
       <td>
         <div class="btn-group">
-          <button class="btn btn-primary btn-icon btn-sm" onclick="editSupplier(${s.id}, '${escapeJs(s.name)}', '${escapeJs(s.phone || '')}', '${escapeJs(s.address || '')}')" title="دەستکاریکردن">✏️</button>
+          <button class="btn btn-primary btn-icon btn-sm" onclick="editSupplier(${s.id}, '${escapeJs(s.name)}', '${escapeJs(s.phone || '')}', '${escapeJs(s.address || '')}', ${Number(s.opening_balance_iqd) || 0})" title="دەستکاریکردن">✏️</button>
           <button class="btn btn-danger btn-icon btn-sm" onclick="deleteSupplier(${s.id}, '${escapeJs(s.name)}')" title="سڕینەوە">🗑️</button>
         </div>
       </td>
@@ -1785,13 +1923,30 @@ function openAddSupplierModal() {
   openModal('supplierModal');
 }
 
-function editSupplier(id, name, phone, address) {
+function editSupplier(id, name, phone, address, openingBalanceIqd = 0) {
   document.getElementById('supplierId').value = id;
   document.getElementById('supplierName').value = name;
   document.getElementById('supplierPhone').value = phone;
   document.getElementById('supplierAddress').value = address;
+  document.getElementById('supplierOpeningBalanceIQD').value = openingBalanceIqd;
+  convertSupplierDebt('iqd');
   document.getElementById('supplierModalTitle').textContent = '✏️ دەستکاریکردنی کۆمپانیا';
   openModal('supplierModal');
+}
+
+function convertSupplierDebt(fromCurrency) {
+  const ratePerDollar = getExchangeRate() / 100;
+  const iqdInput = document.getElementById('supplierOpeningBalanceIQD');
+  const usdInput = document.getElementById('supplierOpeningBalanceUSD');
+  if (!iqdInput || !usdInput || ratePerDollar <= 0) return;
+
+  if (fromCurrency === 'iqd') {
+    const iqd = parseFloat(iqdInput.value) || 0;
+    usdInput.value = iqd > 0 ? (iqd / ratePerDollar).toFixed(2) : '0';
+  } else {
+    const usd = parseFloat(usdInput.value) || 0;
+    iqdInput.value = usd > 0 ? String(Math.round(usd * ratePerDollar)) : '0';
+  }
 }
 
 async function saveSupplier(e) {
@@ -1800,7 +1955,8 @@ async function saveSupplier(e) {
   const data = {
     name: document.getElementById('supplierName').value,
     phone: document.getElementById('supplierPhone').value,
-    address: document.getElementById('supplierAddress').value
+    address: document.getElementById('supplierAddress').value,
+    opening_balance_iqd: parseFloat(document.getElementById('supplierOpeningBalanceIQD').value) || 0
   };
 
   try {
