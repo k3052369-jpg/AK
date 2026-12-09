@@ -1721,6 +1721,26 @@
               <label>ناوی بەرهەم <span class="required">*</span></label>
               <input type="text" id="productName" required placeholder="ناوی بەرهەم بنووسە...">
             </div>
+            <!-- یەکە (Unit) -->
+            <div class="form-group">
+              <label>یەکە (Unit)</label>
+              <select id="productUnit">
+                <option value="دانە">دانە</option>
+                <option value="سێت">سێت</option>
+                <option value="کارتۆن">کارتۆن</option>
+                <option value="بستە">بستە</option>
+                <option value="لیتر">لیتر</option>
+                <option value="مەتر">مەتر</option>
+                <option value="کیلۆ">کیلۆ</option>
+              </select>
+            </div>
+            <!-- ناوی کۆمپانیا -->
+            <div class="form-group">
+              <label>ناوی کۆمپانیا (Supplier)</label>
+              <select id="productSupplier">
+                <option value="">هەڵبژێرە...</option>
+              </select>
+            </div>
             <!-- جۆری کاڵا / بەش -->
             <div class="form-group">
               <label>جۆری کاڵا / بەش</label>
@@ -1906,7 +1926,13 @@
               <input type="date" id="productExpiryDate">
             </div>
             <div class="form-group full-width">
-              <label>وەسف</label>
+              <label class="pos-checkbox-label" style="gap:8px;color:var(--danger);font-weight:700">
+                <input type="checkbox" id="productSpecialList">
+                <span>⭐ بۆ لیستی تایبەت</span>
+              </label>
+            </div>
+            <div class="form-group full-width">
+              <label>وەسف / تێبینی لەسەر کاڵا</label>
               <textarea id="productDescription" placeholder="وەسفی بەرهەم..."></textarea>
             </div>
 
@@ -1941,9 +1967,25 @@
           </div>
         </form>
       </div>
-      <div class="modal-footer" style="justify-content:space-between">
-        <button class="btn btn-primary" onclick="document.getElementById('productForm').requestSubmit()">💾 پاشەکەوتکردن</button>
-        <button class="btn btn-outline" onclick="closeModal('productModal')">تەواو / داخستن</button>
+      <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <label class="pos-checkbox-label" style="font-size:12.5px">
+            <input type="checkbox" id="productClearOnSave" checked>
+            <span>بەتاڵکردنەوەی خانەکان</span>
+          </label>
+          <label class="pos-checkbox-label" style="font-size:12.5px">
+            <input type="checkbox" id="productAutoKeyboard" checked>
+            <span>گۆڕینی ئۆتۆماتیکی کیبۆرد</span>
+          </label>
+          <label class="pos-checkbox-label" style="font-size:12.5px">
+            <input type="checkbox" id="productConvertSetToUnit">
+            <span>گۆڕینی نرخی سێت بۆ دانە</span>
+          </label>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="document.getElementById('productForm').requestSubmit()">💾 پاشەکەوتکردن</button>
+          <button class="btn btn-outline" onclick="closeModal('productModal')">تەواو / داخستن</button>
+        </div>
       </div>
     </div>
   </div>

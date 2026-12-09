@@ -1377,6 +1377,12 @@ function generateProductBarcode() {
 function openAddProductModal() {
   document.getElementById('productId').value = '';
   document.getElementById('productForm').reset();
+  const unitEl = document.getElementById('productUnit');
+  if (unitEl) unitEl.value = 'دانە';
+  const specEl = document.getElementById('productSpecialList');
+  if (specEl) specEl.checked = false;
+  const clearEl = document.getElementById('productClearOnSave');
+  if (clearEl) clearEl.checked = true;
   document.getElementById('productQuantity').value = '0';
   document.getElementById('productBuyPriceIQD').value = '0';
   document.getElementById('productSellPriceIQD').value = '0';
@@ -1393,6 +1399,7 @@ function openAddProductModal() {
   updateProfitPreview();
   loadCategoriesDropdown('productCategory');
   loadBrandsDropdown('productBrand');
+  loadSuppliersDropdown('productSupplier');
   openModal('productModal');
   if (document.getElementById('productModal').classList.contains('product-inline-form')) {
     document.body.style.overflow = '';
@@ -1438,6 +1445,19 @@ async function quickDeleteCategory() {
 
 // ===== Brand Dropdown =====
 let _brandsCache = [];
+
+async function loadSuppliersDropdown(selectId) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+  try {
+    const res = await apiCall('/suppliers');
+    const items = (res && res.data) ? res.data : [];
+    select.innerHTML = '<option value="">هەڵبژێرە...</option>' +
+      items.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+  } catch (e) {
+    select.innerHTML = '<option value="">هەڵبژێرە...</option>';
+  }
+}
 
 async function loadBrandsDropdown(selectId) {
   const sel = document.getElementById(selectId);
@@ -1692,6 +1712,13 @@ async function editProduct(id) {
 
     await loadCategoriesDropdown('productCategory');
     document.getElementById('productCategory').value = p.category_id || '';
+    await loadSuppliersDropdown('productSupplier');
+    const supEl = document.getElementById('productSupplier');
+    if (supEl) supEl.value = p.supplier_id || '';
+    const unitEl = document.getElementById('productUnit');
+    if (unitEl) unitEl.value = p.unit || 'دانە';
+    const specEl = document.getElementById('productSpecialList');
+    if (specEl) specEl.checked = Boolean(p.special_list);
     
     openModal('productModal');
   } catch (err) {
@@ -1706,6 +1733,8 @@ async function saveProduct(e) {
   const id = document.getElementById('productId').value;
   const data = {
     name: document.getElementById('productName').value,
+    unit: document.getElementById('productUnit')?.value || 'دانە',
+    supplier_id: document.getElementById('productSupplier')?.value || null,
     category_id: document.getElementById('productCategory').value || null,
     model: document.getElementById('productModel').value,
     part_number: document.getElementById('productPartNumber').value,
@@ -1722,6 +1751,7 @@ async function saveProduct(e) {
     min_stock: parseInt(document.getElementById('productMinStock').value) || 5,
     location: document.getElementById('productLocation').value,
     expiry_date: document.getElementById('productExpiryDate').value || null,
+    special_list: Boolean(document.getElementById('productSpecialList')?.checked),
     description: document.getElementById('productDescription').value,
     photo: window._productPhotoBase64 || null
   };
@@ -1738,30 +1768,36 @@ async function saveProduct(e) {
       closeModal('productModal');
     } else {
       await apiCall('/products', 'POST', data);
-      showToast('✅ بەرهەم پاشەکەوت کرا - دەتوانیت بەرهەمی دواتر بنووسیت');
-      
-      // تەنیا بۆشاییەکان بەتاڵ بکەوە و بەشەکە دامەخە
-      document.getElementById('productId').value = '';
-      document.getElementById('productName').value = '';
-      document.getElementById('productModel').value = '';
-      document.getElementById('productPartNumber').value = '';
-      document.getElementById('productBarcode').value = '';
-      document.getElementById('productQuantity').value = '0';
-      document.getElementById('productBuyPriceIQD').value = '0';
-      document.getElementById('productSellPriceIQD').value = '0';
-      document.getElementById('productBuyPriceUSD').value = '0';
-      document.getElementById('productSellPriceUSD').value = '0';
-      document.getElementById('productWholesalePriceIQD').value = '0';
-      document.getElementById('productWholesalePriceUSD').value = '0';
-      document.getElementById('productSpecialPriceIQD').value = '0';
-      document.getElementById('productSpecialPriceUSD').value = '0';
-      document.getElementById('productMinStock').value = '5';
-      document.getElementById('productLocation').value = '';
-      document.getElementById('productExpiryDate').value = '';
-      document.getElementById('productDescription').value = '';
-      clearProductPhoto();
-      
-      updateProfitPreview();
+      const shouldClear = document.getElementById('productClearOnSave')?.checked !== false;
+      if (shouldClear) {
+        showToast('✅ بەرهەم پاشەکەوت کرا - دەتوانیت بەرهەمی دواتر بنووسیت');
+        document.getElementById('productId').value = '';
+        document.getElementById('productName').value = '';
+        if (document.getElementById('productUnit')) document.getElementById('productUnit').value = 'دانە';
+        if (document.getElementById('productSupplier')) document.getElementById('productSupplier').value = '';
+        if (document.getElementById('productSpecialList')) document.getElementById('productSpecialList').checked = false;
+        document.getElementById('productModel').value = '';
+        document.getElementById('productPartNumber').value = '';
+        document.getElementById('productBarcode').value = '';
+        document.getElementById('productQuantity').value = '0';
+        document.getElementById('productBuyPriceIQD').value = '0';
+        document.getElementById('productSellPriceIQD').value = '0';
+        document.getElementById('productBuyPriceUSD').value = '0';
+        document.getElementById('productSellPriceUSD').value = '0';
+        document.getElementById('productWholesalePriceIQD').value = '0';
+        document.getElementById('productWholesalePriceUSD').value = '0';
+        document.getElementById('productSpecialPriceIQD').value = '0';
+        document.getElementById('productSpecialPriceUSD').value = '0';
+        document.getElementById('productMinStock').value = '5';
+        document.getElementById('productLocation').value = '';
+        document.getElementById('productExpiryDate').value = '';
+        document.getElementById('productDescription').value = '';
+        clearProductPhoto();
+        updateProfitPreview();
+      } else {
+        showToast('✅ بەرهەم پاشەکەوت کرا');
+        closeModal('productModal');
+      }
       
       // ڕاستەوخۆ فوکەس بخەرەوە سەر ناوی بەرهەم بۆ نووسینی خێرا
       setTimeout(() => {
