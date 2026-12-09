@@ -1373,6 +1373,37 @@ function generateProductBarcode() {
   if (barcodeInput) barcodeInput.value = createRandomBarcodeValue();
 }
 
+function onProductUnitChange() {
+  const unit = document.getElementById('productUnit')?.value || 'دانە';
+  const cGroup = document.getElementById('productCartonsGroup');
+  const pGroup = document.getElementById('productPiecesPerCartonGroup');
+  const cLabel = document.getElementById('productCartonsLabel');
+  const pLabel = document.getElementById('productPiecesPerCartonLabel');
+  if (!cGroup || !pGroup) return;
+
+  const isCarton = /کارتۆن|سندوق/.test(unit);
+  const isPacket = !isCarton && /پاکەت/.test(unit);
+  const isSet = !isCarton && !isPacket && /سێت|طخم|دەرزەن/.test(unit);
+
+  if (isCarton || isPacket || isSet) {
+    cGroup.style.display = '';
+    pGroup.style.display = '';
+    if (isPacket) {
+      if (cLabel) cLabel.textContent = 'کۆی ژمارەی پاکەت';
+      if (pLabel) pLabel.textContent = 'دانە ناو پاکەت';
+    } else if (isSet) {
+      if (cLabel) cLabel.textContent = 'کۆی ژمارەی سێت';
+      if (pLabel) pLabel.textContent = 'دانە ناو سێت';
+    } else {
+      if (cLabel) cLabel.textContent = 'کۆی ژمارەی کارتۆن';
+      if (pLabel) pLabel.textContent = 'دانە ناو کارتۆن';
+    }
+  } else {
+    cGroup.style.display = 'none';
+    pGroup.style.display = 'none';
+  }
+}
+
 function recalcCartonPieces() {
   const cartons = parseInt(document.getElementById('productCartons')?.value) || 0;
   const perCarton = parseInt(document.getElementById('productPiecesPerCarton')?.value) || 0;
@@ -1390,6 +1421,7 @@ function openAddProductModal() {
   if (document.getElementById('productPiecesPerCarton')) document.getElementById('productPiecesPerCarton').value = '0';
   const unitEl = document.getElementById('productUnit');
   if (unitEl) unitEl.value = 'دانە';
+  onProductUnitChange();
   const specEl = document.getElementById('productSpecialList');
   if (specEl) specEl.checked = false;
   const clearEl = document.getElementById('productClearOnSave');
@@ -1747,6 +1779,7 @@ async function editProduct(id) {
     if (supEl) supEl.value = p.supplier_id || '';
     const unitEl = document.getElementById('productUnit');
     if (unitEl) unitEl.value = p.unit || 'دانە';
+    onProductUnitChange();
     const specEl = document.getElementById('productSpecialList');
     if (specEl) specEl.checked = Boolean(p.special_list);
     

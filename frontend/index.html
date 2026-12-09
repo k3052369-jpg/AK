@@ -1725,7 +1725,7 @@
             <div class="form-group">
               <label>یەکە (Unit)</label>
               <div style="display:flex;align-items:center;gap:6px">
-                <select id="productUnit" style="flex:1">
+                <select id="productUnit" style="flex:1" onchange="onProductUnitChange()">
                   <option value="دانە">دانە</option>
                   <option value="دانە و کارتۆن">دانە و کارتۆن</option>
                   <option value="دانە و پاکەت">دانە و پاکەت</option>
@@ -1822,17 +1822,17 @@
             <section class="product-entry-column product-entry-pricing">
               <h3>💰 ژمارە و نرخی کاڵا</h3>
               <div class="form-grid">
-            <div class="form-group">
-              <label>کۆی ژمارەی کارتۆن</label>
-              <input type="number" id="productCartons" value="0" min="0" oninput="recalcCartonPieces()">
+            <div class="form-group" id="productCartonsGroup" style="display:none">
+              <label id="productCartonsLabel">کۆی ژمارەی کارتۆن</label>
+              <input type="number" id="productCartons" value="0" min="0" onfocus="this.select()" oninput="recalcCartonPieces()">
             </div>
-            <div class="form-group">
-              <label>دانە ناو کارتۆن</label>
-              <input type="number" id="productPiecesPerCarton" value="0" min="0" oninput="recalcCartonPieces()">
+            <div class="form-group" id="productPiecesPerCartonGroup" style="display:none">
+              <label id="productPiecesPerCartonLabel">دانە ناو کارتۆن</label>
+              <input type="number" id="productPiecesPerCarton" value="0" min="0" onfocus="this.select()" oninput="recalcCartonPieces()">
             </div>
             <div class="form-group">
               <label>کۆی ژمارەی دانە</label>
-              <input type="number" id="productQuantity" value="0" min="0">
+              <input type="number" id="productQuantity" value="0" min="0" onfocus="this.select()">
             </div>
             <!-- Live Dollar to Dinar Automatic Conversion Card -->
             <div class="form-group full-width price-calc-card">
