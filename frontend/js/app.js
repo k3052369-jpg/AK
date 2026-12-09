@@ -1373,10 +1373,21 @@ function generateProductBarcode() {
   if (barcodeInput) barcodeInput.value = createRandomBarcodeValue();
 }
 
+function recalcCartonPieces() {
+  const cartons = parseInt(document.getElementById('productCartons')?.value) || 0;
+  const perCarton = parseInt(document.getElementById('productPiecesPerCarton')?.value) || 0;
+  const qtyEl = document.getElementById('productQuantity');
+  if (qtyEl && cartons > 0 && perCarton > 0) {
+    qtyEl.value = cartons * perCarton;
+  }
+}
+
 // Open Add Product Form
 function openAddProductModal() {
   document.getElementById('productId').value = '';
   document.getElementById('productForm').reset();
+  if (document.getElementById('productCartons')) document.getElementById('productCartons').value = '0';
+  if (document.getElementById('productPiecesPerCarton')) document.getElementById('productPiecesPerCarton').value = '0';
   const unitEl = document.getElementById('productUnit');
   if (unitEl) unitEl.value = 'دانە';
   const specEl = document.getElementById('productSpecialList');
@@ -1698,6 +1709,8 @@ async function editProduct(id) {
     document.getElementById('productModel').value = p.model || '';
     document.getElementById('productPartNumber').value = p.part_number || '';
     document.getElementById('productBarcode').value = p.barcode || '';
+    if (document.getElementById('productCartons')) document.getElementById('productCartons').value = p.cartons || 0;
+    if (document.getElementById('productPiecesPerCarton')) document.getElementById('productPiecesPerCarton').value = p.pieces_per_carton || 0;
     document.getElementById('productQuantity').value = p.quantity;
     document.getElementById('productBuyPriceIQD').value = p.buy_price_iqd;
     document.getElementById('productSellPriceIQD').value = p.sell_price_iqd;
@@ -1756,6 +1769,8 @@ async function saveProduct(e) {
     model: document.getElementById('productModel').value,
     part_number: document.getElementById('productPartNumber').value,
     barcode: document.getElementById('productBarcode').value,
+    cartons: parseInt(document.getElementById('productCartons')?.value) || 0,
+    pieces_per_carton: parseInt(document.getElementById('productPiecesPerCarton')?.value) || 0,
     quantity: parseInt(document.getElementById('productQuantity').value) || 0,
     buy_price_iqd: parseFloat(document.getElementById('productBuyPriceIQD').value) || 0,
     sell_price_iqd: parseFloat(document.getElementById('productSellPriceIQD').value) || 0,
@@ -1796,6 +1811,8 @@ async function saveProduct(e) {
         document.getElementById('productModel').value = '';
         document.getElementById('productPartNumber').value = '';
         document.getElementById('productBarcode').value = '';
+        if (document.getElementById('productCartons')) document.getElementById('productCartons').value = '0';
+        if (document.getElementById('productPiecesPerCarton')) document.getElementById('productPiecesPerCarton').value = '0';
         document.getElementById('productQuantity').value = '0';
         document.getElementById('productBuyPriceIQD').value = '0';
         document.getElementById('productSellPriceIQD').value = '0';

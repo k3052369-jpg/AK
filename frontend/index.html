@@ -1823,7 +1823,15 @@
               <h3>💰 ژمارە و نرخی کاڵا</h3>
               <div class="form-grid">
             <div class="form-group">
-              <label>دانە لە مەخزەن</label>
+              <label>کۆی ژمارەی کارتۆن</label>
+              <input type="number" id="productCartons" value="0" min="0" oninput="recalcCartonPieces()">
+            </div>
+            <div class="form-group">
+              <label>دانە ناو کارتۆن</label>
+              <input type="number" id="productPiecesPerCarton" value="0" min="0" oninput="recalcCartonPieces()">
+            </div>
+            <div class="form-group">
+              <label>کۆی ژمارەی دانە</label>
               <input type="number" id="productQuantity" value="0" min="0">
             </div>
             <!-- Live Dollar to Dinar Automatic Conversion Card -->
