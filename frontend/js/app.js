@@ -1379,6 +1379,12 @@ function onProductUnitChange() {
   const pGroup = document.getElementById('productPiecesPerCartonGroup');
   const cLabel = document.getElementById('productCartonsLabel');
   const pLabel = document.getElementById('productPiecesPerCartonLabel');
+  const setBarcodeGroup = document.getElementById('productSetBarcodeGroup');
+  const setBarcodeLabel = document.getElementById('productSetBarcodeLabel');
+  const setPricingCard = document.getElementById('productSetPricingCard');
+  const setPricingTitle = document.getElementById('productSetPricingTitle');
+  const setBuyTitle = document.getElementById('productSetBuyTitle');
+  const setSellTitle = document.getElementById('productSetSellTitle');
   if (!cGroup || !pGroup) return;
 
   const isCarton = /کارتۆن|سندوق/.test(unit);
@@ -1388,20 +1394,81 @@ function onProductUnitChange() {
   if (isCarton || isPacket || isSet) {
     cGroup.style.display = '';
     pGroup.style.display = '';
-    if (isPacket) {
-      if (cLabel) cLabel.textContent = 'کۆی ژمارەی پاکەت';
-      if (pLabel) pLabel.textContent = 'دانە ناو پاکەت';
-    } else if (isSet) {
-      if (cLabel) cLabel.textContent = 'کۆی ژمارەی سێت';
-      if (pLabel) pLabel.textContent = 'دانە ناو سێت';
-    } else {
-      if (cLabel) cLabel.textContent = 'کۆی ژمارەی کارتۆن';
-      if (pLabel) pLabel.textContent = 'دانە ناو کارتۆن';
-    }
+    if (setBarcodeGroup) setBarcodeGroup.style.display = '';
+    if (setPricingCard) setPricingCard.style.display = '';
+    const unitWord = isPacket ? 'پاکەت' : (isSet ? 'سێت' : 'کارتۆن');
+    if (cLabel) cLabel.textContent = `کۆی ژمارەی ${unitWord}`;
+    if (pLabel) pLabel.textContent = `دانە ناو ${unitWord}`;
+    if (setBarcodeLabel) setBarcodeLabel.textContent = `بارکۆدی ${unitWord}`;
+    if (setPricingTitle) setPricingTitle.textContent = `📦 نرخی ${unitWord} (حسابی سێت)`;
+    if (setBuyTitle) setBuyTitle.textContent = `📥 نرخی کڕین بە ${unitWord}`;
+    if (setSellTitle) setSellTitle.textContent = `📤 نرخی فرۆشتن بە ${unitWord}`;
   } else {
     cGroup.style.display = 'none';
     pGroup.style.display = 'none';
+    if (setBarcodeGroup) setBarcodeGroup.style.display = 'none';
+    if (setPricingCard) setPricingCard.style.display = 'none';
   }
+}
+
+function generateProductSetBarcode() {
+  const el = document.getElementById('productSetBarcode');
+  if (el) el.value = createRandomBarcodeValue();
+}
+
+function convertSetPrice(type, fromCurrency) {
+  if (type === 'buy') {
+    const rate = getExchangeRate();
+    const usdEl = document.getElementById('productSetBuyUSD');
+    const iqdEl = document.getElementById('productSetBuyIQD');
+    if (fromCurrency === 'usd' && usdEl && iqdEl) {
+      const usd = parseFloat(usdEl.value) || 0;
+      iqdEl.value = Math.round((usd / 100) * rate);
+    } else if (fromCurrency === 'iqd' && usdEl && iqdEl) {
+      const iqd = parseFloat(iqdEl.value) || 0;
+      usdEl.value = rate > 0 ? ((iqd / rate) * 100).toFixed(2) : '0';
+    }
+  }
+  recalcSetToUnitPrices();
+}
+
+function recalcSetToUnitPrices() {
+  const shouldConvert = document.getElementById('productConvertSetToUnit')?.checked;
+  const perCarton = parseInt(document.getElementById('productPiecesPerCarton')?.value) || 0;
+  if (!shouldConvert || perCarton <= 0) return;
+
+  const rate = getExchangeRate();
+  const setBuyUSD = parseFloat(document.getElementById('productSetBuyUSD')?.value) || 0;
+  const setBuyIQD = parseFloat(document.getElementById('productSetBuyIQD')?.value) || 0;
+  const setSellIQD = parseFloat(document.getElementById('productSetSellIQD')?.value) || 0;
+  const setWhlIQD = parseFloat(document.getElementById('productSetWholesaleIQD')?.value) || 0;
+  const setSpcIQD = parseFloat(document.getElementById('productSetSpecialIQD')?.value) || 0;
+
+  if (setBuyUSD > 0) {
+    document.getElementById('productBuyPriceUSD').value = (setBuyUSD / perCarton).toFixed(2);
+    document.getElementById('productBuyPriceIQD').value = Math.round(((setBuyUSD / perCarton) / 100) * rate);
+  } else if (setBuyIQD > 0) {
+    const unitIqd = Math.round(setBuyIQD / perCarton);
+    document.getElementById('productBuyPriceIQD').value = unitIqd;
+    document.getElementById('productBuyPriceUSD').value = rate > 0 ? ((unitIqd / rate) * 100).toFixed(2) : '0';
+  }
+
+  if (setSellIQD > 0) {
+    const unitSell = Math.round(setSellIQD / perCarton);
+    document.getElementById('productSellPriceIQD').value = unitSell;
+    document.getElementById('productSellPriceUSD').value = rate > 0 ? ((unitSell / rate) * 100).toFixed(2) : '0';
+  }
+  if (setWhlIQD > 0) {
+    const unitWhl = Math.round(setWhlIQD / perCarton);
+    document.getElementById('productWholesalePriceIQD').value = unitWhl;
+    document.getElementById('productWholesalePriceUSD').value = rate > 0 ? ((unitWhl / rate) * 100).toFixed(2) : '0';
+  }
+  if (setSpcIQD > 0) {
+    const unitSpc = Math.round(setSpcIQD / perCarton);
+    document.getElementById('productSpecialPriceIQD').value = unitSpc;
+    document.getElementById('productSpecialPriceUSD').value = rate > 0 ? ((unitSpc / rate) * 100).toFixed(2) : '0';
+  }
+  updateProfitPreview();
 }
 
 function recalcCartonPieces() {
@@ -1411,6 +1478,7 @@ function recalcCartonPieces() {
   if (qtyEl && cartons > 0 && perCarton > 0) {
     qtyEl.value = cartons * perCarton;
   }
+  recalcSetToUnitPrices();
 }
 
 // Open Add Product Form
@@ -1741,6 +1809,7 @@ async function editProduct(id) {
     document.getElementById('productModel').value = p.model || '';
     document.getElementById('productPartNumber').value = p.part_number || '';
     document.getElementById('productBarcode').value = p.barcode || '';
+    if (document.getElementById('productSetBarcode')) document.getElementById('productSetBarcode').value = p.set_barcode || '';
     if (document.getElementById('productCartons')) document.getElementById('productCartons').value = p.cartons || 0;
     if (document.getElementById('productPiecesPerCarton')) document.getElementById('productPiecesPerCarton').value = p.pieces_per_carton || 0;
     document.getElementById('productQuantity').value = p.quantity;
@@ -1802,6 +1871,7 @@ async function saveProduct(e) {
     model: document.getElementById('productModel').value,
     part_number: document.getElementById('productPartNumber').value,
     barcode: document.getElementById('productBarcode').value,
+    set_barcode: document.getElementById('productSetBarcode')?.value || '',
     cartons: parseInt(document.getElementById('productCartons')?.value) || 0,
     pieces_per_carton: parseInt(document.getElementById('productPiecesPerCarton')?.value) || 0,
     quantity: parseInt(document.getElementById('productQuantity').value) || 0,
