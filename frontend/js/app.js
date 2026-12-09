@@ -1446,6 +1446,22 @@ async function quickDeleteCategory() {
 // ===== Brand Dropdown =====
 let _brandsCache = [];
 
+function quickAddUnit() {
+  const name = prompt('ناوی یەکەی نوێ بنووسە:');
+  if (!name || !name.trim()) return;
+  const val = name.trim();
+  const sel = document.getElementById('productUnit');
+  if (!sel) return;
+  if (![...sel.options].some(o => o.value === val)) {
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = val;
+    sel.appendChild(opt);
+  }
+  sel.value = val;
+  showToast('✅ یەکەی نوێ زیادکرا');
+}
+
 async function loadSuppliersDropdown(selectId) {
   const select = document.getElementById(selectId);
   if (!select) return;
@@ -1693,7 +1709,8 @@ async function editProduct(id) {
     document.getElementById('productSpecialPriceUSD').value = p.sell_price_special_usd || 0;
     document.getElementById('productMinStock').value = p.min_stock;
     document.getElementById('productLocation').value = p.location || '';
-    document.getElementById('productExpiryDate').value = p.expiry_date ? String(p.expiry_date).slice(0, 10) : '';
+    const expEl = document.getElementById('productExpiryDate');
+    if (expEl) expEl.value = p.expiry_date ? String(p.expiry_date).slice(0, 10) : '';
     document.getElementById('productDescription').value = p.description || '';
     document.getElementById('productModalTitle').textContent = '✏️ دەستکاریکردنی بەرهەم';
 
@@ -1750,7 +1767,7 @@ async function saveProduct(e) {
     sell_price_special_usd: parseFloat(document.getElementById('productSpecialPriceUSD').value) || 0,
     min_stock: parseInt(document.getElementById('productMinStock').value) || 5,
     location: document.getElementById('productLocation').value,
-    expiry_date: document.getElementById('productExpiryDate').value || null,
+    expiry_date: document.getElementById('productExpiryDate')?.value || null,
     special_list: Boolean(document.getElementById('productSpecialList')?.checked),
     description: document.getElementById('productDescription').value,
     photo: window._productPhotoBase64 || null
@@ -1790,7 +1807,7 @@ async function saveProduct(e) {
         document.getElementById('productSpecialPriceUSD').value = '0';
         document.getElementById('productMinStock').value = '5';
         document.getElementById('productLocation').value = '';
-        document.getElementById('productExpiryDate').value = '';
+        if (document.getElementById('productExpiryDate')) document.getElementById('productExpiryDate').value = '';
         document.getElementById('productDescription').value = '';
         clearProductPhoto();
         updateProfitPreview();

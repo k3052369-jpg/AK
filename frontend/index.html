@@ -1724,15 +1724,40 @@
             <!-- یەکە (Unit) -->
             <div class="form-group">
               <label>یەکە (Unit)</label>
-              <select id="productUnit">
-                <option value="دانە">دانە</option>
-                <option value="سێت">سێت</option>
-                <option value="کارتۆن">کارتۆن</option>
-                <option value="بستە">بستە</option>
-                <option value="لیتر">لیتر</option>
-                <option value="مەتر">مەتر</option>
-                <option value="کیلۆ">کیلۆ</option>
-              </select>
+              <div style="display:flex;align-items:center;gap:6px">
+                <select id="productUnit" style="flex:1">
+                  <option value="دانە">دانە</option>
+                  <option value="دانە و کارتۆن">دانە و کارتۆن</option>
+                  <option value="دانە و پاکەت">دانە و پاکەت</option>
+                  <option value="پاکەت">پاکەت</option>
+                  <option value="مەتر">مەتر</option>
+                  <option value="کیلۆ">کیلۆ</option>
+                  <option value="تەن">تەن</option>
+                  <option value="لیتر">لیتر</option>
+                  <option value="بەرمیل">بەرمیل</option>
+                  <option value="گالۆن">گالۆن</option>
+                  <option value="سندوق">سندوق</option>
+                  <option value="کارتۆن">کارتۆن</option>
+                  <option value="تەنەکە">تەنەکە</option>
+                  <option value="دەبە">دەبە</option>
+                  <option value="شیت">شیت</option>
+                  <option value="عولبە">عولبە</option>
+                  <option value="دەرزەن">دەرزەن</option>
+                  <option value="طخم">طخم</option>
+                  <option value="لەفە">لەفە</option>
+                  <option value="دەستە">دەستە</option>
+                  <option value="کیسە">کیسە</option>
+                  <option value="پارچە">پارچە</option>
+                  <option value="دانە و سێت">دانە و سێت</option>
+                  <option value="پاکەت و کارتۆن">پاکەت و کارتۆن</option>
+                  <option value="مەتر و تۆپ">مەتر و تۆپ</option>
+                  <option value="شیت و پاکەت">شیت و پاکەت</option>
+                  <option value="دانە و دەرزەن">دانە و دەرزەن</option>
+                  <option value="کیلۆ و کارتۆن">کیلۆ و کارتۆن</option>
+                  <option value="دانە و تەبەق">دانە و تەبەق</option>
+                </select>
+                <button type="button" title="زیادکردنی یەکەی نوێ" onclick="quickAddUnit()" style="background:#3182ce;color:#fff;border:none;border-radius:6px;width:30px;height:30px;font-size:18px;cursor:pointer;flex-shrink:0">+</button>
+              </div>
             </div>
             <!-- ناوی کۆمپانیا -->
             <div class="form-group">
@@ -1920,10 +1945,6 @@
             <div class="form-group">
               <label>شوێنی مەخزەن</label>
               <input type="text" id="productLocation" placeholder="A-1-01">
-            </div>
-            <div class="form-group">
-              <label for="productExpiryDate">بەرواری بەسەرچوون (ئەگەر هەیە)</label>
-              <input type="date" id="productExpiryDate">
             </div>
             <div class="form-group full-width">
               <label class="pos-checkbox-label" style="gap:8px;color:var(--danger);font-weight:700">
