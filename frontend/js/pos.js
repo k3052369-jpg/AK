@@ -23,12 +23,15 @@ async function posApiCall(endpoint, method = 'GET', data = null) {
     const response = await fetch(`${API_BASE}${endpoint}`, options);
     const result = await response.json();
     if (!response.ok || !result.success) {
+      if (response.status >= 500 && typeof handleMockApi === 'function') {
+        return handleMockApi(endpoint, method, data);
+      }
       throw new Error(result.message || `Request failed (${response.status})`);
     }
     return result;
   } catch (err) {
-    // Fallback to app.js mock/offline API for GET or supported endpoints
-    if (typeof handleMockApi === 'function' && (method === 'GET' || endpoint === '/suppliers')) {
+    // Fallback to app.js mock/offline API when offline or server unreachable
+    if (typeof handleMockApi === 'function' && (method === 'GET' || endpoint.startsWith('/pos/') || endpoint === '/suppliers')) {
       return handleMockApi(endpoint, method, data);
     }
     throw err;

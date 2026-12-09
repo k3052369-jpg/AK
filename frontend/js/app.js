@@ -331,6 +331,88 @@ function handleMockApi(endpoint, method, data) {
     }
   }
 
+  // 6. POS Purchases & Supplier Balances (Offline / Static Fallback)
+  if (path === '/pos/purchases') {
+    let posPurchases = getLocalData('pos_purchases', []);
+    if (method === 'GET') {
+      return { success: true, data: posPurchases };
+    }
+    if (method === 'POST') {
+      const items = Array.isArray(data && data.items) ? data.items : [];
+      const supplierId = data && data.supplier_id ? Number(data.supplier_id) : null;
+      const paidAmount = Number((data && data.paid_amount) || 0);
+      const supplier = supplierId ? companies.find(c => Number(c.id) === supplierId) : null;
+      const totalAmount = items.reduce((sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unit_cost) || 0), 0);
+      if (!items.length || totalAmount <= 0 || paidAmount > totalAmount) {
+        return { success: false, message: 'کۆی کڕین دروست نییە یان پارەدان لە کۆی کڕین زیاترە' };
+      }
+
+      // Update product stock & buy_price_iqd
+      items.forEach(it => {
+        const prod = products.find(p => Number(p.id) === Number(it.product_id));
+        if (prod) {
+          prod.quantity = (Number(prod.quantity) || 0) + (Number(it.quantity) || 0);
+          prod.buy_price_iqd = Number(it.unit_cost) || prod.buy_price_iqd || 0;
+        }
+      });
+      setLocalData('products', products);
+
+      const nextId = posPurchases.length ? Math.max(...posPurchases.map(p => Number(p.id) || 0)) + 1 : 1;
+      const newPurchase = {
+        id: nextId,
+        supplier_id: supplierId,
+        supplier_name: supplier ? supplier.name : 'بێ کۆمپانیا',
+        item_count: items.length,
+        items,
+        total_amount: totalAmount,
+        paid_amount: paidAmount,
+        notes: (data && data.notes) || '',
+        created_at: new Date().toISOString()
+      };
+      posPurchases.unshift(newPurchase);
+      setLocalData('pos_purchases', posPurchases);
+      return { success: true, data: newPurchase };
+    }
+  }
+
+  if (path === '/pos/suppliers/balances' && method === 'GET') {
+    const posPurchases = getLocalData('pos_purchases', []);
+    const supPayments = getLocalData('supplier_payments', []);
+    const balances = companies.map(c => {
+      const cid = Number(c.id);
+      const pur = posPurchases.filter(p => Number(p.supplier_id) === cid);
+      const pay = supPayments.filter(p => Number(p.supplier_id) === cid);
+      const totalPurchased = pur.reduce((s, p) => s + (Number(p.total_amount) || 0), 0);
+      const totalPaid = pur.reduce((s, p) => s + (Number(p.paid_amount) || 0), 0) +
+        pay.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const opening = Number(c.opening_balance_iqd || 0);
+      return {
+        id: c.id,
+        name: c.name,
+        phone: c.phone || '',
+        total_purchased: totalPurchased,
+        total_paid: totalPaid,
+        balance: opening + totalPurchased - totalPaid
+      };
+    });
+    return { success: true, data: balances };
+  }
+
+  const supPayMatch = path.match(/^\/pos\/suppliers\/(\d+)\/payments$/);
+  if (supPayMatch && method === 'POST') {
+    const sid = Number(supPayMatch[1]);
+    const supPayments = getLocalData('supplier_payments', []);
+    supPayments.unshift({
+      id: Date.now(),
+      supplier_id: sid,
+      amount: Number((data && data.amount) || 0),
+      notes: (data && data.notes) || '',
+      created_at: new Date().toISOString()
+    });
+    setLocalData('supplier_payments', supPayments);
+    return { success: true, message: 'پارەدانی کۆمپانیا تۆمارکرا' };
+  }
+
   return { success: true, data: [] };
 }
 
