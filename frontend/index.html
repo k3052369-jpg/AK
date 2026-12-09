@@ -454,9 +454,6 @@
           <div class="panel-header">
             <div class="panel-title">⚙️ لیستی بەرهەمەکان</div>
             <div class="btn-group">
-              <button class="btn btn-success" onclick="openProductRegistrationPage()">
-                ➕ ناساندنی کاڵای نوێ
-              </button>
               <button class="btn btn-outline" onclick="exportProductsToExcel()">
                 📊 هەناردە بۆ Excel
               </button>
@@ -840,7 +837,13 @@
         <div class="panel">
           <div class="panel-header"><div class="panel-title">📥 کڕین و زیادکردنی کاڵا بۆ مەخزەن</div></div>
           <form id="purchaseForm" class="pos-entry-form" onsubmit="recordPurchase(event)">
-            <div class="form-group"><label for="purchaseSupplier">کۆمپانیا</label><select id="purchaseSupplier"><option value="">بێ کۆمپانیا</option></select></div>
+            <div class="form-group">
+              <label for="purchaseSupplier">کۆمپانیا</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <select id="purchaseSupplier" style="flex:1"><option value="">بێ کۆمپانیا</option></select>
+                <button type="button" title="زیادکردنی کۆمپانیای نوێ" onclick="openQuickSupplierManager('purchaseSupplier')" style="background:#3182ce;color:#fff;border:none;border-radius:6px;width:32px;height:32px;font-size:18px;cursor:pointer;flex-shrink:0">+</button>
+              </div>
+            </div>
             <div id="purchaseItems" class="pos-line-items"></div>
             <button class="btn btn-outline btn-sm" type="button" onclick="addPurchaseItemRow()">➕ زیادکردنی کاڵای تر</button>
             <div class="form-group"><label for="purchasePaidAmount">پارەی دراو (IQD)</label><input id="purchasePaidAmount" type="number" min="0" step="0.01" value="0" required inputmode="decimal"></div>
@@ -1762,9 +1765,12 @@
             <!-- ناوی کۆمپانیا -->
             <div class="form-group">
               <label>ناوی کۆمپانیا (Supplier)</label>
-              <select id="productSupplier">
-                <option value="">هەڵبژێرە...</option>
-              </select>
+              <div style="display:flex;align-items:center;gap:6px">
+                <select id="productSupplier" style="flex:1">
+                  <option value="">هەڵبژێرە...</option>
+                </select>
+                <button type="button" title="زیادکردنی کۆمپانیای نوێ" onclick="openQuickSupplierManager('productSupplier')" style="background:#3182ce;color:#fff;border:none;border-radius:6px;width:30px;height:30px;font-size:18px;cursor:pointer;flex-shrink:0">+</button>
+              </div>
             </div>
             <!-- جۆری کاڵا / بەش -->
             <div class="form-group">
@@ -2585,6 +2591,74 @@
       <div class="modal-footer">
         <button class="btn btn-outline" onclick="closeModal('posSupplierPayModal')">داخستن</button>
         <button class="btn btn-primary" onclick="submitSupplierPayment()">💾 تۆمارکردنی پارەدان</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Supplier / Company Manager (زیادکردنی کۆمپانیا) -->
+  <div class="modal-overlay" id="quickSupplierManagerModal" onclick="if(event.target===this)closeModal('quickSupplierManagerModal')">
+    <div class="modal" style="max-width:960px;width:95%">
+      <div class="modal-header">
+        <h2>🏢 زیادکردنی کۆمپانیا</h2>
+        <button class="modal-close" onclick="closeModal('quickSupplierManagerModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="quickSupplierForm" onsubmit="saveQuickSupplier(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end;margin-bottom:14px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg)">
+          <div class="form-group">
+            <label>ناوی کۆمپانیا *</label>
+            <input type="text" id="quickSupName" required placeholder="ناوی کۆمپانیا...">
+          </div>
+          <div class="form-group">
+            <label>ژمارەی مۆبایل</label>
+            <input type="text" id="quickSupPhone" placeholder="0750..." style="direction:ltr;text-align:right">
+          </div>
+          <div class="form-group">
+            <label>ناونیشان</label>
+            <input type="text" id="quickSupAddress" placeholder="ناونیشان...">
+          </div>
+          <div class="form-group">
+            <label>تێبینی</label>
+            <input type="text" id="quickSupNotes" placeholder="تێبینی...">
+          </div>
+          <div class="form-group">
+            <label>کۆی قەرز دینار</label>
+            <input type="number" id="quickSupDebtIQD" value="0" min="0" step="250" onfocus="this.select()">
+          </div>
+          <div class="form-group">
+            <label>کۆی قەرز دۆلار</label>
+            <input type="number" id="quickSupDebtUSD" value="0" min="0" step="0.5" onfocus="this.select()">
+          </div>
+          <button type="submit" class="btn btn-success" style="height:40px;justify-content:center">💾 سەیڤ</button>
+        </form>
+
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+          <label style="font-weight:700;font-size:13px">گەڕان:</label>
+          <input type="search" id="quickSupSearch" placeholder="ناوی کۆمپانیا یان مۆبایل..." oninput="renderQuickSuppliersTable()" style="max-width:260px">
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('quickSupSearch').value='';renderQuickSuppliersTable()">پیشاندانی هەمووی</button>
+        </div>
+
+        <div class="table-container" style="max-height:360px;overflow-y:auto;border:1px solid var(--border);border-radius:10px">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ناوی کۆمپانیا</th>
+                <th>ناونیشان</th>
+                <th>ژمارەی مۆبایل</th>
+                <th>تێبینی</th>
+                <th>کۆی قەرز دینار</th>
+                <th>کۆی قەرز دۆلار</th>
+                <th>سڕینەوە</th>
+              </tr>
+            </thead>
+            <tbody id="quickSupTableBody">
+              <tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-light)">داتاکان باردەکرێن...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('quickSupplierManagerModal')">داخستن</button>
       </div>
     </div>
   </div>

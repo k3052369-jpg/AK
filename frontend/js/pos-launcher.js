@@ -864,6 +864,7 @@ function triggerSectionLoader(pageId) {
     case 'stocktaking': loadStocktaking(); break;
     case 'system-users': loadSystemUsers(); break;
     case 'expenses': if (typeof loadSafeExpenses === 'function') loadSafeExpenses(); break;
+    case 'purchases': if (typeof loadPurchasesPage === 'function') loadPurchasesPage(); break;
     case 'pos-sell': if (typeof initPosSellPage === 'function') initPosSellPage(); break;
   }
 }

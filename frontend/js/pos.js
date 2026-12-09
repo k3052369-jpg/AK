@@ -14,17 +14,25 @@ let barcodeStream = null;
 let barcodeScanActive = false;
 
 async function posApiCall(endpoint, method = 'GET', data = null) {
-  const headers = { 'Content-Type': 'application/json' };
-  const token = localStorage.getItem('autopart_auth_token');
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const options = { method, headers };
-  if (data !== null) options.body = JSON.stringify(data);
-  const response = await fetch(`${API_BASE}${endpoint}`, options);
-  const result = await response.json();
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || `Request failed (${response.status})`);
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('autopart_auth_token');
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const options = { method, headers };
+    if (data !== null) options.body = JSON.stringify(data);
+    const response = await fetch(`${API_BASE}${endpoint}`, options);
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || `Request failed (${response.status})`);
+    }
+    return result;
+  } catch (err) {
+    // Fallback to app.js mock/offline API for GET or supported endpoints
+    if (typeof handleMockApi === 'function' && (method === 'GET' || endpoint === '/suppliers')) {
+      return handleMockApi(endpoint, method, data);
+    }
+    throw err;
   }
-  return result;
 }
 
 function posEscape(value) {
@@ -177,16 +185,16 @@ async function recordCustomerPayment(event) {
 async function loadPurchaseFormData() {
   try {
     const [productsResult, suppliersResult] = await Promise.all([
-      posApiCall('/products?limit=10000'),
-      posApiCall('/suppliers')
+      posApiCall('/products?limit=10000').catch(() => (typeof apiCall === 'function' ? apiCall('/products?limit=10000') : { data: [] })),
+      (typeof apiCall === 'function' ? apiCall('/suppliers') : posApiCall('/suppliers')).catch(() => ({ data: [] }))
     ]);
-    posProducts = productsResult.data || [];
+    posProducts = (productsResult && productsResult.data) ? productsResult.data : [];
     posProductsLoaded = true;
-    posSuppliers = suppliersResult.data || [];
+    posSuppliers = (suppliersResult && suppliersResult.data) ? suppliersResult.data : [];
     const supplierSelect = document.getElementById('purchaseSupplier');
     if (supplierSelect) {
       supplierSelect.innerHTML = '<option value="">بێ کۆمپانیا</option>' +
-        (suppliersResult.data || []).map(supplier =>
+        posSuppliers.map(supplier =>
           `<option value="${supplier.id}">${posEscape(supplier.name)}</option>`
         ).join('');
     }
