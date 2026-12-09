@@ -367,6 +367,7 @@ function handleMockApi(endpoint, method, data) {
         total_amount: totalAmount,
         paid_amount: paidAmount,
         notes: (data && data.notes) || '',
+        purchased_at: new Date().toISOString(),
         created_at: new Date().toISOString()
       };
       posPurchases.unshift(newPurchase);

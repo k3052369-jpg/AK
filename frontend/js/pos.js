@@ -249,7 +249,7 @@ async function loadPurchasesPage() {
       <td>${formatNumber(purchase.item_count)}</td>
       <td>${formatNumber(purchase.total_amount)} IQD</td>
       <td>${formatNumber(purchase.paid_amount)} IQD</td>
-      <td>${posEscape(new Date(purchase.purchased_at).toLocaleDateString('ku-IQ'))}</td>
+      <td>${posEscape(new Date(purchase.purchased_at || purchase.created_at || Date.now()).toLocaleDateString('ku-IQ'))}</td>
     </tr>`).join('') : '<tr><td colspan="6" class="pos-empty">هیچ کڕینێک تۆمار نەکراوە</td></tr>';
     await loadSupplierBalances();
   } catch (err) {
@@ -341,7 +341,7 @@ async function loadExpenses() {
       <td>${posEscape(expense.category)}</td>
       <td>${posEscape(expense.description)}</td>
       <td>${formatNumber(expense.amount)} IQD</td>
-      <td>${posEscape(new Date(expense.spent_at).toLocaleDateString('ku-IQ'))}</td>
+      <td>${posEscape(new Date(expense.spent_at || expense.created_at || Date.now()).toLocaleDateString('ku-IQ'))}</td>
     </tr>`).join('') : '<tr><td colspan="4" class="pos-empty">هیچ خەرجییەک تۆمار نەکراوە</td></tr>';
   } catch (err) {
     showToast(err.message || 'هەڵە لە هێنانی خەرجییەکان', 'error');
@@ -392,7 +392,7 @@ async function loadReturnsPage() {
       <td>${formatNumber(item.quantity)}</td>
       <td>${formatNumber(item.refund_amount)} IQD</td>
       <td>${posEscape(item.customer_name || '-')}</td>
-      <td>${posEscape(new Date(item.returned_at).toLocaleDateString('ku-IQ'))}</td>
+      <td>${posEscape(new Date(item.returned_at || item.created_at || Date.now()).toLocaleDateString('ku-IQ'))}</td>
     </tr>`).join('') : '<tr><td colspan="6" class="pos-empty">هیچ کاڵایەک نەگەڕێندراوەتەوە</td></tr>';
   } catch (err) {
     showToast(err.message || 'هەڵە لە هێنانی گەڕاندنەوەکان', 'error');
