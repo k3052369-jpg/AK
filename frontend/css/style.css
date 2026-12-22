@@ -7698,3 +7698,109 @@ body.compact-mobile .quick-action-card {
   color: #93c5fd;
   border-color: #475569;
 }
+
+
+/* =============================================
+   120 FPS GPU-ACCELERATED SMOOTHNESS
+   ============================================= */
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.content,
+.table-container,
+.pos-table-wrap,
+.pos-sell-catalog-table-wrap,
+.pos-sell-cart-table-wrap,
+.rezz-chat-messages {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Promote key interactive surfaces to GPU compositor layers */
+.safe-pos-card,
+.safe-pos-tab,
+.btn,
+.pos-btn,
+.modal,
+.account-menu,
+.rezz-ai-widget,
+.rezz-ai-panel,
+.pos-page-morph-in {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.safe-pos-card {
+  will-change: transform;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+}
+
+.safe-pos-tab,
+.btn,
+.pos-btn,
+.pos-sell-cat-btn,
+.pos-sell-side-btn,
+.pos-sell-qty-btn,
+.dark-mode-toggle,
+.lang-switch-btn,
+.topbar-help-btn,
+.topbar-calc-btn {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.btn:active,
+.pos-btn:active,
+.pos-sell-qty-btn:active,
+.pos-sell-side-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.96);
+}
+
+.modal-overlay {
+  transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+.modal {
+  will-change: transform, opacity;
+  animation: smoothModalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes smoothModalIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.rezz-ai-panel.open {
+  animation: smoothModalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pos-page-morph-in {
+  animation: posPageMorphIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.toast {
+  will-change: transform, opacity;
+  animation: smoothToastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes smoothToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
