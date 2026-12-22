@@ -1191,7 +1191,7 @@
           <div class="pos-module-header">
             <div class="pos-module-title"><span>📑 وەسڵە کڕدراوەکان (کڕین لە کۆمپانیاکان)</span></div>
             <div class="pos-module-actions">
-              <button class="btn btn-primary btn-sm" onclick="switchPage('purchases')">➕ پسوڵەی کڕینی نوێ</button>
+              <button class="btn btn-success btn-sm" onclick="switchPage('purchases')">➕ زیادکردنی وەسڵ</button>
               <button class="btn btn-outline btn-sm" onclick="loadPurchaseInvoicesList()">🔄 نوێکردنەوە</button>
             </div>
           </div>
@@ -1201,10 +1201,57 @@
             <div class="pos-stat-box orange"><div class="stat-label">کۆی پارەی دراو</div><div class="stat-num" id="purchTotalPaid">0 د.ع</div></div>
             <div class="pos-stat-box red"><div class="stat-label">قەرزی کۆمپانیاکان</div><div class="stat-num" id="purchTotalRemaining">0 د.ع</div></div>
           </div>
+          <div class="pos-filter-bar" style="flex-wrap:wrap;gap:10px">
+            <div class="pos-filter-group">
+              <label>بە جۆری کڕین:</label>
+              <select id="purchTypeFilter" class="pos-filter-input" onchange="renderPurchaseInvoicesTable()">
+                <option value="all">هەمووی</option>
+                <option value="cash">نەقد</option>
+                <option value="credit">قەرز</option>
+              </select>
+            </div>
+            <div class="pos-filter-group">
+              <label>گەڕان بە ناوی کۆمپانیا:</label>
+              <div style="display:flex;align-items:center;gap:4px">
+                <input type="text" id="purchSupplierSearch" class="pos-filter-input" placeholder="ناوی کۆمپانیا..." oninput="renderPurchaseInvoicesTable()">
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('purchSupplierSearch').value='';renderPurchaseInvoicesTable()" title="پاککردنەوە">✕</button>
+              </div>
+            </div>
+            <div class="pos-filter-group">
+              <label>گەڕان بە ناو و بارکۆد:</label>
+              <div style="display:flex;align-items:center;gap:4px">
+                <input type="text" id="purchItemSearch" class="pos-filter-input" placeholder="ناوی کاڵا، بارکۆد یان ژ.وەسڵ..." oninput="renderPurchaseInvoicesTable()">
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('purchItemSearch').value='';renderPurchaseInvoicesTable()" title="پاککردنەوە">✕</button>
+              </div>
+            </div>
+            <div class="pos-filter-group">
+              <label>لە:</label>
+              <input type="date" id="purchDateFrom" class="pos-filter-input">
+              <label>بۆ:</label>
+              <input type="date" id="purchDateTo" class="pos-filter-input">
+              <button type="button" class="btn btn-primary btn-sm" onclick="renderPurchaseInvoicesTable()">🔍 گەڕان بە بەروار</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('purchDateFrom').value='';document.getElementById('purchDateTo').value='';renderPurchaseInvoicesTable()">هەمووی</button>
+            </div>
+          </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>ژ.پسوڵە</th><th>بەروار</th><th>کۆمپانیا / دابینکەر</th><th>ژمارەی کاڵا</th><th>کۆی نرخ (IQD)</th><th>پارەی دراو</th><th>ماوە بۆ کۆمپانیا</th><th>دۆخ</th><th>کردار</th></tr></thead>
-              <tbody id="purchaseInvoicesTableBody"><tr><td colspan="9" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ناوی کۆمپانیا</th>
+                  <th>ژمارەی وەسڵ</th>
+                  <th>وێنەی وەسڵ</th>
+                  <th>بەروار</th>
+                  <th>جۆری وەسڵ</th>
+                  <th>مجموع وەسڵ دینار</th>
+                  <th>مجموع وەسڵ دۆلار</th>
+                  <th>داشکاندن</th>
+                  <th>کرێی زیادە</th>
+                  <th>بینین</th>
+                  <th>سڕینەوە</th>
+                </tr>
+              </thead>
+              <tbody id="purchaseInvoicesTableBody"><tr><td colspan="12" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>

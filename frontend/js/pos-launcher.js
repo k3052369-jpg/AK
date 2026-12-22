@@ -1750,58 +1750,125 @@ async function loadPurchaseInvoicesList() {
     const res = await fetch('/api/pos/purchases');
     const json = await res.json();
     if (json.success && Array.isArray(json.data)) purchases = json.data;
-    else purchases = getPOSStorage('purchases_list', []);
+    else purchases = getPOSStorage('pos_purchases', getPOSStorage('purchases_list', []));
   } catch (e) {
-    purchases = getPOSStorage('purchases_list', []);
+    purchases = getPOSStorage('pos_purchases', getPOSStorage('purchases_list', []));
   }
 
   if (purchases.length === 0) {
     purchases = [
-      { id: 201, purchased_at: new Date().toISOString(), supplier_name: 'کۆمپانیای ئەڵمان پارت', total_amount: 1450000, paid_amount: 1450000, item_count: 5, notes: 'کڕینی کاش' },
-      { id: 202, purchased_at: new Date(Date.now() - 86400000).toISOString(), supplier_name: 'کۆمپانیای گۆڵدن ئۆتۆ', total_amount: 2200000, paid_amount: 1000000, item_count: 8, notes: 'پێشەکی دراوە' }
+      { id: 201, purchased_at: new Date().toISOString(), supplier_name: 'کۆمپانیای ئەڵمان پارت', total_amount: 1450000, paid_amount: 1450000, discount: 0, extra_fee: 0, item_count: 5, notes: 'کڕینی کاش' },
+      { id: 202, purchased_at: new Date(Date.now() - 86400000).toISOString(), supplier_name: 'کۆمپانیای گۆڵدن ئۆتۆ', total_amount: 2200000, paid_amount: 1000000, discount: 50000, extra_fee: 25000, item_count: 8, notes: 'پێشەکی دراوە' }
     ];
-    setPOSStorage('purchases_list', purchases);
+    setPOSStorage('pos_purchases', purchases);
   }
 
   cachedPurchasesList = purchases;
+  renderPurchaseInvoicesTable();
+}
+
+function renderPurchaseInvoicesTable() {
+  const tbody = document.getElementById('purchaseInvoicesTableBody');
+  if (!tbody) return;
+
+  const typeFilter = document.getElementById('purchTypeFilter')?.value || 'all';
+  const supSearch = (document.getElementById('purchSupplierSearch')?.value || '').trim().toLowerCase();
+  const itemSearch = (document.getElementById('purchItemSearch')?.value || '').trim().toLowerCase();
+  const dateFrom = document.getElementById('purchDateFrom')?.value || '';
+  const dateTo = document.getElementById('purchDateTo')?.value || '';
+  const rate = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) || 150000;
+
+  const filtered = cachedPurchasesList.filter(p => {
+    const tot = Number(p.total_amount) || 0;
+    const paid = Number(p.paid_amount) || 0;
+    const due = Math.max(0, tot - paid);
+    const isCredit = due > 0;
+
+    if (typeFilter === 'cash' && isCredit) return false;
+    if (typeFilter === 'credit' && !isCredit) return false;
+    if (supSearch && !String(p.supplier_name || '').toLowerCase().includes(supSearch)) return false;
+
+    if (itemSearch) {
+      const invNo = `#pur-${p.id} ${p.id}`.toLowerCase();
+      const notes = String(p.notes || '').toLowerCase();
+      const itemsMatch = Array.isArray(p.items) && p.items.some(it =>
+        String(it.product_name || it.name || it.barcode || '').toLowerCase().includes(itemSearch)
+      );
+      if (!invNo.includes(itemSearch) && !notes.includes(itemSearch) && !itemsMatch) return false;
+    }
+
+    const dStr = String(p.purchased_at || p.created_at || '').slice(0, 10);
+    if (dateFrom && dStr && dStr < dateFrom) return false;
+    if (dateTo && dStr && dStr > dateTo) return false;
+    return true;
+  });
 
   let totPurch = 0;
   let totPaid = 0;
   let totDue = 0;
 
-  tbody.innerHTML = purchases.map(p => {
-    const tot = Number(p.total_amount) || 0;
-    const paid = Number(p.paid_amount) || 0;
-    const due = Math.max(0, tot - paid);
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--text-light)">هیچ وەسڵێک نەدۆزرایەوە</td></tr>';
+  } else {
+    tbody.innerHTML = filtered.map((p, idx) => {
+      const tot = Number(p.total_amount) || 0;
+      const paid = Number(p.paid_amount) || 0;
+      const due = Math.max(0, tot - paid);
+      const totUsd = Number(p.total_usd || ((tot / rate) * 100));
+      const discount = Number(p.discount || 0);
+      const extraFee = Number(p.extra_fee || 0);
+      const dStr = String(p.purchased_at || p.created_at || '').slice(0, 10) || '-';
 
-    totPurch += tot;
-    totPaid += paid;
-    totDue += due;
+      totPurch += tot;
+      totPaid += paid;
+      totDue += due;
 
-    return `
-      <tr>
-        <td><strong>#PUR-${p.id}</strong></td>
-        <td>${String(p.purchased_at || '').slice(0, 10)}</td>
-        <td><strong>${p.supplier_name || 'کۆمپانیا'}</strong></td>
-        <td>${p.item_count || 1} بەرهەم</td>
-        <td style="color:#2563eb;font-weight:700">${tot.toLocaleString()} د.ع</td>
-        <td style="color:#16a34a;font-weight:700">${paid.toLocaleString()} د.ع</td>
-        <td style="color:${due > 0 ? '#dc2626' : '#64748b'};font-weight:700">${due > 0 ? due.toLocaleString() + ' د.ع' : '0'}</td>
-        <td>${due <= 0 ? '<span class="pos-badge success">تەواو دراوە</span>' : '<span class="pos-badge danger">قەرزدار</span>'}</td>
-        <td>
-          <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button class="btn btn-primary btn-sm" onclick="printPurchaseInvoice(${p.id}, 'a4')" title="چاپی A4">🖨️ A4</button>
-            <button class="btn btn-outline btn-sm" onclick="printPurchaseInvoice(${p.id}, 'thermal')" title="چاپی حراراتی 80mm">🧾 80mm</button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
+      const photoCell = p.photo
+        ? `<img src="${p.photo}" alt="وێنە" onclick="if(typeof openPhotoZoom==='function')openPhotoZoom('${p.photo}','#PUR-${p.id}')" style="width:36px;height:36px;object-fit:cover;border-radius:6px;cursor:zoom-in;border:1px solid var(--border)">`
+        : '<span style="color:var(--text-light)">—</span>';
 
-  if (document.getElementById('purchTotalCount')) document.getElementById('purchTotalCount').textContent = purchases.length;
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${p.supplier_name || 'بێ کۆمپانیا'}</strong></td>
+          <td><strong>#PUR-${p.id}</strong></td>
+          <td style="text-align:center">${photoCell}</td>
+          <td>${dStr}</td>
+          <td>${due <= 0 ? '<span class="pos-badge success">نەقد</span>' : '<span class="pos-badge danger">قەرز</span>'}</td>
+          <td style="color:#2563eb;font-weight:700">${tot.toLocaleString()} د.ع</td>
+          <td style="color:#16a34a;font-weight:700">$${totUsd.toFixed(2)}</td>
+          <td>${discount.toLocaleString()} د.ع</td>
+          <td>${extraFee.toLocaleString()} د.ع</td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" onclick="printPurchaseInvoice(${p.id}, 'a4')" title="بینین و چاپی A4">👁️ A4</button>
+              <button class="btn btn-outline btn-sm" onclick="printPurchaseInvoice(${p.id}, 'thermal')" title="چاپی 80mm">🧾</button>
+            </div>
+          </td>
+          <td>
+            <button class="btn btn-danger btn-sm" onclick="deletePurchaseInvoice(${p.id})" title="سڕینەوە">🗑️</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  if (document.getElementById('purchTotalCount')) document.getElementById('purchTotalCount').textContent = filtered.length;
   if (document.getElementById('purchTotalAmount')) document.getElementById('purchTotalAmount').textContent = `${totPurch.toLocaleString()} د.ع`;
   if (document.getElementById('purchTotalPaid')) document.getElementById('purchTotalPaid').textContent = `${totPaid.toLocaleString()} د.ع`;
   if (document.getElementById('purchTotalRemaining')) document.getElementById('purchTotalRemaining').textContent = `${totDue.toLocaleString()} د.ع`;
+}
+
+async function deletePurchaseInvoice(id) {
+  if (!confirm(`دڵنیای لە سڕینەوەی وەسڵی #PUR-${id}؟`)) return;
+  try {
+    await fetch(`/api/pos/purchases/${id}`, { method: 'DELETE' });
+  } catch (e) {}
+  cachedPurchasesList = cachedPurchasesList.filter(p => String(p.id) !== String(id));
+  setPOSStorage('pos_purchases', cachedPurchasesList);
+  setPOSStorage('purchases_list', cachedPurchasesList);
+  renderPurchaseInvoicesTable();
+  if (typeof showToast === 'function') showToast('وەسڵی کڕین سڕایەوە');
 }
 
 async function printPurchaseInvoice(id, mode = 'a4') {
