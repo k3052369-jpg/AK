@@ -3595,3 +3595,205 @@ function resetSafeExpenseFilters() {
 function printSafeExpensesReport() {
   window.print();
 }
+
+// =============================================================================
+// Daily Closing Report (Z-Report) — ڕاپۆرتی داخستنی ڕۆژانە
+// =============================================================================
+let lastDailyClosingData = null;
+
+function openDailyClosingReport(dateStr) {
+  const today = new Date().toISOString().slice(0, 10);
+  const dateInput = document.getElementById('dailyClosingDate');
+  if (dateInput) dateInput.value = dateStr || dateInput.value || today;
+  const iqdInput = document.getElementById('dcActualIqd');
+  const usdInput = document.getElementById('dcActualUsd');
+  if (iqdInput) iqdInput.value = '';
+  if (usdInput) usdInput.value = '';
+  if (typeof openModal === 'function') openModal('dailyClosingModal');
+  loadDailyClosingReport();
+}
+
+function computeLocalDailyClosing(targetDate) {
+  const products = getPOSStorage('products', typeof INITIAL_PRODUCTS !== 'undefined' ? INITIAL_PRODUCTS : []);
+  const sales = getPOSStorage('sales', typeof cachedInvoicesList !== 'undefined' ? cachedInvoicesList : []);
+  const expenses = getPOSStorage('pos_expenses', []);
+  const costMap = {};
+  products.forEach(p => { costMap[p.id] = Number(p.buy_price_iqd) || 0; });
+
+  const sameDay = (raw) => {
+    if (!raw) return false;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10) === targetDate;
+    return d.toISOString().slice(0, 10) === targetDate;
+  };
+
+  let salesCount = 0;
+  let itemsSold = 0;
+  let salesTotal = 0;
+  let salesCash = 0;
+  let newDebts = 0;
+  let cogs = 0;
+
+  sales.forEach(s => {
+    if (!sameDay(s.sale_date || s.created_at)) return;
+    salesCount += 1;
+    const qty = Number(s.quantity) || 1;
+    itemsSold += qty;
+    const total = Number(s.total_price) || 0;
+    const paid = s.paid_amount !== undefined ? Number(s.paid_amount) : total;
+    salesTotal += total;
+    salesCash += paid;
+    if (total > paid) newDebts += (total - paid);
+    const unitCost = costMap[s.product_id];
+    cogs += unitCost !== undefined ? (unitCost * qty) : (total * 0.7);
+  });
+
+  let expensesTotal = 0;
+  let expensesCount = 0;
+  expenses.forEach(e => {
+    if (!sameDay(e.spent_at || e.date || e.created_at)) return;
+    expensesCount += 1;
+    expensesTotal += Number(e.amount_iqd || e.amount) || 0;
+  });
+
+  const grossProfit = Math.round(salesTotal - cogs);
+  const netProfit = Math.round(grossProfit - expensesTotal);
+  const expectedCashDrawer = Math.round(salesCash - expensesTotal);
+
+  return {
+    date: targetDate,
+    sales_count: salesCount,
+    items_sold: itemsSold,
+    sales_total: Math.round(salesTotal),
+    sales_cash_received: Math.round(salesCash),
+    new_debts: Math.round(newDebts),
+    cogs: Math.round(cogs),
+    gross_profit: grossProfit,
+    expenses_total: Math.round(expensesTotal),
+    expenses_count: expensesCount,
+    net_profit: netProfit,
+    debt_collections: 0,
+    supplier_payments: 0,
+    purchases_paid: 0,
+    refunds: 0,
+    expected_cash_drawer: expectedCashDrawer
+  };
+}
+
+async function loadDailyClosingReport() {
+  const dateInput = document.getElementById('dailyClosingDate');
+  const targetDate = (dateInput && dateInput.value) || new Date().toISOString().slice(0, 10);
+  let data = null;
+
+  try {
+    const url = `/api/pos/daily-closing?date=${encodeURIComponent(targetDate)}`;
+    const res = typeof apiFetch === 'function' ? await apiFetch(url) : await fetch(url).then(r => r.json());
+    if (res && res.success && res.data) {
+      data = res.data;
+    }
+  } catch (err) {
+    // Fallback to local POS cache if offline
+  }
+
+  const localData = computeLocalDailyClosing(targetDate);
+  if (!data || (data.sales_count === 0 && localData.sales_count > 0 && data.expenses_count === 0 && localData.expenses_count > 0)) {
+    data = localData;
+  } else if (data && data.sales_count === 0 && localData.sales_count > 0) {
+    data = localData;
+  }
+
+  lastDailyClosingData = data;
+  renderDailyClosingData(data);
+}
+
+function renderDailyClosingData(d) {
+  const fmt = (n) => `${Math.round(Number(n) || 0).toLocaleString()} د.ع`;
+  const setTxt = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+
+  setTxt('dcSalesTotal', fmt(d.sales_total));
+  setTxt('dcSalesMeta', `${d.sales_count} وەسڵ • کاش: ${fmt(d.sales_cash_received)}`);
+
+  const netPrefix = d.net_profit >= 0 ? '+' : '';
+  setTxt('dcNetProfit', `${netPrefix}${fmt(d.net_profit)}`);
+  setTxt('dcGrossProfit', `قازانجی گشتی: ${fmt(d.gross_profit)}`);
+
+  setTxt('dcExpensesTotal', fmt(d.expenses_total));
+  setTxt('dcExpensesMeta', `${d.expenses_count || 0} تۆمار`);
+
+  setTxt('dcNewDebts', fmt(d.new_debts));
+  setTxt('dcDebtCollections', `وەرگرتنەوەی قەرز: ${fmt(d.debt_collections)}`);
+
+  const expectedEl = document.getElementById('dcExpectedDrawer');
+  if (expectedEl) {
+    expectedEl.textContent = fmt(d.expected_cash_drawer);
+    expectedEl.dataset.raw = Math.round(Number(d.expected_cash_drawer) || 0);
+  }
+
+  const extraOut = (Number(d.supplier_payments) || 0) + (Number(d.purchases_paid) || 0) + (Number(d.refunds) || 0);
+  let breakdown = `کاشی فرۆشتن: ${fmt(d.sales_cash_received)} + وەرگرتنەوەی قەرز: ${fmt(d.debt_collections)} − خەرجی: ${fmt(d.expenses_total)}`;
+  if (extraOut > 0) breakdown += ` − پارەدانی تر/گەڕاوە: ${fmt(extraOut)}`;
+  setTxt('dcDrawerBreakdown', breakdown);
+
+  onDailyClosingCountChange();
+}
+
+function onDailyClosingCountChange() {
+  const expected = Number(document.getElementById('dcExpectedDrawer')?.dataset.raw) || 0;
+  const actIqd = Number(document.getElementById('dcActualIqd')?.value) || 0;
+  const actUsd = Number(document.getElementById('dcActualUsd')?.value) || 0;
+  const diffEl = document.getElementById('dcCountDiff');
+  if (!diffEl) return;
+
+  if (actIqd === 0 && actUsd === 0) {
+    diffEl.className = 'daily-closing-diff';
+    diffEl.textContent = 'بڕی ناو سندوق بنووسە بۆ بەراوردکردن لەگەڵ سندوقی چاوەڕوانکراو';
+    return;
+  }
+
+  const rate100 = typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+  const counted = actIqd + Math.round(actUsd * (rate100 / 100));
+  const diff = counted - expected;
+
+  if (diff === 0) {
+    diffEl.className = 'daily-closing-diff is-match';
+    diffEl.textContent = `✅ سندوق تەواو و هاوتایە (${counted.toLocaleString()} د.ع)`;
+  } else if (diff > 0) {
+    diffEl.className = 'daily-closing-diff is-over';
+    diffEl.textContent = `➕ زیادی هەیە لە سندوق: +${diff.toLocaleString()} د.ع (ژمێردراو: ${counted.toLocaleString()} د.ع)`;
+  } else {
+    diffEl.className = 'daily-closing-diff is-short';
+    diffEl.textContent = `⚠️ کەمی هەیە لە سندوق: ${diff.toLocaleString()} د.ع (ژمێردراو: ${counted.toLocaleString()} د.ع)`;
+  }
+}
+
+function printDailyClosingReport() {
+  const d = lastDailyClosingData;
+  if (!d) return;
+  const fmt = (n) => `${Math.round(Number(n) || 0).toLocaleString()} د.ع`;
+  const w = window.open('', '_blank', 'width=420,height=640');
+  if (!w) { window.print(); return; }
+  w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ckb"><head><meta charset="utf-8"><title>Daily Closing Report - ${d.date}</title>
+    <style>
+      body{font-family:Tahoma,Arial,sans-serif;padding:18px;color:#0f172a;font-size:13px}
+      h2{text-align:center;margin:0 0 6px}
+      .sub{text-align:center;color:#475569;margin-bottom:14px;font-size:12px}
+      .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #cbd5e1}
+      .total{font-weight:800;font-size:15px;border-top:2px solid #0f172a;border-bottom:none;margin-top:8px;padding-top:10px}
+    </style></head><body>
+    <h2>📊 ڕاپۆرتی داخستنی ڕۆژانە</h2>
+    <div class="sub">بەروار: ${d.date} | کاتی چاپ: ${new Date().toLocaleTimeString()}</div>
+    <div class="row"><span>فرۆشتنی ئەمڕۆ (${d.sales_count} وەسڵ):</span><strong>${fmt(d.sales_total)}</strong></div>
+    <div class="row"><span>کاشی وەرگیراو لە فرۆشتن:</span><strong>${fmt(d.sales_cash_received)}</strong></div>
+    <div class="row"><span>قەرزی نوێی ئەمڕۆ:</span><strong>${fmt(d.new_debts)}</strong></div>
+    <div class="row"><span>وەرگرتنەوەی قەرز:</span><strong>${fmt(d.debt_collections)}</strong></div>
+    <div class="row"><span>قازانجی گشتی (Gross):</span><strong>${fmt(d.gross_profit)}</strong></div>
+    <div class="row"><span>خەرجییەکانی ئەمڕۆ (${d.expenses_count || 0}):</span><strong>-${fmt(d.expenses_total)}</strong></div>
+    <div class="row"><span>قازانجی سافی ئەمڕۆ (Net):</span><strong>${fmt(d.net_profit)}</strong></div>
+    <div class="row total"><span>سندوقی کاشی چاوەڕوانکراو:</span><strong>${fmt(d.expected_cash_drawer)}</strong></div>
+    <script>window.onload=function(){window.print();}<\/script>
+    </body></html>`);
+  w.document.close();
+}

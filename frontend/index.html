@@ -155,6 +155,9 @@
             <span>دینار</span>
           </div>
         </div>
+        <button type="button" class="topbar-closing-btn" onclick="openDailyClosingReport()" title="ڕاپۆرتی داخستنی ڕۆژانە (Z-Report)">
+          📊 داخستنی ڕۆژانە
+        </button>
         <button class="topbar-calc-btn" onclick="openModal('quickConverterModal')" title="حاسیبەی خێرای دۆلار بۆ دینار">
           🧮 حاسیبە
         </button>
@@ -1074,7 +1077,10 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>🪙 پارەوەرگرتن لە کاشێر و داخستنی شیفت</span></div>
-            <div class="pos-module-actions"><button class="btn btn-outline btn-sm" onclick="calcCashierHandover()">🔄 هەژمارکردنەوەی داهات</button></div>
+            <div class="pos-module-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openDailyClosingReport()">📊 ڕاپۆرتی داخستنی ڕۆژانە</button>
+              <button class="btn btn-outline btn-sm" onclick="calcCashierHandover()">🔄 هەژمارکردنەوەی داهات</button>
+            </div>
           </div>
           <div style="display:grid;grid-template-columns:1.2fr 1.8fr;gap:20px">
             <div style="background:var(--bg);padding:16px;border-radius:8px;border:1px solid var(--border)">
@@ -2843,6 +2849,95 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="closeModal('altPartsModal')">داخستن</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Daily Closing Report Modal (Z-Report) -->
+  <div class="modal-overlay" id="dailyClosingModal">
+    <div class="modal modal-lg daily-closing-modal">
+      <div class="modal-header">
+        <h2>📊 ڕاپۆرتی داخستنی ڕۆژانە (Daily Closing Report)</h2>
+        <button class="modal-close" onclick="closeModal('dailyClosingModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="daily-closing-toolbar">
+          <div class="daily-closing-date-wrap">
+            <label for="dailyClosingDate">📅 بەروار:</label>
+            <input type="date" id="dailyClosingDate" class="pos-filter-input" onchange="loadDailyClosingReport()">
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadDailyClosingReport()">🔄 نوێکردنەوە</button>
+        </div>
+
+        <div class="daily-closing-grid">
+          <div class="daily-closing-card dc-blue">
+            <div class="dc-label">🛒 فرۆشتنی ئەمڕۆ</div>
+            <div class="dc-value" id="dcSalesTotal">0 د.ع</div>
+            <div class="dc-sub" id="dcSalesMeta">0 وەسڵ • کاش: 0 د.ع</div>
+          </div>
+          <div class="daily-closing-card dc-green">
+            <div class="dc-label">📈 قازانجی ئەمڕۆ (Net)</div>
+            <div class="dc-value" id="dcNetProfit">0 د.ع</div>
+            <div class="dc-sub" id="dcGrossProfit">قازانجی گشتی: 0 د.ع</div>
+          </div>
+          <div class="daily-closing-card dc-red">
+            <div class="dc-label">💸 خەرجییەکانی ئەمڕۆ</div>
+            <div class="dc-value" id="dcExpensesTotal">0 د.ع</div>
+            <div class="dc-sub" id="dcExpensesMeta">0 تۆمار</div>
+          </div>
+          <div class="daily-closing-card dc-amber">
+            <div class="dc-label">📒 قەرزی نوێی ئەمڕۆ</div>
+            <div class="dc-value" id="dcNewDebts">0 د.ع</div>
+            <div class="dc-sub" id="dcDebtCollections">وەرگرتنەوەی قەرز: 0 د.ع</div>
+          </div>
+        </div>
+
+        <div class="daily-drawer-box">
+          <div class="daily-drawer-header">
+            <span>💵 پشکنینی سندوقی کاش پێش داخستن (Cash Drawer Check)</span>
+            <strong id="dcExpectedDrawer" class="dc-expected-amt">0 د.ع</strong>
+          </div>
+          <div class="daily-drawer-breakdown" id="dcDrawerBreakdown">
+            کاشی فرۆشتن: 0 د.ع + وەرگرتنەوەی قەرز: 0 د.ع − خەرجی: 0 د.ع
+          </div>
+          <div class="daily-drawer-inputs">
+            <div>
+              <label for="dcActualIqd">بڕی فیعلی ناو سندوق (دینار - IQD):</label>
+              <input type="number" id="dcActualIqd" class="pos-filter-input" placeholder="0" oninput="onDailyClosingCountChange()">
+            </div>
+            <div>
+              <label for="dcActualUsd">بڕی فیعلی ناو سندوق (دۆلار - USD):</label>
+              <input type="number" id="dcActualUsd" class="pos-filter-input" placeholder="0" oninput="onDailyClosingCountChange()">
+            </div>
+          </div>
+          <div id="dcCountDiff" class="daily-closing-diff">بڕی ناو سندوق بنووسە بۆ بەراوردکردن لەگەڵ سندوقی چاوەڕوانکراو</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="printDailyClosingReport()">🖨️ چاپی ڕاپۆرت</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('dailyClosingModal'); handlePosModule('pos-cashier-handover');">🪙 تەسلیماتی کاشێر</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('dailyClosingModal')">داخستن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Add Item Modal (Unit / Category / Brand / Country) -->
+  <div class="modal-overlay" id="quickAddModal" dir="rtl">
+    <div class="modal quick-add-modal">
+      <div class="modal-header quick-add-header">
+        <h2 id="quickAddModalTitle">➕ زیادکردنی نوێ</h2>
+        <button type="button" class="modal-close" onclick="closeQuickAddModal()">&times;</button>
+      </div>
+      <form id="quickAddForm" onsubmit="submitQuickAddModal(event)">
+        <div class="modal-body quick-add-body">
+          <label id="quickAddLabel" for="quickAddInput" class="quick-add-label">ناوی نوێ بنووسە:</label>
+          <input type="text" id="quickAddInput" class="quick-add-input" autocomplete="off" placeholder="لێرە بنووسە...">
+          <div id="quickAddError" class="quick-add-error" style="display:none;"></div>
+        </div>
+        <div class="modal-footer quick-add-footer">
+          <button type="submit" id="quickAddSaveBtn" class="btn btn-primary quick-add-save">💾 پاشەکەوتکردن</button>
+          <button type="button" class="btn btn-outline quick-add-cancel" onclick="closeQuickAddModal()">پاشگەزبوونەوە</button>
+        </div>
+      </form>
     </div>
   </div>
 </body>

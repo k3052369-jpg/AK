@@ -456,6 +456,95 @@ router.get('/cash-summary', async (req, res) => {
   }
 });
 
+// Daily Closing Report (Z-Report) for a single date (defaults to today)
+router.get('/daily-closing', async (req, res) => {
+  try {
+    const targetDate = (req.query.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const [
+      [salesRows],
+      [paymentRows],
+      [supplierPaymentRows],
+      [purchaseRows],
+      [expenseRows],
+      [returnRows]
+    ] = await Promise.all([
+      db.query(
+        `SELECT
+           COUNT(*) AS sales_count,
+           COALESCE(SUM(s.quantity), 0) AS items_sold,
+           COALESCE(SUM(s.total_price), 0) AS sales_total,
+           COALESCE(SUM(COALESCE(s.paid_amount, s.total_price)), 0) AS sales_cash_received,
+           COALESCE(SUM(GREATEST(s.total_price - COALESCE(s.paid_amount, s.total_price), 0)), 0) AS new_debts,
+           COALESCE(SUM(COALESCE(p.buy_price_iqd, 0) * COALESCE(s.quantity, 1)), 0) AS cogs
+         FROM sales s
+         LEFT JOIN products p ON s.product_id = p.id
+         WHERE DATE(s.sale_date) = ?`,
+        [targetDate]
+      ),
+      db.query(
+        `SELECT COALESCE(SUM(cp.amount), 0) AS total FROM customer_payments cp WHERE DATE(cp.paid_at) = ?`,
+        [targetDate]
+      ),
+      db.query(
+        `SELECT COALESCE(SUM(sp.amount), 0) AS total FROM supplier_payments sp WHERE DATE(sp.paid_at) = ?`,
+        [targetDate]
+      ),
+      db.query(
+        `SELECT COALESCE(SUM(p.paid_amount), 0) AS total FROM pos_purchases p WHERE DATE(p.purchased_at) = ?`,
+        [targetDate]
+      ),
+      db.query(
+        `SELECT COUNT(*) AS expenses_count, COALESCE(SUM(e.amount), 0) AS total FROM pos_expenses e WHERE DATE(e.spent_at) = ?`,
+        [targetDate]
+      ),
+      db.query(
+        `SELECT COALESCE(SUM(r.refund_amount), 0) AS total FROM sales_returns r WHERE DATE(r.returned_at) = ?`,
+        [targetDate]
+      )
+    ]);
+
+    const s = salesRows[0] || {};
+    const salesTotal = Number(s.sales_total) || 0;
+    const salesCash = Number(s.sales_cash_received) || 0;
+    const newDebts = Number(s.new_debts) || 0;
+    const cogs = Number(s.cogs) || 0;
+    const grossProfit = salesTotal - cogs;
+    const expensesTotal = Number(expenseRows[0]?.total) || 0;
+    const expensesCount = Number(expenseRows[0]?.expenses_count) || 0;
+    const debtCollections = Number(paymentRows[0]?.total) || 0;
+    const supplierPayments = Number(supplierPaymentRows[0]?.total) || 0;
+    const purchasesPaid = Number(purchaseRows[0]?.total) || 0;
+    const refunds = Number(returnRows[0]?.total) || 0;
+    const netProfit = grossProfit - expensesTotal;
+    const expectedCashDrawer = salesCash + debtCollections - expensesTotal - supplierPayments - purchasesPaid - refunds;
+
+    res.json({
+      success: true,
+      data: {
+        date: targetDate,
+        sales_count: Number(s.sales_count) || 0,
+        items_sold: Number(s.items_sold) || 0,
+        sales_total: salesTotal,
+        sales_cash_received: salesCash,
+        new_debts: newDebts,
+        cogs,
+        gross_profit: grossProfit,
+        expenses_total: expensesTotal,
+        expenses_count: expensesCount,
+        net_profit: netProfit,
+        debt_collections: debtCollections,
+        supplier_payments: supplierPayments,
+        purchases_paid: purchasesPaid,
+        refunds,
+        expected_cash_drawer: expectedCashDrawer
+      }
+    });
+  } catch (err) {
+    console.error('Error generating daily closing report:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە دروستکردنی ڕاپۆرتی داخستنی ڕۆژانە' });
+  }
+});
+
 router.get('/settings', async (req, res) => {
   try {
     const [rows] = await db.query('SELECT setting_key, setting_value FROM pos_settings ORDER BY setting_key');

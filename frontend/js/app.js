@@ -1640,21 +1640,114 @@ function openAddProductModal() {
 }
 
 // ===== Quick Add/Delete helpers =====
+let _quickAddConfig = null;
 
-async function quickAddCategory() {
-  const name = prompt('ناوی جۆری نوێ بنووسە:');
-  if (!name || !name.trim()) return;
-  try {
-    await apiCall('/categories', 'POST', { name: name.trim() });
-    showToast('✅ جۆر زیادکرا');
-  } catch(e) {
-    // store locally if API fails
-    const cats = JSON.parse(localStorage.getItem('local_categories') || '[]');
-    cats.push({ id: 'local_' + Date.now(), name: name.trim() });
-    localStorage.setItem('local_categories', JSON.stringify(cats));
-    showToast('✅ جۆر زیادکرا (ئۆفلاین)');
+function openQuickAddModal({ title, label, placeholder, selectId, onSave }) {
+  _quickAddConfig = { selectId, onSave };
+  const titleEl = document.getElementById('quickAddModalTitle');
+  const labelEl = document.getElementById('quickAddLabel');
+  const inputEl = document.getElementById('quickAddInput');
+  const errEl = document.getElementById('quickAddError');
+
+  if (titleEl) titleEl.textContent = title || '➕ زیادکردنی نوێ';
+  if (labelEl) labelEl.textContent = label || 'ناوی نوێ بنووسە:';
+  if (inputEl) {
+    inputEl.value = '';
+    inputEl.placeholder = placeholder || 'لێرە بنووسە...';
   }
-  await loadCategoriesDropdown('productCategory');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.style.display = 'none';
+  }
+
+  if (typeof openModal === 'function') openModal('quickAddModal');
+  setTimeout(() => { if (inputEl) inputEl.focus(); }, 60);
+}
+
+function closeQuickAddModal() {
+  _quickAddConfig = null;
+  if (typeof closeModal === 'function') closeModal('quickAddModal');
+}
+
+function showQuickAddError(msg) {
+  const errEl = document.getElementById('quickAddError');
+  const inputEl = document.getElementById('quickAddInput');
+  if (errEl) {
+    errEl.textContent = msg;
+    errEl.style.display = 'block';
+  }
+  if (inputEl) inputEl.focus();
+}
+
+function selectDropdownOptionByName(selectId, name, createdId) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const target = name.trim().toLowerCase();
+  const match = [...sel.options].find(o => {
+    if (createdId !== undefined && createdId !== null && String(o.value) === String(createdId)) return true;
+    return o.value !== '' && (o.textContent.trim().toLowerCase() === target || o.value.trim().toLowerCase() === target);
+  });
+  if (match) sel.value = match.value;
+}
+
+async function submitQuickAddModal(event) {
+  if (event) event.preventDefault();
+  if (!_quickAddConfig) return;
+
+  const inputEl = document.getElementById('quickAddInput');
+  const saveBtn = document.getElementById('quickAddSaveBtn');
+  const val = (inputEl ? inputEl.value : '').trim();
+
+  if (!val) {
+    showQuickAddError('⚠️ تکایە ناوێک بنووسە، نابێت بەتاڵ بێت!');
+    return;
+  }
+
+  const { selectId, onSave } = _quickAddConfig;
+  const sel = selectId ? document.getElementById(selectId) : null;
+  if (sel) {
+    const lower = val.toLowerCase();
+    const isDup = [...sel.options].some(o =>
+      o.value !== '' && (o.textContent.trim().toLowerCase() === lower || o.value.trim().toLowerCase() === lower)
+    );
+    if (isDup) {
+      showQuickAddError('⚠️ ئەم ناوە پێشتر هەیە، تکایە ناوێکی تر بنووسە!');
+      return;
+    }
+  }
+
+  if (saveBtn) saveBtn.disabled = true;
+  try {
+    await onSave(val);
+    closeQuickAddModal();
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
+}
+
+function quickAddCategory() {
+  openQuickAddModal({
+    title: '➕ زیادکردنی جۆری نوێ',
+    label: 'ناوی جۆری نوێ بنووسە:',
+    placeholder: 'نموونە: فیلتەر، بریک، ڕۆن...',
+    selectId: 'productCategory',
+    onSave: async (val) => {
+      let createdId = null;
+      try {
+        const res = await apiCall('/categories', 'POST', { name: val });
+        createdId = res && res.data && res.data.id ? res.data.id : null;
+        showToast('✅ جۆر زیادکرا');
+      } catch (e) {
+        const cats = JSON.parse(localStorage.getItem('local_categories') || '[]');
+        createdId = 'local_' + Date.now();
+        cats.push({ id: createdId, name: val });
+        localStorage.setItem('local_categories', JSON.stringify(cats));
+        showToast('✅ جۆر زیادکرا (ئۆفلاین)');
+      }
+      await loadCategoriesDropdown('productCategory');
+      selectDropdownOptionByName('productCategory', val, createdId);
+    }
+  });
 }
 
 async function quickDeleteCategory() {
@@ -1680,19 +1773,24 @@ async function quickDeleteCategory() {
 let _brandsCache = [];
 
 function quickAddUnit() {
-  const name = prompt('ناوی یەکەی نوێ بنووسە:');
-  if (!name || !name.trim()) return;
-  const val = name.trim();
-  const sel = document.getElementById('productUnit');
-  if (!sel) return;
-  if (![...sel.options].some(o => o.value === val)) {
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = val;
-    sel.appendChild(opt);
-  }
-  sel.value = val;
-  showToast('✅ یەکەی نوێ زیادکرا');
+  openQuickAddModal({
+    title: '➕ زیادکردنی یەکەی نوێ',
+    label: 'ناوی یەکەی نوێ بنووسە:',
+    placeholder: 'نموونە: دانە، کارتۆن، دەرزەن...',
+    selectId: 'productUnit',
+    onSave: (val) => {
+      const sel = document.getElementById('productUnit');
+      if (!sel) return;
+      if (![...sel.options].some(o => o.value.trim().toLowerCase() === val.toLowerCase())) {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+      }
+      sel.value = val;
+      showToast('✅ یەکەی نوێ زیادکرا');
+    }
+  });
 }
 
 let _quickSupplierTargetSelectId = null;
@@ -1845,19 +1943,29 @@ async function loadBrandsDropdown(selectId) {
   if (prev) sel.value = prev;
 }
 
-async function quickAddBrand() {
-  const name = prompt('ناوی براندی نوێ بنووسە:');
-  if (!name || !name.trim()) return;
-  try {
-    await apiCall('/brands', 'POST', { name: name.trim() });
-    showToast('✅ براند زیادکرا');
-  } catch(e) {
-    const brands = JSON.parse(localStorage.getItem('local_brands') || '[]');
-    brands.push({ id: 'local_' + Date.now(), name: name.trim() });
-    localStorage.setItem('local_brands', JSON.stringify(brands));
-    showToast('✅ براند زیادکرا (ئۆفلاین)');
-  }
-  await loadBrandsDropdown('productBrand');
+function quickAddBrand() {
+  openQuickAddModal({
+    title: '➕ زیادکردنی براندی نوێ',
+    label: 'ناوی براندی نوێ بنووسە:',
+    placeholder: 'نموونە: Toyota، Denso، Bosch...',
+    selectId: 'productBrand',
+    onSave: async (val) => {
+      let createdId = null;
+      try {
+        const res = await apiCall('/brands', 'POST', { name: val });
+        createdId = res && res.data && res.data.id ? res.data.id : null;
+        showToast('✅ براند زیادکرا');
+      } catch (e) {
+        const brands = JSON.parse(localStorage.getItem('local_brands') || '[]');
+        createdId = 'local_' + Date.now();
+        brands.push({ id: createdId, name: val });
+        localStorage.setItem('local_brands', JSON.stringify(brands));
+        showToast('✅ براند زیادکرا (ئۆفلاین)');
+      }
+      await loadBrandsDropdown('productBrand');
+      selectDropdownOptionByName('productBrand', val, createdId);
+    }
+  });
 }
 
 async function quickDeleteBrand() {
@@ -1880,14 +1988,22 @@ async function quickDeleteBrand() {
 
 // ===== Country quick-add =====
 function quickAddCountry() {
-  const name = prompt('ناوی ولاتی نوێ بنووسە (بە ئینگلیزی):');
-  if (!name || !name.trim()) return;
-  const sel = document.getElementById('productCountry');
-  const opt = document.createElement('option');
-  opt.value = name.trim();
-  opt.textContent = name.trim();
-  sel.appendChild(opt);
-  sel.value = name.trim();
+  openQuickAddModal({
+    title: '➕ زیادکردنی وڵاتی نوێ',
+    label: 'ناوی وڵاتی نوێ بنووسە (بە ئینگلیزی):',
+    placeholder: 'نموونە: Japan، Germany، Korea...',
+    selectId: 'productCountry',
+    onSave: (val) => {
+      const sel = document.getElementById('productCountry');
+      if (!sel) return;
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = val;
+      sel.appendChild(opt);
+      sel.value = val;
+      showToast('✅ وڵاتی نوێ زیادکرا');
+    }
+  });
 }
 
 // ===== Product Photo Handlers =====

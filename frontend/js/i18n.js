@@ -176,6 +176,8 @@
     '📄 ڕاپۆرتی هەژمار': { ar: '📄 كشف حساب', en: '📄 Account Statement' },
     'ژمارەی جێگرەوە / OEM (Alternative #)': { ar: 'أرقام البديل / OEM', en: 'Alternative / OEM Part #' },
     '🔄 جێگرەوەی بەردەست (Alternative Parts Finder)': { ar: '🔄 البدائل المتوفرة (Alternative Parts)', en: '🔄 Available Alternatives' },
+    '📊 داخستنی ڕۆژانە': { ar: '📊 الإغلاق اليومي', en: '📊 Daily Closing' },
+    '📊 ڕاپۆرتی داخستنی ڕۆژانە (Daily Closing Report)': { ar: '📊 تقرير الإغلاق اليومي (Z-Report)', en: '📊 Daily Closing Report (Z-Report)' },
     'ناوی جۆر': { ar: 'اسم الفئة', en: 'Category Name' },
     'وەسف': { ar: 'الوصف', en: 'Description' },
     'ژمارەی بەرهەم': { ar: 'عدد المنتجات', en: 'Product Count' },

@@ -8034,3 +8034,269 @@ tbody tr,
   font-size: 14px;
   color: var(--secondary);
 }
+
+/* ==================== DAILY CLOSING REPORT (Z-REPORT) ==================== */
+.topbar-closing-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(5, 150, 105, 0.22));
+  color: #065f46;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.topbar-closing-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22);
+}
+
+body.dark-mode .topbar-closing-btn {
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(6, 95, 70, 0.35));
+}
+
+.daily-closing-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.daily-closing-date-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.daily-closing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 640px) {
+  .daily-closing-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.daily-closing-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.daily-closing-card .dc-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-light);
+  margin-bottom: 6px;
+}
+
+.daily-closing-card .dc-value {
+  font-size: 20px;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.daily-closing-card .dc-sub {
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.daily-closing-card.dc-blue { border-inline-start: 4px solid #2563eb; }
+.daily-closing-card.dc-blue .dc-value { color: #2563eb; }
+.daily-closing-card.dc-green { border-inline-start: 4px solid #16a34a; }
+.daily-closing-card.dc-green .dc-value { color: #16a34a; }
+.daily-closing-card.dc-red { border-inline-start: 4px solid #dc2626; }
+.daily-closing-card.dc-red .dc-value { color: #dc2626; }
+.daily-closing-card.dc-amber { border-inline-start: 4px solid #d97706; }
+.daily-closing-card.dc-amber .dc-value { color: #d97706; }
+
+body.dark-mode .daily-closing-card.dc-blue .dc-value { color: #60a5fa; }
+body.dark-mode .daily-closing-card.dc-green .dc-value { color: #4ade80; }
+body.dark-mode .daily-closing-card.dc-red .dc-value { color: #f87171; }
+body.dark-mode .daily-closing-card.dc-amber .dc-value { color: #fbbf24; }
+
+.daily-drawer-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card-bg, #ffffff);
+}
+
+body.dark-mode .daily-drawer-box {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.daily-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.dc-expected-amt {
+  font-size: 18px;
+  color: #16a34a;
+}
+
+body.dark-mode .dc-expected-amt {
+  color: #4ade80;
+}
+
+.daily-drawer-breakdown {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 12px;
+}
+
+.daily-drawer-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.daily-drawer-inputs label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.daily-drawer-inputs input {
+  width: 100%;
+  font-weight: 800;
+}
+
+.daily-closing-diff {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--text-light);
+}
+
+.daily-closing-diff.is-match { background: #dcfce7; color: #15803d; }
+.daily-closing-diff.is-over { background: #eff6ff; color: #1d4ed8; }
+.daily-closing-diff.is-short { background: #fee2e2; color: #b91c1c; }
+
+/* ==================== QUICK ADD MODAL (DARK BLUE RTL) ==================== */
+.quick-add-modal {
+  max-width: 430px;
+  width: 92%;
+  background: linear-gradient(160deg, #0f172a 0%, #172554 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 22px 50px rgba(2, 6, 23, 0.65);
+  overflow: hidden;
+  direction: rtl;
+  text-align: right;
+}
+
+.quick-add-header {
+  background: rgba(30, 58, 138, 0.45);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+  padding: 14px 18px;
+}
+
+.quick-add-header h2 {
+  color: #f8fafc;
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.quick-add-header .modal-close {
+  color: #cbd5e1;
+}
+
+.quick-add-body {
+  padding: 18px;
+}
+
+.quick-add-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.quick-add-input {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(96, 165, 250, 0.4);
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.quick-add-input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.quick-add-input::placeholder {
+  color: #64748b;
+}
+
+.quick-add-error {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.quick-add-footer {
+  padding: 12px 18px 16px;
+  border-top: 1px solid rgba(59, 130, 246, 0.22);
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.quick-add-save {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #3b82f6;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.quick-add-cancel {
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #e2e8f0;
+  background: rgba(30, 41, 59, 0.65);
+}
+
+.quick-add-cancel:hover {
+  background: rgba(51, 65, 85, 0.85);
+}
+
