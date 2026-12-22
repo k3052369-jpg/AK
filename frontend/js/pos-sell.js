@@ -272,12 +272,60 @@ function renderPosSellCatalog() {
       return false;
     }
     if (!term) return true;
-    return [p.name, p.part_number, p.barcode, p.brand, p.model]
+    return [p.name, p.part_number, p.alt_part_numbers, p.barcode, p.brand, p.model]
       .some(v => String(v || '').toLowerCase().includes(term));
   });
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;padding:24px;color:#64748b;">هیچ کاڵایەک نەدۆزرایەوە</td></tr>`;
+    // Check if there is an out-of-stock match and suggest in-stock alternatives automatically!
+    let altHtml = '';
+    if (term && typeof findAlternativeProducts === 'function') {
+      const outMatches = posSellState.products.filter(p =>
+        Number(p.quantity || 0) <= 0 &&
+        [p.name, p.part_number, p.alt_part_numbers, p.barcode, p.brand, p.model]
+          .some(v => String(v || '').toLowerCase().includes(term))
+      );
+      if (outMatches.length) {
+        const seen = new Set();
+        const alts = [];
+        outMatches.forEach(om => {
+          findAlternativeProducts(om, posSellState.products).forEach(m => {
+            if (!seen.has(String(m.product.id))) {
+              seen.add(String(m.product.id));
+              alts.push(m);
+            }
+          });
+        });
+        if (alts.length) {
+          const currSuffix = posSellState.currency === 'USD' ? '$' : 'IQD';
+          altHtml = `
+            <tr><td colspan="3" style="background:rgba(59,130,246,0.12);color:var(--primary);font-weight:800;font-size:12px;padding:8px 10px;">
+              🔄 "${posSellEscape(outMatches[0].name)}" نەماوە — جێگرەوەی بەردەست (${alts.length}):
+            </td></tr>
+            ${alts.slice(0, 5).map(({ product: p, reason }) => {
+              const price = getPosSellProductPrice(p);
+              const thumb = p.photo || p.image_url || '';
+              return `
+                <tr class="pos-sell-catalog-row" onclick="addProductToPosSellCart('${p.id}')">
+                  <td>
+                    <strong>${posSellEscape(p.name)}</strong>
+                    <small class="pos-sell-sub" style="color:var(--primary)">✨ ${posSellEscape(reason)}</small>
+                  </td>
+                  <td style="text-align:center;">
+                    ${thumb ? `<img src="${posSellEscape(thumb)}" alt="" class="pos-sell-thumb">` : `<span class="pos-sell-thumb-placeholder">🔄</span>`}
+                  </td>
+                  <td style="text-align:center;">
+                    <strong>${Number(price).toLocaleString()} ${currSuffix}</strong>
+                    <small class="pos-sell-sub">مەخزەن: ${Number(p.quantity || 0)}</small>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          `;
+        }
+      }
+    }
+    tbody.innerHTML = altHtml || `<tr><td colspan="3" style="text-align:center;padding:24px;color:#64748b;">هیچ کاڵایەک نەدۆزرایەوە</td></tr>`;
     return;
   }
 
@@ -314,6 +362,13 @@ function addProductToPosSellCart(productId) {
   const nextQty = (existing ? existing.quantity : 0) + 1;
 
   if (!allowZero && nextQty > Number(product.quantity || 0)) {
+    if (Number(product.quantity || 0) <= 0 && typeof findAlternativeProducts === 'function' && typeof openAlternativePartsModal === 'function') {
+      const alts = findAlternativeProducts(product, posSellState.products);
+      if (alts.length) {
+        openAlternativePartsModal(product.id, (altProd) => addProductToPosSellCart(altProd.id));
+        return;
+      }
+    }
     showToast(`تەنها ${Number(product.quantity || 0)} دانە لە مەخزەن هەیە`, 'error');
     return;
   }

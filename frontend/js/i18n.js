@@ -174,6 +174,8 @@
     'کەفیل': { ar: 'الكفيل', en: 'Guarantor' },
     'بەش': { ar: 'القسم', en: 'Section' },
     '📄 ڕاپۆرتی هەژمار': { ar: '📄 كشف حساب', en: '📄 Account Statement' },
+    'ژمارەی جێگرەوە / OEM (Alternative #)': { ar: 'أرقام البديل / OEM', en: 'Alternative / OEM Part #' },
+    '🔄 جێگرەوەی بەردەست (Alternative Parts Finder)': { ar: '🔄 البدائل المتوفرة (Alternative Parts)', en: '🔄 Available Alternatives' },
     'ناوی جۆر': { ar: 'اسم الفئة', en: 'Category Name' },
     'وەسف': { ar: 'الوصف', en: 'Description' },
     'ژمارەی بەرهەم': { ar: 'عدد المنتجات', en: 'Product Count' },

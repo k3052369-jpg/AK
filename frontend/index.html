@@ -1939,6 +1939,10 @@
               <input type="text" id="productPartNumber" placeholder="AF-TY-001" style="direction:ltr;text-align:right">
             </div>
             <div class="form-group">
+              <label>ژمارەی جێگرەوە / OEM (Alternative #)</label>
+              <input type="text" id="productAltPartNumbers" placeholder="04465-02220, GDB3429, D1210" style="direction:ltr;text-align:right">
+            </div>
+            <div class="form-group">
               <label>بارکۆدی دانە</label>
               <div style="display:flex;gap:6px;align-items:center">
                 <input type="text" id="productBarcode" placeholder="بارکۆد" style="direction:ltr;text-align:right;flex:1">
@@ -2822,6 +2826,23 @@
           <button type="submit" class="btn btn-primary">💾 پاشەکەوتکردن</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Alternative / Replacement Parts Finder -->
+  <div class="modal-overlay" id="altPartsModal" onclick="if(event.target===this)closeModal('altPartsModal')">
+    <div class="modal" style="max-width:740px;width:95%">
+      <div class="modal-header">
+        <h2>🔄 جێگرەوەی بەردەست (Alternative Parts Finder)</h2>
+        <button class="modal-close" onclick="closeModal('altPartsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="altPartsSourceBanner" class="alt-source-banner"></div>
+        <div id="altPartsListContainer" class="alt-parts-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('altPartsModal')">داخستن</button>
+      </div>
     </div>
   </div>
 </body>

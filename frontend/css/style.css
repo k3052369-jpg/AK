@@ -7885,3 +7885,152 @@ tbody tr,
     animation: none !important;
   }
 }
+
+
+/* =============================================
+   ALTERNATIVE / REPLACEMENT PARTS FINDER
+   ============================================= */
+.alt-find-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.alt-find-badge-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.alt-source-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.alt-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.alt-part-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.alt-part-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.alt-part-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.alt-part-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.alt-part-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.alt-part-title {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--dark);
+  margin-bottom: 4px;
+}
+
+.alt-part-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.alt-part-chip,
+.alt-brand-chip,
+.alt-reason-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.alt-part-chip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: Consolas, monospace;
+}
+
+.alt-brand-chip {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+}
+
+.alt-reason-chip {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.alt-part-sub {
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.alt-part-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.alt-part-price {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--secondary);
+}

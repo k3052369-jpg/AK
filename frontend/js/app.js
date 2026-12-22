@@ -1160,7 +1160,15 @@ async function loadProducts(page = 1) {
   });
 
   try {
-    const result = await apiCall(`/products?${params}`);
+    const [result, allRes] = await Promise.all([
+      apiCall(`/products?${params}`),
+      apiCall('/products?limit=10000').catch(() => null)
+    ]);
+    if (allRes && Array.isArray(allRes.data)) {
+      window._allProductsCache = allRes.data;
+    } else if (Array.isArray(result.data)) {
+      window._allProductsCache = result.data;
+    }
     renderProductsTable(result.data, result.pagination);
   } catch (err) {
     showToast('هەڵە لە بارکردنی بەرهەمەکان', 'error');
@@ -1189,10 +1197,15 @@ function renderProductsTable(products, pagination) {
   products.forEach((p, i) => {
     const isOut = Number(p.quantity) === 0;
     const isLow = Number(p.quantity) > 0 && Number(p.quantity) <= Number(p.min_stock);
+    const catalog = window._allProductsCache || products;
+    const alts = (isOut || isLow) ? findAlternativeProducts(p, catalog) : [];
+    const altBtn = alts.length
+      ? `<button type="button" class="alt-find-badge-btn" onclick="openAlternativePartsModal(${p.id})" title="پیشاندانی جێگرەوەی بەردەست">🔄 ${alts.length} جێگرەوە</button>`
+      : '';
     const stockBadge = isOut
-      ? '<span class="badge badge-danger">🚫 نەماوە</span>'
+      ? `<span class="badge badge-danger">🚫 نەماوە</span>${altBtn}`
       : isLow
-        ? `<span class="badge badge-warning">⚠️ ${formatNumber(p.quantity)} کەمە</span>`
+        ? `<span class="badge badge-warning">⚠️ ${formatNumber(p.quantity)} کەمە</span>${altBtn}`
         : `<span class="badge badge-success">✅ ${formatNumber(p.quantity)}</span>`;
 
     html += `
@@ -1601,6 +1614,8 @@ function openAddProductModal() {
   if (specEl) specEl.checked = false;
   const clearEl = document.getElementById('productClearOnSave');
   if (clearEl) clearEl.checked = true;
+  if (document.getElementById('productAltPartNumbers')) document.getElementById('productAltPartNumbers').value = '';
+  if (document.getElementById('productBrand')) document.getElementById('productBrand').value = '';
   document.getElementById('productQuantity').value = '0';
   document.getElementById('productBuyPriceIQD').value = '0';
   document.getElementById('productSellPriceIQD').value = '0';
@@ -2037,6 +2052,13 @@ async function editProduct(id) {
     document.getElementById('productName').value = p.name;
     document.getElementById('productModel').value = p.model || '';
     document.getElementById('productPartNumber').value = p.part_number || '';
+    if (document.getElementById('productAltPartNumbers')) {
+      document.getElementById('productAltPartNumbers').value = p.alt_part_numbers || '';
+    }
+    if (document.getElementById('productBrand')) {
+      await loadBrandsDropdown('productBrand');
+      document.getElementById('productBrand').value = p.brand || '';
+    }
     document.getElementById('productBarcode').value = p.barcode || '';
     if (document.getElementById('productSetBarcode')) document.getElementById('productSetBarcode').value = p.set_barcode || '';
     if (document.getElementById('productCartons')) document.getElementById('productCartons').value = p.cartons || 0;
@@ -2099,6 +2121,8 @@ async function saveProduct(e) {
     category_id: document.getElementById('productCategory').value || null,
     model: document.getElementById('productModel').value,
     part_number: document.getElementById('productPartNumber').value,
+    alt_part_numbers: document.getElementById('productAltPartNumbers')?.value || '',
+    brand: document.getElementById('productBrand')?.value || '',
     barcode: document.getElementById('productBarcode').value,
     set_barcode: document.getElementById('productSetBarcode')?.value || '',
     cartons: parseInt(document.getElementById('productCartons')?.value) || 0,
@@ -2142,10 +2166,13 @@ async function saveProduct(e) {
         if (document.getElementById('productSpecialList')) document.getElementById('productSpecialList').checked = false;
         document.getElementById('productModel').value = '';
         document.getElementById('productPartNumber').value = '';
+        if (document.getElementById('productAltPartNumbers')) document.getElementById('productAltPartNumbers').value = '';
         document.getElementById('productBarcode').value = '';
         if (document.getElementById('productCartons')) document.getElementById('productCartons').value = '0';
         if (document.getElementById('productPiecesPerCarton')) document.getElementById('productPiecesPerCarton').value = '0';
-        document.getElementById('productQuantity').value = '0';
+        if (document.getElementById('productAltPartNumbers')) document.getElementById('productAltPartNumbers').value = '';
+  if (document.getElementById('productBrand')) document.getElementById('productBrand').value = '';
+  document.getElementById('productQuantity').value = '0';
         document.getElementById('productBuyPriceIQD').value = '0';
         document.getElementById('productSellPriceIQD').value = '0';
         document.getElementById('productBuyPriceUSD').value = '0';
@@ -2646,3 +2673,185 @@ function updateDarkModeButton(isDark) {
     }
   }
 })();
+
+
+// =============================================
+// ADVANCED ALTERNATIVE / REPLACEMENT PARTS FINDER
+// =============================================
+function normalizePartToken(str) {
+  return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function getProductPartTokens(p) {
+  const rawList = [p.part_number || ''];
+  if (p.alt_part_numbers) {
+    String(p.alt_part_numbers).split(/[,;\n/|]+/).forEach(x => rawList.push(x));
+  }
+  return [...new Set(rawList.map(normalizePartToken).filter(t => t.length >= 3))];
+}
+
+function getModelTokens(modelStr) {
+  const stop = new Set(['the', 'and', 'for', 'all', 'universal', 'گشتی', 'suv', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']);
+  return String(modelStr || '')
+    .toLowerCase()
+    .split(/[^a-z0-9\u0600-\u06FF]+/)
+    .filter(w => w.length >= 3 && !stop.has(w));
+}
+
+function findAlternativeProducts(target, catalog) {
+  const list = Array.isArray(catalog) ? catalog : (window._allProductsCache || getLocalData('products', []));
+  if (!target || !list.length) return [];
+
+  const targetId = target.id != null ? String(target.id) : '';
+  const targetTokens = getProductPartTokens(target);
+  const targetModels = getModelTokens(target.model);
+  const targetCat = target.category_id != null ? String(target.category_id) : '';
+  const targetBrand = String(target.brand || '').trim().toLowerCase();
+
+  const matches = [];
+
+  for (const cand of list) {
+    if (targetId && String(cand.id) === targetId) continue;
+    if (Number(cand.quantity || 0) <= 0) continue;
+
+    let score = 0;
+    let reason = '';
+
+    const candTokens = getProductPartTokens(cand);
+    const exactShared = targetTokens.filter(t => candTokens.includes(t));
+
+    if (exactShared.length > 0) {
+      score = 100;
+      reason = `هاوتای OEM (${exactShared[0]})`;
+    } else if (targetTokens.length && candTokens.length) {
+      // Check numeric core match (e.g. AF-TY-17801 vs 17801)
+      const targetNums = targetTokens.map(t => t.replace(/[^0-9]/g, '')).filter(n => n.length >= 4);
+      const candNums = candTokens.map(t => t.replace(/[^0-9]/g, '')).filter(n => n.length >= 4);
+      const sharedNum = targetNums.find(n => candNums.includes(n));
+      if (sharedNum && (!targetCat || String(cand.category_id) === targetCat)) {
+        score = 80;
+        reason = `هەمان کۆدی پارچە (${sharedNum})`;
+      }
+    }
+
+    if (score === 0 && targetCat && String(cand.category_id) === targetCat && targetModels.length) {
+      const candModels = getModelTokens(cand.model);
+      const sharedModel = targetModels.find(m => candModels.includes(m));
+      if (sharedModel) {
+        const candBrand = String(cand.brand || '').trim().toLowerCase();
+        score = (candBrand && targetBrand && candBrand !== targetBrand) ? 65 : 55;
+        reason = `هەمان مۆدێل و جۆر (${sharedModel})`;
+      }
+    }
+
+    if (score > 0) {
+      matches.push({ product: cand, score, reason });
+    }
+  }
+
+  matches.sort((a, b) => b.score - a.score || Number(b.product.quantity) - Number(a.product.quantity));
+  return matches.slice(0, 8);
+}
+
+let _altPartsSelectCallback = null;
+
+async function openAlternativePartsModal(productId, onSelectCallback = null) {
+  _altPartsSelectCallback = typeof onSelectCallback === 'function' ? onSelectCallback : null;
+
+  let catalog = (typeof posSellState !== 'undefined' && Array.isArray(posSellState.products) && posSellState.products.length)
+    ? posSellState.products
+    : (window._allProductsCache || []);
+
+  if (!catalog.length) {
+    try {
+      const res = await apiCall('/products?limit=10000');
+      catalog = (res && res.data) ? res.data : [];
+      window._allProductsCache = catalog;
+    } catch (_) {
+      catalog = getLocalData('products', []);
+    }
+  }
+
+  const target = catalog.find(p => String(p.id) === String(productId));
+  if (!target) {
+    showToast('بەرهەم نەدۆزرایەوە', 'error');
+    return;
+  }
+
+  const alts = findAlternativeProducts(target, catalog);
+  const banner = document.getElementById('altPartsSourceBanner');
+  const listEl = document.getElementById('altPartsListContainer');
+
+  if (banner) {
+    banner.innerHTML = `
+      <div>
+        <div style="font-size:12px;color:var(--text-light)">کاڵای داواکراو:</div>
+        <strong>${escapeHtml(target.name)}</strong>
+        <span class="alt-part-chip">${escapeHtml(target.part_number || '-')}</span>
+        ${target.brand ? `<span class="alt-brand-chip">${escapeHtml(target.brand)}</span>` : ''}
+      </div>
+      <span class="badge ${Number(target.quantity) <= 0 ? 'badge-danger' : 'badge-warning'}">مەخزەن: ${Number(target.quantity || 0)}</span>
+    `;
+  }
+
+  if (listEl) {
+    if (!alts.length) {
+      listEl.innerHTML = `
+        <div style="text-align:center;padding:28px;color:var(--text-light)">
+          <div style="font-size:32px;margin-bottom:6px">🔍</div>
+          <div>هیچ جێگرەوەیەکی بەردەست لە مەخزەندا نەدۆزرایەوە.</div>
+          <small>بۆ بەستنەوە، دەتوانیت ژمارەی OEM / جێگرەوە لە دەستکاریکردنی بەرهەم بنووسیت.</small>
+        </div>
+      `;
+    } else {
+      window._lastAltMatches = alts.map(a => a.product);
+      listEl.innerHTML = alts.map((item, idx) => {
+        const p = item.product;
+        const thumb = p.photo || p.image_url || '';
+        const actionLabel = _altPartsSelectCallback ? '➕ زیادکردن بۆ وەسڵ' : '🛒 فرۆشتن لە POS';
+        return `
+          <div class="alt-part-card">
+            <div class="alt-part-thumb">
+              ${thumb ? `<img src="${escapeHtml(thumb)}" alt="">` : '⚙️'}
+            </div>
+            <div class="alt-part-info">
+              <div class="alt-part-title">${escapeHtml(p.name)}</div>
+              <div class="alt-part-meta">
+                <span class="alt-part-chip">${escapeHtml(p.part_number || '-')}</span>
+                ${p.brand ? `<span class="alt-brand-chip">${escapeHtml(p.brand)}</span>` : ''}
+                <span class="alt-reason-chip">✨ ${escapeHtml(item.reason)}</span>
+              </div>
+              <div class="alt-part-sub">مۆدێل: ${escapeHtml(p.model || '-')} &bull; شوێن: ${escapeHtml(p.location || '-')}</div>
+            </div>
+            <div class="alt-part-right">
+              <div class="alt-part-price">${Number(p.sell_price_iqd || 0).toLocaleString()} د.ع</div>
+              <div class="badge badge-success">مەخزەن: ${Number(p.quantity || 0)}</div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="pickAlternativeProduct(${idx})">${actionLabel}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  openModal('altPartsModal');
+}
+
+function pickAlternativeProduct(idx) {
+  const prod = (window._lastAltMatches || [])[idx];
+  if (!prod) return;
+  closeModal('altPartsModal');
+  if (_altPartsSelectCallback) {
+    _altPartsSelectCallback(prod);
+    return;
+  }
+  if (typeof handlePosModule === 'function') {
+    handlePosModule('pos-sell');
+    setTimeout(() => {
+      if (typeof addProductToPosSellCart === 'function') {
+        addProductToPosSellCart(prod.id);
+        showToast(`✅ جێگرەوە زیادکرا: ${prod.name}`, 'success');
+      }
+    }, 180);
+  }
+}
