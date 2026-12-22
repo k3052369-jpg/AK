@@ -2,6 +2,70 @@ const express = require('express');
 const router = express.Router();
 const db = require('../database/connection');
 
+async function attachCarsToProducts(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return rows;
+  const ids = rows.map(r => r.id).filter(Boolean);
+  if (ids.length === 0) return rows;
+  try {
+    const placeholders = ids.map(() => '?').join(',');
+    const [carRows] = await db.query(
+      `SELECT id, product_id, make, model, year_from, year_to
+       FROM product_cars
+       WHERE product_id IN (${placeholders})
+       ORDER BY make ASC, model ASC, year_from ASC`,
+      ids
+    );
+    const byProduct = {};
+    carRows.forEach(c => {
+      if (!byProduct[c.product_id]) byProduct[c.product_id] = [];
+      byProduct[c.product_id].push({
+        id: c.id,
+        make: c.make,
+        model: c.model || '',
+        year_from: c.year_from !== null ? Number(c.year_from) : null,
+        year_to: c.year_to !== null ? Number(c.year_to) : null
+      });
+    });
+    rows.forEach(r => { r.cars = byProduct[r.id] || []; });
+  } catch (err) {
+    rows.forEach(r => { if (!Array.isArray(r.cars)) r.cars = []; });
+  }
+  return rows;
+}
+
+async function syncProductCars(productId, cars) {
+  if (!Array.isArray(cars)) return;
+  const cleanCars = cars
+    .map(c => {
+      const make = String(c?.make || '').trim();
+      const model = String(c?.model || '').trim();
+      const yf = c?.year_from !== undefined && c?.year_from !== null && String(c.year_from).trim() !== ''
+        ? parseInt(c.year_from, 10) : null;
+      const yt = c?.year_to !== undefined && c?.year_to !== null && String(c.year_to).trim() !== ''
+        ? parseInt(c.year_to, 10) : null;
+      return {
+        make,
+        model,
+        year_from: Number.isInteger(yf) ? yf : null,
+        year_to: Number.isInteger(yt) ? yt : null
+      };
+    })
+    .filter(c => c.make.length > 0 || c.model.length > 0);
+
+  await db.query('DELETE FROM product_cars WHERE product_id = ?', [productId]);
+  if (cleanCars.length === 0) return;
+
+  const placeholders = cleanCars.map(() => '(?, ?, ?, ?, ?)').join(', ');
+  const values = [];
+  cleanCars.forEach(c => {
+    values.push(productId, c.make || c.model, c.model, c.year_from, c.year_to);
+  });
+  await db.query(
+    `INSERT INTO product_cars (product_id, make, model, year_from, year_to) VALUES ${placeholders}`,
+    values
+  );
+}
+
 // Get all products with filtering, searching, and pagination
 router.get('/', async (req, res) => {
   try {
@@ -9,6 +73,9 @@ router.get('/', async (req, res) => {
       search = '',
       category_id = '',
       brand = '',
+      car_make = '',
+      car_model = '',
+      car_year = '',
       min_price = '',
       max_price = '',
       stock_status = '',
@@ -35,12 +102,41 @@ router.get('/', async (req, res) => {
 
     // Search filter
     if (search) {
-      const searchClause = ` AND (p.name LIKE ? OR p.part_number LIKE ? OR p.barcode LIKE ? OR p.brand LIKE ? OR p.model LIKE ?)`;
+      const searchClause = ` AND (p.name LIKE ? OR p.part_number LIKE ? OR p.barcode LIKE ? OR p.brand LIKE ? OR p.model LIKE ? OR EXISTS (SELECT 1 FROM product_cars pc WHERE pc.product_id = p.id AND (pc.make LIKE ? OR pc.model LIKE ?)))`;
       query += searchClause;
       countQuery += searchClause;
       const searchParam = `%${search}%`;
-      params.push(searchParam, searchParam, searchParam, searchParam, searchParam);
-      countParams.push(searchParam, searchParam, searchParam, searchParam, searchParam);
+      params.push(searchParam, searchParam, searchParam, searchParam, searchParam, searchParam, searchParam);
+      countParams.push(searchParam, searchParam, searchParam, searchParam, searchParam, searchParam, searchParam);
+    }
+
+    // Car-fit filter (make / model / year)
+    const cleanMake = String(car_make || '').trim();
+    const cleanModel = String(car_model || '').trim();
+    const parsedYear = parseInt(car_year, 10);
+    const hasYear = Number.isInteger(parsedYear) && parsedYear >= 1950 && parsedYear <= 2100;
+
+    if (cleanMake || cleanModel || hasYear) {
+      const carConds = ['pc.product_id = p.id'];
+      const carParams = [];
+      if (cleanMake) {
+        carConds.push('pc.make LIKE ?');
+        carParams.push(`%${cleanMake}%`);
+      }
+      if (cleanModel) {
+        carConds.push('pc.model LIKE ?');
+        carParams.push(`%${cleanModel}%`);
+      }
+      if (hasYear) {
+        carConds.push('(pc.year_from IS NULL OR pc.year_from <= ?)');
+        carConds.push('(pc.year_to IS NULL OR pc.year_to >= ?)');
+        carParams.push(parsedYear, parsedYear);
+      }
+      const carClause = ` AND EXISTS (SELECT 1 FROM product_cars pc WHERE ${carConds.join(' AND ')})`;
+      query += carClause;
+      countQuery += carClause;
+      params.push(...carParams);
+      countParams.push(...carParams);
     }
 
     // Category filter
@@ -97,6 +193,7 @@ router.get('/', async (req, res) => {
     params.push(parseInt(limit), offset);
 
     const [rows] = await db.query(query, params);
+    await attachCarsToProducts(rows);
     const [countResult] = await db.query(countQuery, countParams);
     const total = countResult[0].total;
 
@@ -129,6 +226,7 @@ router.get('/:id', async (req, res) => {
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: 'بەرهەم نەدۆزرایەوە' });
     }
+    await attachCarsToProducts(rows);
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     res.status(500).json({ success: false, message: 'هەڵەیەک ڕوویدا' });
@@ -143,7 +241,7 @@ router.post('/', async (req, res) => {
       quantity, buy_price_iqd, sell_price_iqd, buy_price_usd, sell_price_usd,
       sell_price_wholesale_iqd, sell_price_wholesale_usd,
       sell_price_special_iqd, sell_price_special_usd,
-      min_stock, location, expiry_date, description, photo
+      min_stock, location, expiry_date, description, photo, cars
     } = req.body;
 
     if (!name) {
@@ -165,10 +263,15 @@ router.post('/', async (req, res) => {
        min_stock || 5, location, expiry_date || null, description, photo || null]
     );
 
+    if (Array.isArray(cars)) {
+      await syncProductCars(result.insertId, cars);
+    }
+
     const [newProduct] = await db.query(
       `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = ?`,
       [result.insertId]
     );
+    await attachCarsToProducts(newProduct);
 
     res.status(201).json({ success: true, message: 'بەرهەم زیادکرا بە سەرکەوتوویی', data: newProduct[0] });
   } catch (err) {
@@ -185,7 +288,7 @@ router.put('/:id', async (req, res) => {
       quantity, buy_price_iqd, sell_price_iqd, buy_price_usd, sell_price_usd,
       sell_price_wholesale_iqd, sell_price_wholesale_usd,
       sell_price_special_iqd, sell_price_special_usd,
-      min_stock, location, expiry_date, description, photo
+      min_stock, location, expiry_date, description, photo, cars
     } = req.body;
 
     await db.query(
@@ -204,10 +307,15 @@ router.put('/:id', async (req, res) => {
        min_stock || 5, location, expiry_date || null, description, photo || null, req.params.id]
     );
 
+    if (Array.isArray(cars)) {
+      await syncProductCars(req.params.id, cars);
+    }
+
     const [updated] = await db.query(
       `SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = ?`,
       [req.params.id]
     );
+    await attachCarsToProducts(updated);
 
     res.json({ success: true, message: 'بەرهەم نوێکرایەوە', data: updated[0] });
   } catch (err) {
@@ -230,6 +338,23 @@ router.get('/meta/brands', async (req, res) => {
   try {
     const [rows] = await db.query('SELECT DISTINCT brand FROM products WHERE brand IS NOT NULL AND brand != "" AND is_active = 1 ORDER BY brand');
     res.json({ success: true, data: rows.map(r => r.brand) });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'هەڵەیەک ڕوویدا' });
+  }
+});
+
+// Get distinct car makes and models (for autocomplete)
+router.get('/meta/cars', async (req, res) => {
+  try {
+    const [makeRows] = await db.query('SELECT DISTINCT make FROM product_cars WHERE make IS NOT NULL AND make != "" ORDER BY make');
+    const [modelRows] = await db.query('SELECT DISTINCT model FROM product_cars WHERE model IS NOT NULL AND model != "" ORDER BY model');
+    res.json({
+      success: true,
+      data: {
+        makes: makeRows.map(r => r.make),
+        models: modelRows.map(r => r.model)
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'هەڵەیەک ڕوویدا' });
   }

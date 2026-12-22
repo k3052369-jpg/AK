@@ -259,20 +259,40 @@ function setPosSellRightTab(tabName) {
   }
 }
 
+function onPosSellCarFilterChange() {
+  renderPosSellCatalog();
+}
+
+function clearPosSellCarFilter() {
+  if (document.getElementById('posSellCarMake')) document.getElementById('posSellCarMake').value = '';
+  if (document.getElementById('posSellCarModel')) document.getElementById('posSellCarModel').value = '';
+  if (document.getElementById('posSellCarYear')) document.getElementById('posSellCarYear').value = '';
+  renderPosSellCatalog();
+}
+
 function renderPosSellCatalog() {
   const tbody = document.getElementById('posSellCatalogBody');
   if (!tbody) return;
 
   const allowZeroStock = Boolean(document.getElementById('posSellAllowOutOfStock')?.checked);
   const term = (posSellState.searchTerm || '').toLowerCase().trim();
+  const carMake = document.getElementById('posSellCarMake')?.value?.trim() || '';
+  const carModel = document.getElementById('posSellCarModel')?.value?.trim() || '';
+  const carYear = document.getElementById('posSellCarYear')?.value?.trim() || '';
 
   const filtered = posSellState.products.filter(p => {
     if (!allowZeroStock && Number(p.quantity || 0) <= 0) return false;
     if (posSellState.selectedCategoryId !== 'all' && String(p.category_id) !== String(posSellState.selectedCategoryId)) {
       return false;
     }
+    if (typeof matchesCarFitFilter === 'function' && !matchesCarFitFilter(p, carMake, carModel, carYear)) {
+      return false;
+    }
     if (!term) return true;
-    return [p.name, p.part_number, p.alt_part_numbers, p.barcode, p.brand, p.model]
+    const carTextMatch = Array.isArray(p.cars) && p.cars.some(c =>
+      [c.make, c.model, c.year_from, c.year_to].some(v => String(v || '').toLowerCase().includes(term))
+    );
+    return carTextMatch || [p.name, p.part_number, p.alt_part_numbers, p.barcode, p.brand, p.model]
       .some(v => String(v || '').toLowerCase().includes(term));
   });
 
@@ -333,11 +353,15 @@ function renderPosSellCatalog() {
   tbody.innerHTML = filtered.map(p => {
     const price = getPosSellProductPrice(p);
     const thumb = p.photo || p.image_url || '';
+    const carsText = Array.isArray(p.cars) && p.cars.length && typeof formatCarFitLabel === 'function'
+      ? p.cars.slice(0, 2).map(c => formatCarFitLabel(c)).join(' • ')
+      : '';
     return `
       <tr class="pos-sell-catalog-row" onclick="addProductToPosSellCart('${p.id}')">
         <td>
           <strong>${posSellEscape(p.name)}</strong>
           ${p.part_number ? `<small class="pos-sell-sub">${posSellEscape(p.part_number)}</small>` : ''}
+          ${carsText ? `<small class="pos-sell-sub pos-sell-car-badge">🚗 ${posSellEscape(carsText)}${p.cars.length > 2 ? ` +${p.cars.length - 2}` : ''}</small>` : ''}
         </td>
         <td style="text-align:center;">
           ${thumb

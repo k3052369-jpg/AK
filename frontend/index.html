@@ -492,6 +492,12 @@
                 <option value="out_of_stock">نەماوە</option>
               </select>
             </div>
+            <div class="filter-group car-fit-filter-group">
+              <label>🚗 ئۆتۆمبێل:</label>
+              <input type="text" id="filterCarMake" list="carMakeSuggestions" placeholder="کۆمپانیا (Toyota)" oninput="debounceSearch()" style="width:125px">
+              <input type="text" id="filterCarModel" list="carModelSuggestions" placeholder="مۆدێل (Corolla)" oninput="debounceSearch()" style="width:125px">
+              <input type="number" id="filterCarYear" placeholder="ساڵ (2020)" min="1950" max="2035" oninput="debounceSearch()" style="width:92px">
+            </div>
             <button class="btn btn-outline btn-sm" onclick="resetFilters()">🔄 ڕیسێت</button>
           </div>
 
@@ -689,6 +695,14 @@
                 <button type="button" class="pos-sell-right-tab" data-tab="special" onclick="setPosSellRightTab('special')">لیستی تایبەت</button>
                 <button type="button" class="pos-sell-right-tab" data-tab="note" onclick="setPosSellRightTab('note')">تێبینی</button>
                 <button type="button" class="pos-sell-right-tab" data-tab="discount" onclick="setPosSellRightTab('discount')">کۆدی داشکاندن</button>
+              </div>
+
+              <div class="pos-sell-car-filter" dir="rtl">
+                <span class="pos-sell-car-filter-label">🚗 ئۆتۆمبێل:</span>
+                <input type="text" id="posSellCarMake" list="carMakeSuggestions" placeholder="کۆمپانیا (Toyota)" oninput="onPosSellCarFilterChange()">
+                <input type="text" id="posSellCarModel" list="carModelSuggestions" placeholder="مۆدێل (Corolla)" oninput="onPosSellCarFilterChange()">
+                <input type="number" id="posSellCarYear" placeholder="ساڵ" min="1950" max="2035" oninput="onPosSellCarFilterChange()">
+                <button type="button" class="pos-sell-car-clear" onclick="clearPosSellCarFilter()" title="پاککردنەوەی فلتەری ئۆتۆمبێل">✕</button>
               </div>
 
               <div id="posSellCatalogPane" class="pos-sell-catalog-grid">
@@ -1947,6 +1961,15 @@
             <div class="form-group">
               <label>ژمارەی جێگرەوە / OEM (Alternative #)</label>
               <input type="text" id="productAltPartNumbers" placeholder="04465-02220, GDB3429, D1210" style="direction:ltr;text-align:right">
+            </div>
+            <div class="form-group product-cars-editor-group" style="grid-column: 1 / -1;">
+              <div class="product-cars-header">
+                <label>🚗 ئۆتۆمبێلە گونجاوەکان (کۆمپانیا، مۆدێل، ساڵ)</label>
+                <button type="button" class="btn btn-outline btn-sm" onclick="addProductCarRow()">➕ زیادکردنی ئۆتۆمبێل</button>
+              </div>
+              <div id="productCarsList" class="product-cars-list"></div>
+              <datalist id="carMakeSuggestions"></datalist>
+              <datalist id="carModelSuggestions"></datalist>
             </div>
             <div class="form-group">
               <label>بارکۆدی دانە</label>

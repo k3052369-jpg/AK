@@ -1152,9 +1152,13 @@ async function loadProducts(page = 1) {
   const search = document.getElementById('searchInput').value;
   const category_id = document.getElementById('filterCategory').value;
   const stock_status = document.getElementById('filterStock').value;
+  const car_make = document.getElementById('filterCarMake')?.value?.trim() || '';
+  const car_model = document.getElementById('filterCarModel')?.value?.trim() || '';
+  const car_year = document.getElementById('filterCarYear')?.value?.trim() || '';
 
   const params = new URLSearchParams({
     search, category_id, stock_status,
+    car_make, car_model, car_year,
     page, limit: 15,
     sort_by: 'created_at', sort_order: 'DESC'
   });
@@ -1169,6 +1173,7 @@ async function loadProducts(page = 1) {
     } else if (Array.isArray(result.data)) {
       window._allProductsCache = result.data;
     }
+    loadCarFitSuggestions();
     renderProductsTable(result.data, result.pagination);
   } catch (err) {
     showToast('هەڵە لە بارکردنی بەرهەمەکان', 'error');
@@ -1221,7 +1226,10 @@ function renderProductsTable(products, pagination) {
           </div>
         </td>
         <td><span class="badge badge-info">${escapeHtml(p.category_name || '-')}</span></td>
-        <td>${escapeHtml(p.model || '-')}</td>
+        <td>
+          <div>${escapeHtml(p.model || '-')}</div>
+          ${Array.isArray(p.cars) && p.cars.length ? `<div class="car-fit-badges">${p.cars.slice(0, 3).map(c => `<span class="car-fit-chip">🚗 ${escapeHtml(formatCarFitLabel(c))}</span>`).join('')}${p.cars.length > 3 ? `<span class="car-fit-chip">+${p.cars.length - 3}</span>` : ''}</div>` : ''}
+        </td>
         <td>${stockBadge}</td>
         <td><div class="price-badge-iqd">${formatPrice(p.buy_price_iqd)} د.ع</div></td>
         <td><div class="price-badge-iqd" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0">${formatPrice(p.sell_price_iqd)} د.ع</div></td>
@@ -1276,6 +1284,9 @@ function resetFilters() {
   document.getElementById('searchInput').value = '';
   document.getElementById('filterCategory').value = '';
   document.getElementById('filterStock').value = '';
+  if (document.getElementById('filterCarMake')) document.getElementById('filterCarMake').value = '';
+  if (document.getElementById('filterCarModel')) document.getElementById('filterCarModel').value = '';
+  if (document.getElementById('filterCarYear')) document.getElementById('filterCarYear').value = '';
   loadProducts(1);
 }
 
@@ -1616,6 +1627,7 @@ function openAddProductModal() {
   if (clearEl) clearEl.checked = true;
   if (document.getElementById('productAltPartNumbers')) document.getElementById('productAltPartNumbers').value = '';
   if (document.getElementById('productBrand')) document.getElementById('productBrand').value = '';
+  renderProductCarsEditor([]);
   document.getElementById('productQuantity').value = '0';
   document.getElementById('productBuyPriceIQD').value = '0';
   document.getElementById('productSellPriceIQD').value = '0';
@@ -2171,6 +2183,7 @@ async function editProduct(id) {
     if (document.getElementById('productAltPartNumbers')) {
       document.getElementById('productAltPartNumbers').value = p.alt_part_numbers || '';
     }
+    renderProductCarsEditor(Array.isArray(p.cars) ? p.cars : []);
     if (document.getElementById('productBrand')) {
       await loadBrandsDropdown('productBrand');
       document.getElementById('productBrand').value = p.brand || '';
@@ -2257,7 +2270,8 @@ async function saveProduct(e) {
     expiry_date: document.getElementById('productExpiryDate')?.value || null,
     special_list: Boolean(document.getElementById('productSpecialList')?.checked),
     description: document.getElementById('productDescription').value,
-    photo: window._productPhotoBase64 || null
+    photo: window._productPhotoBase64 || null,
+    cars: readProductCarsFromEditor()
   };
 
   if (!id && !data.barcode.trim()) {
@@ -2287,7 +2301,8 @@ async function saveProduct(e) {
         if (document.getElementById('productCartons')) document.getElementById('productCartons').value = '0';
         if (document.getElementById('productPiecesPerCarton')) document.getElementById('productPiecesPerCarton').value = '0';
         if (document.getElementById('productAltPartNumbers')) document.getElementById('productAltPartNumbers').value = '';
-  if (document.getElementById('productBrand')) document.getElementById('productBrand').value = '';
+        if (document.getElementById('productBrand')) document.getElementById('productBrand').value = '';
+        renderProductCarsEditor([]);
   document.getElementById('productQuantity').value = '0';
         document.getElementById('productBuyPriceIQD').value = '0';
         document.getElementById('productSellPriceIQD').value = '0';
@@ -2969,5 +2984,104 @@ function pickAlternativeProduct(idx) {
         showToast(`✅ جێگرەوە زیادکرا: ${prod.name}`, 'success');
       }
     }, 180);
+  }
+}
+
+// =============================================================================
+// CAR-FITMENT EDITOR & SEARCH HELPERS (ئۆتۆمبێلە گونجاوەکان)
+// =============================================================================
+function formatCarFitLabel(car) {
+  if (!car) return '';
+  const makeModel = [car.make, car.model].filter(Boolean).join(' ');
+  const yf = car.year_from ? String(car.year_from) : '';
+  const yt = car.year_to ? String(car.year_to) : '';
+  let years = '';
+  if (yf && yt) years = yf === yt ? yf : `${yf}–${yt}`;
+  else if (yf) years = `${yf}+`;
+  else if (yt) years = `تا ${yt}`;
+  return years ? `${makeModel} (${years})` : makeModel;
+}
+
+function addProductCarRow(car = {}) {
+  const list = document.getElementById('productCarsList');
+  if (!list) return;
+  const row = document.createElement('div');
+  row.className = 'product-car-row';
+  row.innerHTML = `
+    <input type="text" class="car-make-input" list="carMakeSuggestions" placeholder="کۆمپانیا (Toyota)" value="${escapeHtml(car.make || '')}">
+    <input type="text" class="car-model-input" list="carModelSuggestions" placeholder="مۆدێل (Corolla)" value="${escapeHtml(car.model || '')}">
+    <input type="number" class="car-yfrom-input" placeholder="لە ساڵی" min="1950" max="2035" value="${car.year_from ? escapeHtml(String(car.year_from)) : ''}">
+    <input type="number" class="car-yto-input" placeholder="تا ساڵی" min="1950" max="2035" value="${car.year_to ? escapeHtml(String(car.year_to)) : ''}">
+    <button type="button" class="btn btn-danger btn-icon btn-sm" onclick="this.parentElement.remove()" title="سڕینەوە">🗑️</button>
+  `;
+  list.appendChild(row);
+}
+
+function renderProductCarsEditor(cars) {
+  const list = document.getElementById('productCarsList');
+  if (!list) return;
+  list.innerHTML = '';
+  if (Array.isArray(cars) && cars.length > 0) {
+    cars.forEach(c => addProductCarRow(c));
+  } else {
+    addProductCarRow({});
+  }
+}
+
+function readProductCarsFromEditor() {
+  const list = document.getElementById('productCarsList');
+  if (!list) return [];
+  const rows = [...list.querySelectorAll('.product-car-row')];
+  return rows.map(row => {
+    const make = (row.querySelector('.car-make-input')?.value || '').trim();
+    const model = (row.querySelector('.car-model-input')?.value || '').trim();
+    const yfRaw = (row.querySelector('.car-yfrom-input')?.value || '').trim();
+    const ytRaw = (row.querySelector('.car-yto-input')?.value || '').trim();
+    const yf = yfRaw ? parseInt(yfRaw, 10) : null;
+    const yt = ytRaw ? parseInt(ytRaw, 10) : null;
+    return {
+      make,
+      model,
+      year_from: Number.isInteger(yf) ? yf : null,
+      year_to: Number.isInteger(yt) ? yt : null
+    };
+  }).filter(c => c.make.length > 0 || c.model.length > 0);
+}
+
+function matchesCarFitFilter(product, makeFilter, modelFilter, yearFilter) {
+  const m = String(makeFilter || '').toLowerCase().trim();
+  const mod = String(modelFilter || '').toLowerCase().trim();
+  const yr = parseInt(yearFilter, 10);
+  const hasYr = Number.isInteger(yr) && yr >= 1950 && yr <= 2100;
+  if (!m && !mod && !hasYr) return true;
+
+  const cars = Array.isArray(product?.cars) ? product.cars : [];
+  return cars.some(c => {
+    const cMake = String(c.make || '').toLowerCase();
+    const cModel = String(c.model || '').toLowerCase();
+    if (m && !cMake.includes(m)) return false;
+    if (mod && !cModel.includes(mod)) return false;
+    if (hasYr) {
+      if (c.year_from !== null && c.year_from !== undefined && Number(c.year_from) > yr) return false;
+      if (c.year_to !== null && c.year_to !== undefined && Number(c.year_to) < yr) return false;
+    }
+    return true;
+  });
+}
+
+async function loadCarFitSuggestions() {
+  try {
+    const res = await apiCall('/products/meta/cars');
+    if (!res || !res.success || !res.data) return;
+    const makeList = document.getElementById('carMakeSuggestions');
+    const modelList = document.getElementById('carModelSuggestions');
+    if (makeList && Array.isArray(res.data.makes)) {
+      makeList.innerHTML = res.data.makes.map(m => `<option value="${escapeHtml(m)}">`).join('');
+    }
+    if (modelList && Array.isArray(res.data.models)) {
+      modelList.innerHTML = res.data.models.map(m => `<option value="${escapeHtml(m)}">`).join('');
+    }
+  } catch (err) {
+    // Ignore when offline
   }
 }

@@ -105,6 +105,20 @@ async function initPosTables() {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB
     `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS product_cars (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        product_id INT NOT NULL,
+        make VARCHAR(100) NOT NULL,
+        model VARCHAR(100) DEFAULT '',
+        year_from SMALLINT NULL,
+        year_to SMALLINT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+        INDEX idx_product_cars_product (product_id),
+        INDEX idx_product_cars_fit (make, model, year_from, year_to)
+      ) ENGINE=InnoDB
+    `);
 
     await ensureColumn(connection, 'sales', 'customer_id', 'INT NULL');
     const addedPaidAmount = await ensureColumn(connection, 'sales', 'paid_amount', 'DECIMAL(15,2) NOT NULL DEFAULT 0');

@@ -9,6 +9,7 @@ const BACKUP_TABLES = [
   'categories',
   'suppliers',
   'products',
+  'product_cars',
   'sales',
   'pos_expenses',
   'customers',
@@ -26,6 +27,7 @@ const RESTORABLE_TABLES = [
   'categories',
   'suppliers',
   'products',
+  'product_cars',
   'customers',
   'sales',
   'pos_expenses',
@@ -67,6 +69,7 @@ function summarizeBackup(backup) {
   const data = backup.data || {};
   return {
     products: Array.isArray(data.products) ? data.products.length : 0,
+    product_cars: Array.isArray(data.product_cars) ? data.product_cars.length : 0,
     sales: Array.isArray(data.sales) ? data.sales.length : 0,
     categories: Array.isArray(data.categories) ? data.categories.length : 0,
     suppliers: Array.isArray(data.suppliers) ? data.suppliers.length : 0,
