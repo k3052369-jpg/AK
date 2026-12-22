@@ -1,5 +1,5 @@
 // Auto Part - Service Worker for PWA / Offline support
-const CACHE_NAME = 'autopart-v66';
+const CACHE_NAME = 'autopart-v67';
 const ASSETS = [
   './index.html',
   './css/style.css',

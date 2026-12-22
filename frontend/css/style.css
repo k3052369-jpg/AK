@@ -7804,3 +7804,84 @@ html {
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
+
+
+/* ---- Full-System 120 FPS Polish ---- */
+.main-content,
+.content {
+  contain: layout style;
+}
+
+@keyframes pageSmoothEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.page-smooth-enter {
+  animation: pageSmoothEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.stat-card,
+.pos-stat-box,
+.dashboard-panel,
+.panel,
+.pos-module-section,
+.shelf-tag-card {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="search"],
+input[type="password"],
+input[type="date"],
+input[type="email"],
+select,
+textarea,
+.pos-control,
+.pos-filter-input {
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+tbody tr,
+.pos-sell-catalog-row,
+.pos-table tbody tr,
+.pos-expense-table tbody tr {
+  transition: background-color 0.1s ease;
+}
+
+.account-menu {
+  will-change: transform, opacity;
+  transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.16s;
+}
+
+.account-menu.open {
+  transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+#photoZoomModal.active > div {
+  animation: smoothModalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-overlay {
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-smooth-enter,
+  .modal,
+  .toast,
+  .rezz-ai-panel.open,
+  #photoZoomModal.active > div {
+    animation: none !important;
+  }
+}

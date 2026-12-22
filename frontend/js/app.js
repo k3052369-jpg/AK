@@ -466,7 +466,12 @@ function switchPage(page) {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
 
   const pageEl = document.getElementById(`page-${page}`);
-  if (pageEl) pageEl.style.display = 'block';
+  if (pageEl) {
+    pageEl.style.display = 'block';
+    pageEl.classList.remove('page-smooth-enter');
+    void pageEl.offsetWidth;
+    pageEl.classList.add('page-smooth-enter');
+  }
   const navEl = document.querySelector(`.nav-item[data-page="${page}"]`);
   if (navEl) navEl.classList.add('active');
 
