@@ -372,6 +372,10 @@ function handleMockApi(endpoint, method, data) {
       };
       posPurchases.unshift(newPurchase);
       setLocalData('pos_purchases', posPurchases);
+      if (supplier) {
+        supplier.last_activity = newPurchase.purchased_at;
+        setLocalData('companies', companies);
+      }
       return { success: true, data: newPurchase };
     }
   }
@@ -387,13 +391,21 @@ function handleMockApi(endpoint, method, data) {
       const totalPaid = pur.reduce((s, p) => s + (Number(p.paid_amount) || 0), 0) +
         pay.reduce((s, p) => s + (Number(p.amount) || 0), 0);
       const opening = Number(c.opening_balance_iqd || 0);
+      const dates = [
+        c.last_activity,
+        c.created_at,
+        ...pur.map(p => p.purchased_at || p.created_at),
+        ...pay.map(p => p.paid_at || p.created_at)
+      ].filter(Boolean).map(d => new Date(d).getTime()).filter(t => !Number.isNaN(t));
+      const lastActivity = dates.length ? new Date(Math.max(...dates)).toISOString() : new Date().toISOString();
       return {
         id: c.id,
         name: c.name,
         phone: c.phone || '',
         total_purchased: totalPurchased,
         total_paid: totalPaid,
-        balance: opening + totalPurchased - totalPaid
+        balance: opening + totalPurchased - totalPaid,
+        last_activity: lastActivity
       };
     });
     return { success: true, data: balances };
@@ -402,15 +414,22 @@ function handleMockApi(endpoint, method, data) {
   const supPayMatch = path.match(/^\/pos\/suppliers\/(\d+)\/payments$/);
   if (supPayMatch && method === 'POST') {
     const sid = Number(supPayMatch[1]);
+    const nowIso = new Date().toISOString();
     const supPayments = getLocalData('supplier_payments', []);
     supPayments.unshift({
       id: Date.now(),
       supplier_id: sid,
       amount: Number((data && data.amount) || 0),
       notes: (data && data.notes) || '',
-      created_at: new Date().toISOString()
+      paid_at: nowIso,
+      created_at: nowIso
     });
     setLocalData('supplier_payments', supPayments);
+    const sup = companies.find(c => Number(c.id) === sid);
+    if (sup) {
+      sup.last_activity = nowIso;
+      setLocalData('companies', companies);
+    }
     return { success: true, message: 'پارەدانی کۆمپانیا تۆمارکرا' };
   }
 

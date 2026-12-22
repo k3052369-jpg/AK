@@ -402,12 +402,40 @@ function setPosSellCartPrice(uid, value) {
   renderPosSellCart();
 }
 
+const posSellUndoStack = [];
+
+function pushPosSellUndo() {
+  posSellUndoStack.push({
+    cart: JSON.parse(JSON.stringify(posSellState.cart || [])),
+    discount: posSellState.discount || 0,
+    note: posSellState.note || ''
+  });
+  if (posSellUndoStack.length > 20) posSellUndoStack.shift();
+}
+
+function undoPosSellCart() {
+  if (!posSellUndoStack.length) return false;
+  const prev = posSellUndoStack.pop();
+  posSellState.cart = prev.cart || [];
+  posSellState.discount = prev.discount || 0;
+  posSellState.note = prev.note || '';
+  const discInput = document.getElementById('posSellDiscountInput');
+  if (discInput) discInput.value = String(posSellState.discount);
+  const noteInput = document.getElementById('posSellNoteInput');
+  if (noteInput) noteInput.value = posSellState.note;
+  renderPosSellCart();
+  if (typeof showToast === 'function') showToast('↩️ گەڕاندنەوەی سەبەتە (Ctrl+Z)', 'info');
+  return true;
+}
+
 function removePosSellCartItem(uid) {
+  pushPosSellUndo();
   posSellState.cart = posSellState.cart.filter(i => i.uid !== uid);
   renderPosSellCart();
 }
 
 function clearPosSellCart() {
+  if (posSellState.cart && posSellState.cart.length) pushPosSellUndo();
   posSellState.cart = [];
   posSellState.discount = 0;
   posSellState.note = '';

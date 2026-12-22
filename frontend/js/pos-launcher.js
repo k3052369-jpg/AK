@@ -826,7 +826,10 @@ function closeSafePosTab(tabName, event) {
 
   const idx = safePosOpenTabs.findIndex(t => t.id === tabName);
   if (idx !== -1) {
-    safePosOpenTabs.splice(idx, 1);
+    const removed = safePosOpenTabs.splice(idx, 1)[0];
+    window._closedPosTabsStack = window._closedPosTabsStack || [];
+    window._closedPosTabsStack.push(removed);
+    if (window._closedPosTabsStack.length > 15) window._closedPosTabsStack.shift();
   }
 
   const tabEl = document.querySelector(`.safe-pos-tab[data-tab="${tabName}"]`);
@@ -1919,6 +1922,8 @@ function renderCompanyDebtsTable() {
 
   const statusFilter = document.getElementById('compDebtStatusFilter')?.value || 'all';
   const search = (document.getElementById('compDebtSearchInput')?.value || '').trim().toLowerCase();
+  const dateFrom = document.getElementById('compDebtDateFrom')?.value || '';
+  const dateTo = document.getElementById('compDebtDateTo')?.value || '';
   const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
 
   const filtered = cachedCompanyDebts.filter(supplier => {
@@ -1929,6 +1934,11 @@ function renderCompanyDebtsTable() {
       const nameMatch = String(supplier.name || '').toLowerCase().includes(search);
       const phoneMatch = String(supplier.phone || '').toLowerCase().includes(search);
       if (!nameMatch && !phoneMatch) return false;
+    }
+    if (dateFrom || dateTo) {
+      const dStr = supplier.last_activity ? String(supplier.last_activity).slice(0, 10) : '';
+      if (dateFrom && (!dStr || dStr < dateFrom)) return false;
+      if (dateTo && (!dStr || dStr > dateTo)) return false;
     }
     return true;
   });
@@ -1941,6 +1951,9 @@ function renderCompanyDebtsTable() {
     const paid = Number(supplier.total_paid) || 0;
     const balance = Number(supplier.balance) || 0;
     const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
+    const rawDate = supplier.last_activity && !String(supplier.last_activity).startsWith('1970')
+      ? String(supplier.last_activity).slice(0, 16).replace('T', ' ')
+      : '-';
     totalDebt += balance;
     totalPaid += paid;
     return `
@@ -1948,6 +1961,7 @@ function renderCompanyDebtsTable() {
         <td>${idx + 1}</td>
         <td><strong>${posEscape(supplier.name)}</strong></td>
         <td style="direction:ltr;text-align:right">${posEscape(supplier.phone || '-')}</td>
+        <td style="direction:ltr;text-align:right;font-size:12.5px;color:var(--text-light)">${posEscape(rawDate)}</td>
         <td>${formatNumber(purchased)} د.ع</td>
         <td style="color:#16a34a;font-weight:700">${formatNumber(paid)} د.ع</td>
         <td style="color:${balance > 0 ? '#dc2626' : '#16a34a'};font-weight:800">
@@ -1958,18 +1972,192 @@ function renderCompanyDebtsTable() {
         <td>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <button class="btn btn-primary btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="openPaySupplierModal(${Number(supplier.id)}, this.dataset.supplierName, ${balance})">💳 دانەوەی قەرز</button>
+            <button class="btn btn-outline btn-sm" onclick="printSingleCompanyDebt(${Number(supplier.id)})" title="چاپکردنی قەرزی ئەم کۆمپانیایە">🖨️ چاپ</button>
             <button class="btn btn-outline btn-sm" onclick="openPosTab('purchase-statement','کشف حساب کرین','purchase-statement');setTimeout(()=>{const s=document.getElementById('stmtSupplierSelect');if(s){s.value='${Number(supplier.id)}';if(typeof loadSupplierStatement==='function')loadSupplierStatement();}},150)">📄 کشف حساب</button>
           </div>
         </td>
       </tr>
     `;
-  }).join('') : '<tr><td colspan="8" class="pos-empty">هیچ کۆمپانیایەک نەدۆزرایەوە</td></tr>';
+  }).join('') : '<tr><td colspan="9" class="pos-empty">هیچ کۆمپانیایەک نەدۆزرایەوە</td></tr>';
 
   const totalDebtUsd = ratePerDollar > 0 ? (totalDebt / ratePerDollar).toFixed(2) : '0.00';
   if (document.getElementById('compDebtCount')) document.getElementById('compDebtCount').textContent = filtered.length;
   if (document.getElementById('compDebtPaidTotal')) document.getElementById('compDebtPaidTotal').textContent = `${formatNumber(totalPaid)} د.ع`;
   if (document.getElementById('compDebtTotal')) document.getElementById('compDebtTotal').textContent = `${formatNumber(totalDebt)} د.ع`;
   if (document.getElementById('compDebtTotalUsd')) document.getElementById('compDebtTotalUsd').textContent = `$${totalDebtUsd}`;
+}
+
+function printCompanyDebtsReport() {
+  const statusFilter = document.getElementById('compDebtStatusFilter')?.value || 'all';
+  const search = (document.getElementById('compDebtSearchInput')?.value || '').trim().toLowerCase();
+  const dateFrom = document.getElementById('compDebtDateFrom')?.value || '';
+  const dateTo = document.getElementById('compDebtDateTo')?.value || '';
+  const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
+
+  const list = cachedCompanyDebts.filter(supplier => {
+    const balance = Number(supplier.balance) || 0;
+    if (statusFilter === 'debt' && balance <= 0) return false;
+    if (statusFilter === 'paid' && balance > 0) return false;
+    if (search) {
+      const nameMatch = String(supplier.name || '').toLowerCase().includes(search);
+      const phoneMatch = String(supplier.phone || '').toLowerCase().includes(search);
+      if (!nameMatch && !phoneMatch) return false;
+    }
+    if (dateFrom || dateTo) {
+      const dStr = supplier.last_activity ? String(supplier.last_activity).slice(0, 10) : '';
+      if (dateFrom && (!dStr || dStr < dateFrom)) return false;
+      if (dateTo && (!dStr || dStr > dateTo)) return false;
+    }
+    return true;
+  });
+
+  if (!list.length) {
+    showToast('هیچ داتایەک نییە بۆ چاپکردن', 'warning');
+    return;
+  }
+
+  let totalPurchased = 0, totalPaid = 0, totalDue = 0;
+  const rowsHtml = list.map((s, i) => {
+    const p = Number(s.total_purchased) || 0;
+    const pd = Number(s.total_paid) || 0;
+    const b = Number(s.balance) || 0;
+    const bUsd = ratePerDollar > 0 ? (b / ratePerDollar).toFixed(2) : '0.00';
+    const dt = s.last_activity && !String(s.last_activity).startsWith('1970') ? String(s.last_activity).slice(0, 10) : '-';
+    totalPurchased += p;
+    totalPaid += pd;
+    totalDue += b;
+    return `
+      <tr>
+        <td>${i + 1}</td>
+        <td><strong>${posEscape(s.name)}</strong></td>
+        <td style="direction:ltr;text-align:right">${posEscape(s.phone || '-')}</td>
+        <td>${posEscape(dt)}</td>
+        <td>${p.toLocaleString()} د.ع</td>
+        <td>${pd.toLocaleString()} د.ع</td>
+        <td><strong>${b.toLocaleString()} د.ع</strong> ($${bUsd})</td>
+      </tr>
+    `;
+  }).join('');
+
+  const totalDueUsd = ratePerDollar > 0 ? (totalDue / ratePerDollar).toFixed(2) : '0.00';
+  const html = `
+    <div class="a4-invoice" dir="rtl">
+      <div class="a4-invoice-header">
+        <div class="a4-invoice-company">کۆمپانیای Auto Part</div>
+        <div class="a4-invoice-title">ڕاپۆرتی قەرزی کۆمپانیاکان</div>
+      </div>
+      <div class="a4-invoice-meta">
+        <div><strong>بەرواری چاپ:</strong> ${new Date().toLocaleString('ku-IQ')}</div>
+        <div><strong>ژمارەی کۆمپانیاکان:</strong> ${list.length}</div>
+      </div>
+      <table class="a4-invoice-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ناوی کۆمپانیا</th>
+            <th>مۆبایل</th>
+            <th>دوایین مامەڵە</th>
+            <th>کۆی کڕین</th>
+            <th>پارەی دراو</th>
+            <th>قەرزی ماوە</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="a4-invoice-totals">
+        <div class="a4-total-row"><span>کۆی گشتی کڕین:</span><strong>${totalPurchased.toLocaleString()} د.ع</strong></div>
+        <div class="a4-total-row"><span>کۆی پارەی دراو:</span><strong>${totalPaid.toLocaleString()} د.ع</strong></div>
+        <div class="a4-total-row a4-total-net"><span>کۆی قەرزی ماوە:</span><strong>${totalDue.toLocaleString()} د.ع ($${totalDueUsd})</strong></div>
+      </div>
+    </div>
+  `;
+
+  printA4HtmlBlock(html);
+}
+
+function printSingleCompanyDebt(id) {
+  const s = cachedCompanyDebts.find(x => Number(x.id) === Number(id));
+  if (!s) return;
+  const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
+  const purchased = Number(s.total_purchased) || 0;
+  const paid = Number(s.total_paid) || 0;
+  const balance = Number(s.balance) || 0;
+  const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
+  const purchases = getPOSStorage('pos_purchases', []).filter(p => Number(p.supplier_id) === Number(id));
+  const payments = getPOSStorage('supplier_payments', []).filter(p => Number(p.supplier_id) === Number(id));
+
+  const txRows = [
+    ...purchases.map(p => ({
+      date: String(p.purchased_at || p.created_at || '').slice(0, 16).replace('T', ' '),
+      type: `کڕین (#PUR-${p.id})`,
+      total: Number(p.total_amount) || 0,
+      paid: Number(p.paid_amount) || 0,
+      notes: p.notes || '-'
+    })),
+    ...payments.map(p => ({
+      date: String(p.paid_at || p.created_at || '').slice(0, 16).replace('T', ' '),
+      type: 'دانەوەی قەرز',
+      total: 0,
+      paid: Number(p.amount) || 0,
+      notes: p.notes || '-'
+    }))
+  ].sort((a, b) => (b.date > a.date ? 1 : -1));
+
+  const txHtml = txRows.length ? txRows.map((tx, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${posEscape(tx.date || '-')}</td>
+      <td>${posEscape(tx.type)}</td>
+      <td>${tx.total ? tx.total.toLocaleString() + ' د.ع' : '-'}</td>
+      <td>${tx.paid ? tx.paid.toLocaleString() + ' د.ع' : '-'}</td>
+      <td>${posEscape(tx.notes)}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="6" style="text-align:center">هیچ مامەڵەیەک تۆمارنەکراوە</td></tr>';
+
+  const html = `
+    <div class="a4-invoice" dir="rtl">
+      <div class="a4-invoice-header">
+        <div class="a4-invoice-company">کۆمپانیای Auto Part</div>
+        <div class="a4-invoice-title">کشف حساب و قەرزی کۆمپانیا</div>
+      </div>
+      <div class="a4-invoice-meta">
+        <div><strong>ناوی کۆمپانیا:</strong> ${posEscape(s.name)}</div>
+        <div><strong>مۆبایل:</strong> ${posEscape(s.phone || '-')}</div>
+        <div><strong>بەرواری چاپ:</strong> ${new Date().toLocaleString('ku-IQ')}</div>
+      </div>
+      <table class="a4-invoice-table">
+        <thead>
+          <tr><th>#</th><th>بەروار و کات</th><th>جۆری مامەڵە</th><th>بڕی کڕین</th><th>پارەی دراو</th><th>تێبینی</th></tr>
+        </thead>
+        <tbody>${txHtml}</tbody>
+      </table>
+      <div class="a4-invoice-totals">
+        <div class="a4-total-row"><span>کۆی کڕینەکان:</span><strong>${purchased.toLocaleString()} د.ع</strong></div>
+        <div class="a4-total-row"><span>کۆی پارەی دراو:</span><strong>${paid.toLocaleString()} د.ع</strong></div>
+        <div class="a4-total-row a4-total-net"><span>قەرزی ماوە:</span><strong>${balance.toLocaleString()} د.ع ($${balanceUsd})</strong></div>
+      </div>
+    </div>
+  `;
+
+  printA4HtmlBlock(html);
+}
+
+function printA4HtmlBlock(html) {
+  let container = document.getElementById('saleReceiptPrint');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'saleReceiptPrint';
+    container.className = 'sale-receipt-print';
+    document.body.appendChild(container);
+  }
+  container.innerHTML = html;
+  document.body.classList.add('printing-sale-receipt-a4');
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove('printing-sale-receipt-a4');
+    }, 300);
+  }, 80);
 }
 
 function openPaySupplierModal(id, name, due) {
@@ -2004,38 +2192,140 @@ async function submitSupplierPayment() {
 // =============================================================
 // 8. لیستی قەرزدارەکان (Customer Debtors List)
 // =============================================================
+let cachedDebtorsList = [];
+
+function getStoredDebtors() {
+  return getPOSStorage('debtors_records', [
+    { id: 1, name: 'سەردار محمد', phone: '07501234567', address: 'هەولێر - تەیراوە', section: 'گشتی', guarantor: '', debt: 24000 },
+    { id: 2, name: 'شوان کاروان قادر', phone: '07709876543', address: 'سلێمانی - ڕزگاری', section: 'جوملە', guarantor: 'ئاکۆ', debt: 350000 },
+    { id: 3, name: 'محمد علی احمد', phone: '07505554433', address: 'هەولێر - بەختیاری', section: 'تاک', guarantor: '', debt: 150000 }
+  ]);
+}
+
 function loadDebtorsList() {
+  cachedDebtorsList = getStoredDebtors();
+  populateDebtorFilterDropdowns();
+  renderDebtorsTable();
+}
+
+function populateDebtorFilterDropdowns() {
+  const secSel = document.getElementById('debtorSectionFilter');
+  const guaSel = document.getElementById('debtorGuarantorFilter');
+  if (secSel) {
+    const prev = secSel.value || 'all';
+    const sections = [...new Set(cachedDebtorsList.map(c => (c.section || '').trim()).filter(Boolean))];
+    secSel.innerHTML = '<option value="all">هەمووی</option>' +
+      sections.map(s => `<option value="${posEscape(s)}">${posEscape(s)}</option>`).join('');
+    secSel.value = sections.includes(prev) ? prev : 'all';
+  }
+  if (guaSel) {
+    const prev = guaSel.value || 'all';
+    const guarantors = [...new Set(cachedDebtorsList.map(c => (c.guarantor || '').trim()).filter(Boolean))];
+    guaSel.innerHTML = '<option value="all">هەمووی</option>' +
+      guarantors.map(g => `<option value="${posEscape(g)}">${posEscape(g)}</option>`).join('');
+    guaSel.value = guarantors.includes(prev) ? prev : 'all';
+  }
+}
+
+function getFilteredDebtors() {
+  const phoneQ = (document.getElementById('debtorSearchPhone')?.value || '').trim().toLowerCase();
+  const nameQ = (document.getElementById('debtorSearchName')?.value || '').trim().toLowerCase();
+  const secQ = document.getElementById('debtorSectionFilter')?.value || 'all';
+  const guaQ = document.getElementById('debtorGuarantorFilter')?.value || 'all';
+  const hideZero = Boolean(document.getElementById('debtorsHideZero')?.checked);
+
+  return cachedDebtorsList.filter(c => {
+    const debt = Number(c.debt) || 0;
+    if (hideZero && debt <= 0) return false;
+    if (phoneQ && !String(c.phone || '').toLowerCase().includes(phoneQ)) return false;
+    if (nameQ && !String(c.name || '').toLowerCase().includes(nameQ)) return false;
+    if (secQ !== 'all' && String(c.section || '').trim() !== secQ) return false;
+    if (guaQ !== 'all' && String(c.guarantor || '').trim() !== guaQ) return false;
+    return true;
+  });
+}
+
+function renderDebtorsTable() {
   const tbody = document.getElementById('debtorsTableBody');
   if (!tbody) return;
 
-  const customers = getPOSStorage('debtors_records', [
-    { id: 1, name: 'سەردار محمد', phone: '07501234567', address: 'هەولێر - تەیراوە', debt: 24000 },
-    { id: 2, name: 'شوان کاروان قادر', phone: '07709876543', address: 'سلێمانی - ڕزگاری', debt: 350000 },
-    { id: 3, name: 'محمد علی احمد', phone: '07505554433', address: 'هەولێر - بەختیاری', debt: 150000 }
-  ]);
-
+  const list = getFilteredDebtors();
   let totalDebt = 0;
-  tbody.innerHTML = customers.map(c => {
-    totalDebt += c.debt;
-    return `
-      <tr>
-        <td><strong>${c.name}</strong></td>
-        <td>${c.phone}</td>
-        <td>${c.address || '-'}</td>
-        <td style="color:#dc2626;font-weight:900">${c.debt.toLocaleString()} د.ع</td>
-        <td><span class="pos-badge danger">قەرزدار</span></td>
-        <td>
-          <button class="btn btn-outline btn-sm" onclick="sendDebtWhatsApp('${c.phone}', '${c.name}', ${c.debt})">📱 واتسئەپ</button>
-        </td>
-        <td>
-          <button class="btn btn-primary btn-sm" onclick="openDebtCollectionForCustomer(${c.id})">💵 وەرگرتنەوەی قەرز</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
 
-  if (document.getElementById('debtorsCount')) document.getElementById('debtorsCount').textContent = customers.length;
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="pos-empty">هیچ قەرزدارێک نەدۆزرایەوە</td></tr>';
+  } else {
+    tbody.innerHTML = list.map((c, idx) => {
+      const debt = Number(c.debt) || 0;
+      totalDebt += debt;
+      return `
+        <tr>
+          <td>${list.length - idx}</td>
+          <td><strong>${posEscape(c.name)}</strong></td>
+          <td style="direction:ltr;text-align:right">${posEscape(c.phone || '-')}</td>
+          <td>${posEscape(c.address || '-')}</td>
+          <td>${posEscape(c.section || '-')}</td>
+          <td style="color:${debt > 0 ? '#dc2626' : '#16a34a'};font-weight:900">${debt.toLocaleString()} د.ع</td>
+          <td>${posEscape(c.guarantor || '-')}</td>
+          <td>
+            ${c.phone ? `<button class="btn btn-outline btn-sm" onclick="sendDebtWhatsApp('${posEscape(c.phone)}', '${posEscape(c.name)}', ${debt})">📱 واتسئەپ</button>` : '<span style="color:var(--text-light)">—</span>'}
+          </td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" onclick="openDebtCollectionForCustomer(${Number(c.id)})">💵 وەرگرتنەوە</button>
+              <button class="btn btn-outline btn-sm" onclick="printSingleDebtor(${Number(c.id)})" title="چاپکردن">🖨️</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  if (document.getElementById('debtorsCount')) document.getElementById('debtorsCount').textContent = list.length;
   if (document.getElementById('debtorsTotalAmount')) document.getElementById('debtorsTotalAmount').textContent = `${totalDebt.toLocaleString()} د.ع`;
+}
+
+function filterUnpaidDebtorsOnly() {
+  const cb = document.getElementById('debtorsHideZero');
+  if (cb) cb.checked = true;
+  renderDebtorsTable();
+}
+
+function resetDebtorsFilters() {
+  if (document.getElementById('debtorSearchPhone')) document.getElementById('debtorSearchPhone').value = '';
+  if (document.getElementById('debtorSearchName')) document.getElementById('debtorSearchName').value = '';
+  if (document.getElementById('debtorSectionFilter')) document.getElementById('debtorSectionFilter').value = 'all';
+  if (document.getElementById('debtorGuarantorFilter')) document.getElementById('debtorGuarantorFilter').value = 'all';
+  if (document.getElementById('debtorsHideZero')) document.getElementById('debtorsHideZero').checked = false;
+  renderDebtorsTable();
+}
+
+function openNewDebtorModal() {
+  document.getElementById('newDebtorForm')?.reset();
+  if (document.getElementById('newDebtorDebt')) document.getElementById('newDebtorDebt').value = '0';
+  openModal('newDebtorModal');
+  setTimeout(() => document.getElementById('newDebtorName')?.focus(), 120);
+}
+
+function saveNewDebtor(e) {
+  if (e) e.preventDefault();
+  const name = (document.getElementById('newDebtorName')?.value || '').trim();
+  if (!name) return;
+  const list = getStoredDebtors();
+  const nextId = list.length ? Math.max(...list.map(x => Number(x.id) || 0)) + 1 : 1;
+  list.unshift({
+    id: nextId,
+    name,
+    phone: (document.getElementById('newDebtorPhone')?.value || '').trim(),
+    address: (document.getElementById('newDebtorAddress')?.value || '').trim(),
+    section: (document.getElementById('newDebtorSection')?.value || '').trim(),
+    guarantor: (document.getElementById('newDebtorGuarantor')?.value || '').trim(),
+    debt: Number(document.getElementById('newDebtorDebt')?.value) || 0
+  });
+  setPOSStorage('debtors_records', list);
+  closeModal('newDebtorModal');
+  loadDebtorsList();
+  if (typeof showToast === 'function') showToast('✅ کڕیار زیادکرا');
 }
 
 function sendDebtWhatsApp(phone, name, amount) {
@@ -2044,7 +2334,76 @@ function sendDebtWhatsApp(phone, name, amount) {
 }
 
 function printDebtorsReport() {
-  window.print();
+  const list = getFilteredDebtors();
+  if (!list.length) {
+    if (typeof showToast === 'function') showToast('هیچ قەرزدارێک نییە بۆ چاپکردن', 'warning');
+    return;
+  }
+  let total = 0;
+  const rows = list.map((c, i) => {
+    const d = Number(c.debt) || 0;
+    total += d;
+    return `
+      <tr>
+        <td>${i + 1}</td>
+        <td><strong>${posEscape(c.name)}</strong></td>
+        <td style="direction:ltr;text-align:right">${posEscape(c.phone || '-')}</td>
+        <td>${posEscape(c.address || '-')}</td>
+        <td>${posEscape(c.guarantor || '-')}</td>
+        <td><strong>${d.toLocaleString()} د.ع</strong></td>
+      </tr>
+    `;
+  }).join('');
+
+  printA4HtmlBlock(`
+    <div class="a4-invoice" dir="rtl">
+      <div class="a4-invoice-header">
+        <div class="a4-invoice-company">کۆمپانیای Auto Part</div>
+        <div class="a4-invoice-title">لیستی قەرزدارەکان</div>
+      </div>
+      <div class="a4-invoice-meta">
+        <div><strong>بەرواری چاپ:</strong> ${new Date().toLocaleString('ku-IQ')}</div>
+        <div><strong>ژمارەی کڕیاران:</strong> ${list.length}</div>
+      </div>
+      <table class="a4-invoice-table">
+        <thead><tr><th>#</th><th>ناو</th><th>مۆبایل</th><th>ناونیشان</th><th>کەفیل</th><th>کۆی قەرز</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="a4-invoice-totals">
+        <div class="a4-total-row a4-total-net"><span>کۆی پارە لە قەرزدا:</span><strong>${total.toLocaleString()} د.ع</strong></div>
+      </div>
+    </div>
+  `);
+}
+
+function printSingleDebtor(id) {
+  const c = cachedDebtorsList.find(x => Number(x.id) === Number(id));
+  if (!c) return;
+  const debt = Number(c.debt) || 0;
+  printA4HtmlBlock(`
+    <div class="a4-invoice" dir="rtl">
+      <div class="a4-invoice-header">
+        <div class="a4-invoice-company">کۆمپانیای Auto Part</div>
+        <div class="a4-invoice-title">کشف حسابی قەرزی کڕیار</div>
+      </div>
+      <div class="a4-invoice-meta">
+        <div><strong>ناو:</strong> ${posEscape(c.name)}</div>
+        <div><strong>مۆبایل:</strong> ${posEscape(c.phone || '-')}</div>
+        <div><strong>بەروار:</strong> ${new Date().toLocaleString('ku-IQ')}</div>
+      </div>
+      <table class="a4-invoice-table">
+        <thead><tr><th>ناونیشان</th><th>بەش</th><th>کەفیل</th><th>کۆی قەرز</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>${posEscape(c.address || '-')}</td>
+            <td>${posEscape(c.section || '-')}</td>
+            <td>${posEscape(c.guarantor || '-')}</td>
+            <td><strong>${debt.toLocaleString()} د.ع</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `);
 }
 
 // =============================================================

@@ -1,8 +1,6 @@
 // =============================================
-// Rezz - System Help Guide (Offline Documentation)
+// Rezz - Full System Help Guide & Fast Keyboard Shortcuts
 // =============================================
-
-const REZZ_HISTORY_KEY = 'autopart_rezz_history';
 
 function rezzEscape(str) {
   return String(str == null ? '' : str)
@@ -12,204 +10,383 @@ function rezzEscape(str) {
     .replace(/"/g, '&quot;');
 }
 
-const REZZ_HELP_TOPICS = [
+const REZZ_GUIDE_SECTIONS = [
   {
     id: 'pos',
-    keywords: ['pos', 'sell', 'فرۆشتن', 'فروشتن', 'کاشێر', 'سەبەتە', 'وەسڵ', 'invoice'],
-    title: '🛒 چۆنیەتی فرۆشتن لە کاشێر (POS)',
-    body:
-      `1. لە شاشەی سەرەکی کلیک لە **کاڵا فرۆشتن (POS)** بکە.\n` +
-      `2. بە ناو یان بارکۆد بگەڕێ یان کلیک لە کاڵاکان بکە بۆ زیادکردنیان بۆ وەسڵ.\n` +
-      `3. دەتوانیت جۆری نرخ (تاك/کۆ)، دراو (دینار/دۆلار)، داشکاندن، و جۆری پارەدان (نەقد یان قەرز) دیاری بکەیت.\n` +
-      `4. بۆ تەواوکردن کلیک لە **کاشێر** یان **وەسڵی A4** بکە بۆ تۆمارکردن و چاپکردن.`
+    icon: '🛒',
+    title: 'کاڵا فرۆشتن (POS Sell)',
+    shortcut: 'F2',
+    action: () => { if (typeof handlePosModule === 'function') handlePosModule('pos-sell'); },
+    points: [
+      'بە ناو، ژمارەی پارچە، یان بارکۆد بگەڕێ و کلیک لە کاڵاکە بکە بۆ زیادکردن بۆ وەسڵ.',
+      'دەتوانیت جۆری نرخ هەڵبژێریت: **تاک**، **جوملە**، یان **تایبەت**، و دراوی **دینار** یان **دۆلار**.',
+      'پارەدان: **نەقد** یان **قەرز** (کڕیار هەڵبژێرە). دەتوانیت داشکاندن و تێبینی بنووسیت.',
+      '**ڕاگرتنی وەسڵ:** وەسڵێک هەڵبگرە بۆ دواتر، و **F9** دابگرە بۆ فرۆشتنی خێرای نەقد.',
+      '**Ctrl+Z** دابگرە لە ناو فرۆشتن بۆ گەڕاندنەوەی دوایین کاڵای سڕاوە لە سەبەتە.'
+    ]
   },
   {
     id: 'products',
-    keywords: ['product', 'stock', 'بەرهەم', 'کاڵا', 'ستۆک', 'مەخزەن', 'بارکۆد', 'کەمبوو'],
-    title: '📦 بەڕێوەبردنی بەرهەم و ستۆک',
-    body:
-      `1. لە بەشی **بەرهەمەکان** دەتوانیت کاڵای نوێ زیاد بکەیت (**➕ زیادکردنی بەرهەم**) یان دەستکاری نرخ و ژمارەی بکەیت.\n` +
-      `2. بەشی **کاڵا کەمبووەکان** و **ئاگاداری ستۆک** ئەو کاڵایانەت پیشان دەدات کە تەواوبوون یان گەیشتوونەتە کەمترین ئاست.\n` +
-      `3. دەتوانیت لە ڕێگەی کامێرا یان سکەنەرەوە بارکۆد بخوێنیتەوە.`
+    icon: '📦',
+    title: 'ناساندنی کاڵای نوێ و لیستی کاڵاکان',
+    shortcut: 'F4',
+    action: () => { if (typeof openProductRegistrationPage === 'function') openProductRegistrationPage(); },
+    points: [
+      '**یەکە (Unit):** دەتوانیت `دانە`، `دانە و کارتۆن`، `دانە و پاکەت` یان هەر یەکەیەکی تر هەڵبژێریت و بە `+` یەکەی نوێ زیاد بکەیت.',
+      '**حسابی کارتۆن و سێت:** کاتێک `دانە و کارتۆن` یان `دانە و پاکەت` هەڵدەبژێریت، ژمارەی کارتۆن × دانە ناو کارتۆن خۆکار کۆی دانە و نرخی تاک/جوملە/تایبەت حساب دەکات.',
+      '**بارکۆد و وێنە:** بارکۆدی دانە و بارکۆدی کارتۆن بە `🔀` خۆکار دروست بکە، و وێنە هەڵبژێرە یان بە کامێرا بیگرە.',
+      '**بەتاڵکردنەوەی خانەکان:** ئەگەر دیاری کرابێت، دوای سەیڤ شاشەکە داناخرێت و دەتوانیت بە خێرایی کاڵای دواتر بنووسیت.'
+    ]
   },
   {
-    id: 'excel',
-    keywords: ['excel', 'xlsx', 'csv', 'ئێکسڵ', 'هەناردە', 'هاوردە', 'template'],
-    title: '📊 چۆنیەتی بەکارهێنانی Excel (.xlsx)',
-    body:
-      `1. لە پەڕەکانی **بەرهەمەکان، فرۆشتنەکان، جۆرەکان، کۆمپانیاکان و کڕیارەکان** دوگمەی **📊 هەناردە بۆ Excel** هەیە.\n` +
-      `2. بۆ زیادکردنی کاڵا بە کۆمەڵ: کلیک لە **📄 نموونەی Excel** بکە، فایلەکە پڕبکەرەوە، پاشان کلیک لە **📥 هاوردەکردن لە Excel** بکە.\n` +
-      `3. لە پەڕەی **پاشەکەوتی داتاکان** دەتوانیت بە یەک کلیک هەموو سیستەمەکە بۆ یەک فایلی Excel (٦ شیت) هەناردە بکەیت.`
+    id: 'purchases',
+    icon: '📥',
+    title: 'کڕینی کاڵا و وەسڵە کڕدراوەکان',
+    shortcut: 'F8',
+    action: () => { if (typeof openPosTab === 'function') openPosTab('purchases', 'کڕینی کاڵا', 'purchases'); },
+    points: [
+      'لە **کڕینی کاڵا** کۆمپانیا هەڵبژێرە (یان کلیک لە `+` بکە بۆ زیادکردنی کۆمپانیای نوێ)، کاڵاکان و نرخی کڕین بنووسە — ستۆک و نرخی کڕین خۆکار نوێ دەبنەوە.',
+      'لە **وەسڵە کڕدراوەکان (`F7`)** دەتوانیت فلتەر بکەیت بەپێی: **نەقد/قەرز**، **ناوی کۆمپانیا**، **ناو و بارکۆد**، و **لە بەروار / بۆ بەروار**.',
+      'هەر وەسڵێک دوگمەی **👁️ A4**، **🧾 80mm** و **🗑️ سڕینەوە**ی تێدایە.'
+    ]
   },
   {
-    id: 'recovery',
-    keywords: ['backup', 'recovery', 'restore', 'باکئەپ', 'گەڕاندنەوە', 'سەلامەتی', 'ڕیسێت'],
-    title: '♻️ باکئەپ و سیستەمی گەڕاندنەوە (Recovery)',
-    body:
-      `1. پەڕەی **💾 پاشەکەوتی داتاکان** بکەرەوە.\n` +
-      `2. سیستەم هەموو ڕۆژێک خۆکارانە خاڵێکی سەلامەتی دروست دەکات، هەروەها دەتوانیت بە دەست کلیک لە **📸 دروستکردنی خاڵی گەڕاندنەوە** بکەیت.\n` +
-      `3. دەتوانیت داتاکان لە فایلی **JSON** یان **Excel (.xlsx/.xls/.csv)** بگەڕێنیتەوە — پێش هەر گەڕاندنەوەیەک خاڵێکی سەلامەتی بە خۆکار هەڵدەگیرێت.`
-  },
-  {
-    id: 'print',
-    keywords: ['print', 'a4', 'receipt', 'چاپ', 'پسوڵە', 'وەسڵی a4'],
-    title: '🖨️ چاپکردنی وەسڵ (A4 و کاشێر)',
-    body:
-      `1. **وەسڵی کاشێر (72mm):** گونجاوە بۆ پرینتەری تێرمالی کاشێر.\n` +
-      `2. **وەسڵی A4:** وەسڵی تەواو بە شێوەی خشتەی فەرمی لەسەر لاپەڕەی A4 چاپ دەکات.\n` +
-      `3. لە پەڕەی **فرۆشتنەکان** و **کەشف حساب**ـیش دەتوانیت هەر وەسڵێکی پێشوو دووبارە چاپ بکەیتەوە.`
+    id: 'debts',
+    icon: '💵',
+    title: 'قەرزی کۆمپانیاکان و کڕیارە قەرزدارەکان',
+    shortcut: 'F6',
+    action: () => { if (typeof handlePosModule === 'function') handlePosModule('pos-company-debts'); },
+    points: [
+      'هەموو کڕینێکی قەرز و پارەدانێک خۆکار **بەروار و کاتی دوایین مامەڵە**ی لەسەر تۆمار دەکرێت.',
+      'دەتوانیت فلتەر بکەیت بەپێی **دۆخی قەرز**، **ناو/مۆبایل**، و **لە بەروار / بۆ بەروار**.',
+      '**دانەوەی قەرز:** کلیک لە **💳 دانەوەی قەرز** بکە بۆ تۆمارکردنی پارەدان، یان **📄 کشف حساب** بۆ بینینی تەواوی مامەڵەکان.',
+      '**سیستەمی چاپکردن:** کلیک لە **🖨️ چاپ** بکە لەسەر هەر کۆمپانیایەک بۆ چاپکردنی قەرز و کشف حسابی تەنها ئەو کۆمپانیایە، یان **🖨️ چاپکردنی قەرز** بۆ هەمووان.'
+    ]
   },
   {
     id: 'finance',
-    keywords: ['debt', 'customer', 'expense', 'safe', 'قەرز', 'کڕیار', 'مەسروف', 'خەرجی', 'قاسە', 'دۆلار', 'rate'],
-    title: '👥 کڕیار، قەرز، مەسروفات و قاسە',
-    body:
-      `1. **فرۆشتنی قەرز:** لە کاشێر کڕیارێک هەڵبژێرە و جۆری پارەدان بکە بە **قەرز**.\n` +
-      `2. **وەرگرتنەوەی قەرز:** لە بەشی **کڕیار و قەرز** یان **وەرگرتنەوەی قەرز** بڕی پارەی وەرگیراو تۆمار بکە.\n` +
-      `3. **مەسروفات و قاسە:** هەموو خەرجییەکانی ڕۆژانە لە **پارە سەرفکردن** تۆمار دەکرێن و لە ڕاپۆرتی قاسە دەردەکەون.`
+    icon: '🏦',
+    title: 'قاسە، مەسروفات، قیست و جەردکردن',
+    shortcut: '',
+    action: () => { if (typeof handlePosModule === 'function') handlePosModule('pos-safe'); },
+    points: [
+      '**پارە سەرفکردن:** خەرجییەکانی ڕۆژانە تۆمار بکە و بەروار/جۆر فلتەر بکە.',
+      '**پارەوەرگرتن لە کاشێر:** داخستنی شیفت و بەراوردکردنی پارەی فیعلی لەگەڵ فرۆشتنی ئەمڕۆ.',
+      '**قاسە و قازانجەکان:** بڕی دینار و دۆلاری ناو قاسە، قازانجی گشتی و سافی دەبینیت.',
+      '**قیست و جەردکردن:** بەدواداچوونی گرێبەستەکانی قیست، و **جەردکردن** بۆ هاوتاکردنی ژمارەی فیعلی مەخزەن.'
+    ]
+  },
+  {
+    id: 'backup',
+    icon: '♻️',
+    title: 'Excel، باکئەپ و گەڕاندنەوە (Recovery)',
+    shortcut: '',
+    action: () => { if (typeof handlePosModule === 'function') handlePosModule('pos-backup'); },
+    points: [
+      'لە پەڕەکانی بەرهەم، فرۆشتن، کۆمپانیا و کڕیار دەتوانیت بە یەک کلیک هەناردە و هاوردەی **Excel (.xlsx)** بکەیت.',
+      'لە **پاشەکەوتی داتاکان** هەموو سیستەمەکە بە یەک فایلی **JSON** یان **Excel (٦ شیت)** دابگرە.',
+      'سیستەم هەموو ڕۆژێک خاڵی گەڕاندنەوەی خۆکار دروست دەکات بۆ پاراستنی داتاکانت.'
+    ]
+  },
+  {
+    id: 'settings',
+    icon: '⚙️',
+    title: 'ڕێکخستنەکان (Dark Mode، زمان، سەرفی دۆلار)',
+    shortcut: '',
+    action: () => { if (typeof toggleAccountMenu === 'function') toggleAccountMenu(); },
+    points: [
+      'لە مینیوی **⚙️ ڕێکخستنەکان** دەتوانیت شێوازی **تاریکی / ڕووناکی (Dark Mode)** بگۆڕیت.',
+      'زمان بگۆڕە بۆ **کوردی (KU)**، **عەرەبی (AR)**، یان **ئینگلیزی (EN)**.',
+      'نرخی سەرفی **١٠٠$** لە سەرەوەی شاشە دەتوانرێت بگۆڕدرێت و خۆکار هەموو نرخەکان نوێ دەکاتەوە.'
+    ]
   }
 ];
 
-function rezzGetHelpReply(rawQuery) {
-  const q = String(rawQuery || '').toLowerCase().trim();
-  if (!q || ['help', 'یارمەتی', 'سڵاو', 'سلاو', 'hello', 'hi'].includes(q)) {
-    return {
-      text: `سڵاو! من **ڕێبەری سیستەمی Auto Part (Rezz Help)**ـم 📘\nکلیک لە یەکێک لەم بەشانەی خوارەوە بکە یان پرسیارێک بنووسە بۆ ئەوەی بزانیت چۆن کار دەکات:`,
-      actions: [
-        { label: '🛒 فرۆشتن (POS)', query: 'pos' },
-        { label: '📦 بەرهەم و ستۆک', query: 'products' },
-        { label: '📊 Excel', query: 'excel' },
-        { label: '♻️ باکئەپ و گەڕاندنەوە', query: 'recovery' },
-        { label: '🖨️ چاپکردنی A4', query: 'print' },
-        { label: '👥 قەرز و مەسروفات', query: 'finance' }
-      ]
-    };
-  }
+const REZZ_SHORTCUTS = [
+  { keys: 'Ctrl + Z', desc: 'گەڕاندنەوە (Undo) — گەڕاندنەوەی دوایین کاڵای سڕاوە لە سەبەتەی POS یان کردنەوەی دوایین تابی داخراو' },
+  { keys: 'Ctrl + A', desc: 'دیاریکردنی هەموو دەق/خشتە (Select All)' },
+  { keys: 'F1  /  Ctrl + /', desc: 'کردنەوە و داخستنی ڕێبەری سیستەم (Help)' },
+  { keys: 'F2', desc: 'کردنەوەی خێرای کاڵا فرۆشتن (POS Sell)' },
+  { keys: 'F3  /  Ctrl + F', desc: 'چوونە ناو خانەی گەڕان (Search) لە پەڕەی ئێستا' },
+  { keys: 'F4', desc: 'کردنەوەی ناساندنی کاڵای نوێ (Add New Item)' },
+  { keys: 'F6', desc: 'کردنەوەی قەرزی کۆمپانیاکان (Company Debts)' },
+  { keys: 'F7', desc: 'کردنەوەی وەسڵە کڕدراوەکان (Purchase Invoices)' },
+  { keys: 'F8', desc: 'کردنەوەی کڕینی کاڵا (Purchases)' },
+  { keys: 'F9', desc: 'تەواوکردنی فرۆشتنی نەقد لە ناو POS Sell' },
+  { keys: 'Ctrl + S', desc: 'پاشەکەوتکردن (Save) لە مۆداڵ یان فۆڕمی چالاکدا' },
+  { keys: 'Ctrl + P', desc: 'چاپکردن (Print)ی ڕاپۆرت یان قەرزی کۆمپانیاکان' },
+  { keys: 'Alt + 1..9', desc: 'گۆڕین لە نێوان تابە کراوەکانی سەرەوە' },
+  { keys: 'Esc', desc: 'داخستنی مۆداڵ، ڕێبەری سیستەم، یان مینیوی ڕێکخستنەکان' }
+];
 
-  const matched = REZZ_HELP_TOPICS.filter(topic =>
-    topic.keywords.some(k => q.includes(k))
-  );
-
-  if (matched.length > 0) {
-    const primary = matched[0];
-    return {
-      text: `**${primary.title}**\n\n${primary.body}`,
-      actions: REZZ_HELP_TOPICS
-        .filter(t => t.id !== primary.id)
-        .slice(0, 3)
-        .map(t => ({ label: t.title.split(' ')[0] + ' ' + t.title.split(' ').slice(1, 3).join(' '), query: t.id }))
-    };
-  }
-
-  return {
-    text: `ببورە، بابەتێکی تایبەت بە **"${rawQuery}"** نەدۆزرایەوە.\nتکایە یەکێک لەم بەشانەی ڕێبەرەکە هەڵبژێرە:`,
-    actions: [
-      { label: '🛒 فرۆشتن (POS)', query: 'pos' },
-      { label: '📦 بەرهەم و ستۆک', query: 'products' },
-      { label: '📊 Excel', query: 'excel' },
-      { label: '♻️ گەڕاندنەوە', query: 'recovery' }
-    ]
-  };
-}
-
-// ── UI Widget Logic ──
-let rezzMessages = [];
-
-function loadRezzHistory() {
-  try {
-    const raw = localStorage.getItem(REZZ_HISTORY_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    if (Array.isArray(parsed) && parsed.length) {
-      rezzMessages = parsed.slice(-20);
-      return;
-    }
-  } catch (e) {
-    // Ignore
-  }
-  rezzMessages = [{
-    role: 'bot',
-    text: 'سڵاو! بەخێربێیت بۆ **ڕێبەری سیستەم (Rezz Help)** 📘\nدەتوانیت بپرسیت هەر بەشێکی سیستەم چۆن کاردەکات (فرۆشتن، بەرهەم، Excel، باکئەپ و گەڕاندنەوە، چاپکردن، قەرز).',
-    actions: [
-      { label: '🛒 فرۆشتن (POS)', query: 'pos' },
-      { label: '📊 Excel', query: 'excel' },
-      { label: '♻️ گەڕاندنەوە', query: 'recovery' }
-    ]
-  }];
-}
-
-function saveRezzHistory() {
-  try {
-    localStorage.setItem(REZZ_HISTORY_KEY, JSON.stringify(rezzMessages.slice(-20)));
-  } catch (e) {
-    // Ignore
-  }
-}
+let rezzActiveTab = 'guide';
 
 function formatRezzMarkdown(text) {
   return rezzEscape(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code class="rezz-inline-code">$1</code>')
     .replace(/\n/g, '<br>');
 }
 
-function renderRezzMessages() {
+function switchRezzTab(tab) {
+  rezzActiveTab = tab === 'shortcuts' ? 'shortcuts' : 'guide';
+  document.getElementById('rezzTabGuide')?.classList.toggle('active', rezzActiveTab === 'guide');
+  document.getElementById('rezzTabShortcuts')?.classList.toggle('active', rezzActiveTab === 'shortcuts');
+  const searchWrap = document.getElementById('rezzSearchWrap');
+  if (searchWrap) searchWrap.style.display = rezzActiveTab === 'guide' ? 'block' : 'none';
+  if (rezzActiveTab === 'guide') {
+    renderRezzGuide(document.getElementById('rezzGuideSearch')?.value || '');
+  } else {
+    renderRezzShortcuts();
+  }
+}
+
+function renderRezzGuide(query = '') {
   const box = document.getElementById('rezzChatMessages');
   if (!box) return;
+  const q = String(query || '').trim().toLowerCase();
+  const filtered = q
+    ? REZZ_GUIDE_SECTIONS.filter(s =>
+        s.title.toLowerCase().includes(q) ||
+        s.points.some(p => p.toLowerCase().includes(q))
+      )
+    : REZZ_GUIDE_SECTIONS;
 
-  box.innerHTML = rezzMessages.map((msg, idx) => {
-    const cls = msg.role === 'user' ? 'rezz-msg rezz-msg-user' : 'rezz-msg rezz-msg-bot';
-    const actionsHtml = Array.isArray(msg.actions) && msg.actions.length
-      ? `<div class="rezz-msg-actions">${msg.actions.map((a, aIdx) =>
-          `<button type="button" class="rezz-action-chip" onclick="handleRezzAction(${idx}, ${aIdx})">${rezzEscape(a.label)}</button>`
-        ).join('')}</div>`
-      : '';
-    return `<div class="${cls}"><div class="rezz-bubble">${formatRezzMarkdown(msg.text)}</div>${actionsHtml}</div>`;
-  }).join('');
+  if (!filtered.length) {
+    box.innerHTML = `<div class="rezz-empty-state">هیچ بابەتێک بۆ "${rezzEscape(query)}" نەدۆزرایەوە</div>`;
+    return;
+  }
 
-  box.scrollTop = box.scrollHeight;
+  box.innerHTML = filtered.map((sec, idx) => `
+    <details class="rezz-guide-card" ${q || idx === 0 ? 'open' : ''}>
+      <summary class="rezz-guide-summary">
+        <span class="rezz-guide-title"><span>${sec.icon}</span><span>${rezzEscape(sec.title)}</span></span>
+        <span class="rezz-guide-meta">
+          ${sec.shortcut ? `<kbd class="rezz-kbd">${sec.shortcut}</kbd>` : ''}
+          <span class="rezz-chevron">▾</span>
+        </span>
+      </summary>
+      <div class="rezz-guide-body">
+        <ul>
+          ${sec.points.map(pt => `<li>${formatRezzMarkdown(pt)}</li>`).join('')}
+        </ul>
+        <button type="button" class="rezz-open-section-btn" onclick="openRezzSection('${sec.id}')">🚀 کردنەوەی ئەم بەشە</button>
+      </div>
+    </details>
+  `).join('');
+}
+
+function openRezzSection(id) {
+  const sec = REZZ_GUIDE_SECTIONS.find(s => s.id === id);
+  if (sec && typeof sec.action === 'function') {
+    toggleRezzPanel(false);
+    sec.action();
+  }
+}
+
+function renderRezzShortcuts() {
+  const box = document.getElementById('rezzChatMessages');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="rezz-shortcuts-list">
+      ${REZZ_SHORTCUTS.map(item => `
+        <div class="rezz-shortcut-row">
+          <span class="rezz-shortcut-desc">${rezzEscape(item.desc)}</span>
+          <kbd class="rezz-kbd">${rezzEscape(item.keys)}</kbd>
+        </div>
+      `).join('')}
+    </div>
+  `;
 }
 
 function toggleRezzPanel(forceState) {
   const panel = document.getElementById('rezzAiPanel');
   if (!panel) return;
-  const isOpen = typeof forceState === 'boolean' ? forceState : !panel.classList.contains('open');
-  panel.classList.toggle('open', isOpen);
-  if (isOpen) {
-    renderRezzMessages();
-    setTimeout(() => document.getElementById('rezzChatInput')?.focus(), 80);
+  const shouldOpen = typeof forceState === 'boolean' ? forceState : !panel.classList.contains('open');
+  panel.classList.toggle('open', shouldOpen);
+  if (shouldOpen) {
+    switchRezzTab(rezzActiveTab);
+    setTimeout(() => document.getElementById('rezzGuideSearch')?.focus(), 100);
   }
 }
 
-function clearRezzChat() {
-  localStorage.removeItem(REZZ_HISTORY_KEY);
-  loadRezzHistory();
-  renderRezzMessages();
+function isUserTypingInField(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
 }
 
-function sendRezzMessage(prefillText = null) {
-  const input = document.getElementById('rezzChatInput');
-  const text = prefillText !== null ? String(prefillText) : (input ? input.value : '');
-  const trimmed = text.trim();
-  if (!trimmed) return;
-
-  if (input && prefillText === null) input.value = '';
-
-  rezzMessages.push({ role: 'user', text: trimmed });
-  const reply = rezzGetHelpReply(trimmed);
-  rezzMessages.push({ role: 'bot', text: reply.text, actions: reply.actions || [] });
-  saveRezzHistory();
-  renderRezzMessages();
+function focusVisiblePageSearch() {
+  const candidates = [
+    '#posSellSearchInput',
+    '#searchInput',
+    '#purchSupplierSearch',
+    '#compDebtSearchInput',
+    '#quickSupSearch',
+    '#rezzGuideSearch'
+  ];
+  for (const sel of candidates) {
+    const el = document.querySelector(sel);
+    if (el && el.offsetParent !== null) {
+      el.focus();
+      el.select?.();
+      return true;
+    }
+  }
+  const anyVisible = Array.from(document.querySelectorAll('input[type="search"], input[placeholder*="گەڕان"]'))
+    .find(el => el.offsetParent !== null);
+  if (anyVisible) {
+    anyVisible.focus();
+    anyVisible.select?.();
+    return true;
+  }
+  return false;
 }
 
-function handleRezzAction(msgIdx, actionIdx) {
-  const msg = rezzMessages[msgIdx];
-  const action = msg?.actions?.[actionIdx];
-  if (!action) return;
-  if (action.query) sendRezzMessage(action.query);
+function initSystemShortcuts() {
+  if (window._autopartShortcutsBound) return;
+  window._autopartShortcutsBound = true;
+
+  document.addEventListener('keydown', (e) => {
+    const key = (e.key || '').toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    const activeEl = document.activeElement;
+    const typing = isUserTypingInField(activeEl);
+
+    if (key === 'escape') {
+      const helpPanel = document.getElementById('rezzAiPanel');
+      if (helpPanel && helpPanel.classList.contains('open')) {
+        toggleRezzPanel(false);
+        return;
+      }
+      const openModals = Array.from(document.querySelectorAll('.modal-overlay.active'));
+      if (openModals.length) {
+        const topModal = openModals[openModals.length - 1];
+        if (typeof closeModal === 'function') closeModal(topModal.id);
+        else topModal.classList.remove('active');
+        return;
+      }
+      if (typeof closeAccountMenu === 'function') closeAccountMenu();
+      return;
+    }
+
+    if (e.key === 'F1' || (ctrl && key === '/')) {
+      e.preventDefault();
+      toggleRezzPanel();
+      return;
+    }
+
+    if (e.key === 'F2') {
+      e.preventDefault();
+      if (typeof handlePosModule === 'function') handlePosModule('pos-sell');
+      return;
+    }
+
+    if (e.key === 'F3' || (ctrl && key === 'f')) {
+      if (focusVisiblePageSearch()) {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (e.key === 'F4') {
+      e.preventDefault();
+      if (typeof openProductRegistrationPage === 'function') openProductRegistrationPage();
+      return;
+    }
+
+    if (e.key === 'F6') {
+      e.preventDefault();
+      if (typeof handlePosModule === 'function') handlePosModule('pos-company-debts');
+      return;
+    }
+
+    if (e.key === 'F7') {
+      e.preventDefault();
+      if (typeof handlePosModule === 'function') handlePosModule('pos-purchase-invoices');
+      return;
+    }
+
+    if (e.key === 'F8') {
+      e.preventDefault();
+      if (typeof openPosTab === 'function') openPosTab('purchases', 'کڕینی کاڵا', 'purchases');
+      return;
+    }
+
+    if (e.key === 'F9') {
+      const posSellPage = document.getElementById('page-pos-sell');
+      if (posSellPage && posSellPage.style.display !== 'none' && typeof completePosSell === 'function') {
+        e.preventDefault();
+        completePosSell('cash');
+      }
+      return;
+    }
+
+    if (ctrl && key === 's') {
+      e.preventDefault();
+      const openModals = Array.from(document.querySelectorAll('.modal-overlay.active'));
+      if (openModals.length) {
+        const form = openModals[openModals.length - 1].querySelector('form');
+        if (form) { form.requestSubmit(); return; }
+      }
+      const visibleForm = Array.from(document.querySelectorAll('.page-section'))
+        .find(sec => sec.style.display !== 'none')
+        ?.querySelector('form');
+      if (visibleForm) visibleForm.requestSubmit();
+      return;
+    }
+
+    if (ctrl && key === 'p') {
+      const compDebts = document.getElementById('page-company-debts');
+      if (compDebts && compDebts.style.display !== 'none' && typeof printCompanyDebtsReport === 'function') {
+        e.preventDefault();
+        printCompanyDebtsReport();
+      }
+      return;
+    }
+
+    if (ctrl && key === 'z' && !typing) {
+      if (typeof undoPosSellCart === 'function' && undoPosSellCart()) {
+        e.preventDefault();
+        return;
+      }
+      if (window._closedPosTabsStack && window._closedPosTabsStack.length && typeof openPosTab === 'function') {
+        e.preventDefault();
+        const tab = window._closedPosTabsStack.pop();
+        openPosTab(tab.id, tab.title, tab.pageId);
+        if (typeof showToast === 'function') showToast(`↩️ تابی "${tab.title}" کرایەوە (Ctrl+Z)`, 'info');
+      }
+      return;
+    }
+
+    if (ctrl && key === 'a' && !typing) {
+      const visibleSection = Array.from(document.querySelectorAll('.page-section'))
+        .find(sec => sec.style.display !== 'none');
+      const target = visibleSection?.querySelector('table') || visibleSection;
+      if (target) {
+        e.preventDefault();
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        if (typeof showToast === 'function') showToast('✅ هەموو خشتەکە دیاریکرا (Ctrl+A)', 'info');
+      }
+      return;
+    }
+
+    if (e.altKey && /^[1-9]$/.test(e.key)) {
+      const idx = Number(e.key) - 1;
+      const tabs = document.querySelectorAll('.safe-pos-tab');
+      if (tabs[idx]) {
+        e.preventDefault();
+        tabs[idx].click();
+      }
+    }
+  });
 }
 
-function initRezzWidget() {
-  loadRezzHistory();
-  renderRezzMessages();
-}
-
-document.addEventListener('DOMContentLoaded', initRezzWidget);
+document.addEventListener('DOMContentLoaded', () => {
+  renderRezzGuide('');
+  initSystemShortcuts();
+});

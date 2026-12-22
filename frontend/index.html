@@ -1265,6 +1265,7 @@
             <div class="pos-module-actions">
               <button class="btn btn-success btn-sm" onclick="openQuickSupplierManager()">➕ زیادکردنی کۆمپانیا</button>
               <button class="btn btn-primary btn-sm" onclick="switchPage('purchases')">➕ زیادکردنی وەسڵ</button>
+              <button class="btn btn-outline btn-sm" onclick="printCompanyDebtsReport()">🖨️ چاپکردنی قەرز</button>
               <button class="btn btn-outline btn-sm" onclick="loadCompanyDebts()">🔄 نوێکردنەوە</button>
             </div>
           </div>
@@ -1290,12 +1291,18 @@
                 <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('compDebtSearchInput').value='';renderCompanyDebtsTable()" title="پاککردنەوە">✕</button>
               </div>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('compDebtStatusFilter').value='all';document.getElementById('compDebtSearchInput').value='';renderCompanyDebtsTable()">پیشاندانی هەمووی</button>
+            <div class="pos-filter-group">
+              <label>لە:</label>
+              <input type="date" id="compDebtDateFrom" class="pos-filter-input" onchange="renderCompanyDebtsTable()">
+              <label>بۆ:</label>
+              <input type="date" id="compDebtDateTo" class="pos-filter-input" onchange="renderCompanyDebtsTable()">
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('compDebtStatusFilter').value='all';document.getElementById('compDebtSearchInput').value='';document.getElementById('compDebtDateFrom').value='';document.getElementById('compDebtDateTo').value='';renderCompanyDebtsTable()">پیشاندانی هەمووی</button>
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>#</th><th>ناوی کۆمپانیا</th><th>ژمارەی مۆبایل</th><th>کۆی کڕینەکان</th><th>کۆی پارەی دراو</th><th>قەرزی ماوە (IQD/USD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
-              <tbody id="companyDebtsTableBody"><tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead><tr><th>#</th><th>ناوی کۆمپانیا</th><th>ژمارەی مۆبایل</th><th>بەروار (دوایین مامەڵە)</th><th>کۆی کڕینەکان</th><th>کۆی پارەی دراو</th><th>قەرزی ماوە (IQD/USD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
+              <tbody id="companyDebtsTableBody"><tr><td colspan="9" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1305,20 +1312,64 @@
       <div id="page-debtors-list" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>👥 لیستی کڕیارە قەرزدارەکان</span></div>
+            <div class="pos-module-title"><span>👥 لیستی قەرزدارەکان</span></div>
             <div class="pos-module-actions">
-              <button class="btn btn-outline btn-sm" onclick="printDebtorsReport()">🖨️ چاپی لیستی قەرزدارەکان</button>
+              <button class="btn btn-outline btn-sm" onclick="filterUnpaidDebtorsOnly()">👥 قەرزە نەهاتوەکان</button>
+              <button class="btn btn-primary btn-sm" onclick="openNewDebtorModal()">➕ کڕیاری نوێ</button>
+              <button class="btn btn-success btn-sm" onclick="resetDebtorsFilters()">پیشاندانی هەمووی</button>
+              <button class="btn btn-outline btn-sm" onclick="printDebtorsReport()">🖨️ چاپکردن</button>
               <button class="btn btn-outline btn-sm" onclick="loadDebtorsList()">🔄 نوێکردنەوە</button>
             </div>
           </div>
-          <div class="pos-stats-strip">
-            <div class="pos-stat-box orange"><div class="stat-label">کۆی کڕیارە قەرزدارەکان</div><div class="stat-num" id="debtorsCount">0</div></div>
-            <div class="pos-stat-box red"><div class="stat-label">کۆی گشتی قەرزی سەر خەڵک</div><div class="stat-num" id="debtorsTotalAmount">0 د.ع</div></div>
+
+          <div class="pos-filter-bar" style="flex-wrap:wrap;gap:10px;align-items:center">
+            <div class="pos-filter-group">
+              <label>گەڕان بە ژمارەی مۆبایل:</label>
+              <input type="text" id="debtorSearchPhone" class="pos-filter-input" placeholder="0750..." oninput="renderDebtorsTable()" style="direction:ltr;text-align:right">
+            </div>
+            <div class="pos-filter-group">
+              <label>گەڕان بە ناو:</label>
+              <input type="text" id="debtorSearchName" class="pos-filter-input" placeholder="ناوی کڕیار..." oninput="renderDebtorsTable()">
+            </div>
+            <div class="pos-filter-group">
+              <label>گەڕان بە بەش:</label>
+              <select id="debtorSectionFilter" class="pos-filter-input" onchange="renderDebtorsTable()">
+                <option value="all">هەمووی</option>
+              </select>
+            </div>
+            <div class="pos-filter-group">
+              <label>گەڕان بە کەفیل:</label>
+              <select id="debtorGuarantorFilter" class="pos-filter-input" onchange="renderDebtorsTable()">
+                <option value="all">هەمووی</option>
+              </select>
+            </div>
+            <label class="pos-checkbox-label" style="color:var(--danger);font-weight:700;margin-right:auto">
+              <input type="checkbox" id="debtorsHideZero" onchange="renderDebtorsTable()">
+              <span>لابردنی حساب سفرەکان</span>
+            </label>
           </div>
+
+          <div class="pos-stats-strip">
+            <div class="pos-stat-box orange"><div class="stat-label">کۆی کڕیارەکان</div><div class="stat-num" id="debtorsCount">0</div></div>
+            <div class="pos-stat-box red"><div class="stat-label">کۆی پارە لە قەرزدا</div><div class="stat-num" id="debtorsTotalAmount">0 د.ع</div></div>
+          </div>
+
           <div class="pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>ناوی کڕیار</th><th>ژمارەی مۆبایل</th><th>ناونیشان</th><th>بڕی قەرز (IQD)</th><th>دۆخ</th><th>ئاگاداری واتسئەپ</th><th>کردار</th></tr></thead>
-              <tbody id="debtorsTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ناو</th>
+                  <th>مۆبایل</th>
+                  <th>ناونیشان</th>
+                  <th>بەش</th>
+                  <th>کۆی قەرز</th>
+                  <th>کەفیل</th>
+                  <th>واتسئەپ</th>
+                  <th>کردار</th>
+                </tr>
+              </thead>
+              <tbody id="debtorsTableBody"><tr><td colspan="9" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2371,26 +2422,21 @@
     <div class="rezz-ai-panel" id="rezzAiPanel">
       <div class="rezz-ai-header">
         <div class="rezz-ai-title">
-          <span>📘 Rezz Help</span>
-          <span class="rezz-offline-pill">ڕێبەری سیستەم</span>
+          <span>📘 ڕێبەری تەواوی سیستەم</span>
+          <span class="rezz-offline-pill">F1</span>
         </div>
         <div class="rezz-ai-header-actions">
-          <button type="button" class="rezz-icon-btn" onclick="clearRezzChat()" title="پاککردنەوەی گفتوگۆ">🗑️</button>
-          <button type="button" class="rezz-icon-btn" onclick="toggleRezzPanel(false)" title="داخستن">✕</button>
+          <button type="button" class="rezz-icon-btn" onclick="toggleRezzPanel(false)" title="داخستن (Esc)">✕</button>
         </div>
       </div>
-      <div class="rezz-quick-bar">
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('pos')">🛒 فرۆشتن</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('products')">📦 بەرهەم</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('excel')">📊 Excel</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('recovery')">♻️ گەڕاندنەوە</button>
-        <button type="button" class="rezz-quick-chip" onclick="sendRezzMessage('print')">🖨️ چاپکردن</button>
+      <div class="rezz-mode-tabs">
+        <button type="button" class="rezz-mode-tab active" id="rezzTabGuide" onclick="switchRezzTab('guide')">📖 ڕێبەری بەشەکان</button>
+        <button type="button" class="rezz-mode-tab" id="rezzTabShortcuts" onclick="switchRezzTab('shortcuts')">⌨️ قەدبڕە خێراکان</button>
+      </div>
+      <div class="rezz-search-wrap" id="rezzSearchWrap">
+        <input type="search" id="rezzGuideSearch" placeholder="🔍 گەڕان لە ڕێبەر (بۆ نموونە: قەرز، فرۆشتن، چاپ، Excel)..." oninput="renderRezzGuide(this.value)">
       </div>
       <div class="rezz-chat-messages" id="rezzChatMessages"></div>
-      <form class="rezz-chat-input-row" onsubmit="event.preventDefault(); sendRezzMessage();">
-        <input type="text" id="rezzChatInput" placeholder="بپرسە چۆن سیستەم کاردەکات...">
-        <button type="submit" class="rezz-send-btn">ناردن</button>
-      </form>
     </div>
   </div>
 
@@ -2731,6 +2777,50 @@
       <div class="modal-footer">
         <button class="btn btn-outline" onclick="closeModal('quickSupplierManagerModal')">داخستن</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add New Customer / Debtor (کڕیاری نوێ) -->
+  <div class="modal-overlay" id="newDebtorModal" onclick="if(event.target===this)closeModal('newDebtorModal')">
+    <div class="modal" style="max-width:520px">
+      <div class="modal-header">
+        <h2>👥 کڕیاری نوێ</h2>
+        <button class="modal-close" onclick="closeModal('newDebtorModal')">&times;</button>
+      </div>
+      <form id="newDebtorForm" onsubmit="saveNewDebtor(event)">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>ناوی کڕیار *</label>
+              <input type="text" id="newDebtorName" required placeholder="ناوی کڕیار...">
+            </div>
+            <div class="form-group">
+              <label>مۆبایل</label>
+              <input type="text" id="newDebtorPhone" placeholder="0750..." style="direction:ltr;text-align:right">
+            </div>
+            <div class="form-group">
+              <label>ناونیشان</label>
+              <input type="text" id="newDebtorAddress" placeholder="ناونیشان...">
+            </div>
+            <div class="form-group">
+              <label>بەش</label>
+              <input type="text" id="newDebtorSection" placeholder="بۆ نموونە: سناعه، تایبەت...">
+            </div>
+            <div class="form-group">
+              <label>کەفیل</label>
+              <input type="text" id="newDebtorGuarantor" placeholder="ناوی کەفیل...">
+            </div>
+            <div class="form-group">
+              <label>کۆی قەرز (IQD)</label>
+              <input type="number" id="newDebtorDebt" value="0" min="0" step="250" onfocus="this.select()">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('newDebtorModal')">داخستن</button>
+          <button type="submit" class="btn btn-primary">💾 پاشەکەوتکردن</button>
+        </div>
+      </form>
     </div>
   </div>
 </body>
