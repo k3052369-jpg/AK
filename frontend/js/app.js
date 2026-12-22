@@ -376,7 +376,7 @@ function handleMockApi(endpoint, method, data) {
     }
   }
 
-  if (path === '/pos/suppliers/balances' && method === 'GET') {
+  if ((path === '/pos/suppliers/balances' || path === '/pos/suppliers') && method === 'GET') {
     const posPurchases = getLocalData('pos_purchases', []);
     const supPayments = getLocalData('supplier_payments', []);
     const balances = companies.map(c => {

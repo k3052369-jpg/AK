@@ -1262,16 +1262,40 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>💵 قەرزی کۆمپانیا و دابینکەرەکان (Company Debts)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-outline btn-sm" onclick="loadCompanyDebts()">🔄 نوێکردنەوە</button></div>
+            <div class="pos-module-actions">
+              <button class="btn btn-success btn-sm" onclick="openQuickSupplierManager()">➕ زیادکردنی کۆمپانیا</button>
+              <button class="btn btn-primary btn-sm" onclick="switchPage('purchases')">➕ زیادکردنی وەسڵ</button>
+              <button class="btn btn-outline btn-sm" onclick="loadCompanyDebts()">🔄 نوێکردنەوە</button>
+            </div>
           </div>
           <div class="pos-stats-strip">
             <div class="pos-stat-box"><div class="stat-label">کۆی کۆمپانیاکان</div><div class="stat-num" id="compDebtCount">0</div></div>
-            <div class="pos-stat-box red"><div class="stat-label">کۆی قەرزی ماوەی کۆمپانیاکان</div><div class="stat-num" id="compDebtTotal">0 د.ع</div></div>
+            <div class="pos-stat-box green"><div class="stat-label">کۆی پارەی دراو</div><div class="stat-num" id="compDebtPaidTotal">0 د.ع</div></div>
+            <div class="pos-stat-box red"><div class="stat-label">کۆی قەرزی ماوەی کۆمپانیاکان (IQD)</div><div class="stat-num" id="compDebtTotal">0 د.ع</div></div>
+            <div class="pos-stat-box orange"><div class="stat-label">کۆی قەرزی ماوە (USD)</div><div class="stat-num" id="compDebtTotalUsd">$0.00</div></div>
+          </div>
+          <div class="pos-filter-bar" style="flex-wrap:wrap;gap:10px">
+            <div class="pos-filter-group">
+              <label>بە دۆخی قەرز:</label>
+              <select id="compDebtStatusFilter" class="pos-filter-input" onchange="renderCompanyDebtsTable()">
+                <option value="all">هەمووی</option>
+                <option value="debt">قەرزی ماوە</option>
+                <option value="paid">هاوتایە (بێ قەرز)</option>
+              </select>
+            </div>
+            <div class="pos-filter-group">
+              <label>گەڕان بە ناوی کۆمپانیا یان مۆبایل:</label>
+              <div style="display:flex;align-items:center;gap:4px">
+                <input type="text" id="compDebtSearchInput" class="pos-filter-input" placeholder="ناوی کۆمپانیا یان مۆبایل..." oninput="renderCompanyDebtsTable()">
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('compDebtSearchInput').value='';renderCompanyDebtsTable()" title="پاککردنەوە">✕</button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('compDebtStatusFilter').value='all';document.getElementById('compDebtSearchInput').value='';renderCompanyDebtsTable()">پیشاندانی هەمووی</button>
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>ناوی کۆمپانیا</th><th>ژمارەی مۆبایل</th><th>کۆی کڕینەکان</th><th>کۆی پارەی دراو</th><th>قەرزی ماوە (IQD/USD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
-              <tbody id="companyDebtsTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead><tr><th>#</th><th>ناوی کۆمپانیا</th><th>ژمارەی مۆبایل</th><th>کۆی کڕینەکان</th><th>کۆی پارەی دراو</th><th>قەرزی ماوە (IQD/USD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
+              <tbody id="companyDebtsTableBody"><tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>

@@ -1898,44 +1898,78 @@ async function printPurchaseInvoice(id, mode = 'a4') {
 // =============================================================
 // 7. قەرزی کۆمپانیاکان (Company Debts)
 // =============================================================
+let cachedCompanyDebts = [];
+
 async function loadCompanyDebts() {
   const tbody = document.getElementById('companyDebtsTableBody');
   if (!tbody) return;
 
   try {
     const result = await posApiCall('/pos/suppliers');
-    const suppliers = result.data || [];
-    const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
-    let totalDebt = 0;
-    tbody.innerHTML = suppliers.length ? suppliers.map(supplier => {
-      const purchased = Number(supplier.total_purchased) || 0;
-      const paid = Number(supplier.total_paid) || 0;
-      const balance = Number(supplier.balance) || 0;
-      const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
-      totalDebt += balance;
-      return `
-        <tr>
-          <td><strong>${posEscape(supplier.name)}</strong></td>
-          <td>${posEscape(supplier.phone || '-')}</td>
-          <td>${formatNumber(purchased)} د.ع</td>
-          <td style="color:#16a34a;font-weight:700">${formatNumber(paid)} د.ع</td>
-          <td style="color:${balance > 0 ? '#dc2626' : '#16a34a'};font-weight:800">
-            ${formatNumber(balance)} د.ع
-            <small style="display:block">${balanceUsd} USD</small>
-          </td>
-          <td>${balance > 0 ? '<span class="pos-badge danger">قەرزی ماوە</span>' : '<span class="pos-badge success">هاوتایە</span>'}</td>
-          <td>
-            <button class="btn btn-primary btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="openPaySupplierModal(${Number(supplier.id)}, this.dataset.supplierName, ${balance})">💳 دانەوەی قەرز</button>
-          </td>
-        </tr>
-      `;
-    }).join('') : '<tr><td colspan="7" class="pos-empty">کۆمپانیا نییە</td></tr>';
-
-    if (document.getElementById('compDebtCount')) document.getElementById('compDebtCount').textContent = suppliers.length;
-    if (document.getElementById('compDebtTotal')) document.getElementById('compDebtTotal').textContent = `${formatNumber(totalDebt)} د.ع`;
+    cachedCompanyDebts = result.data || [];
+    renderCompanyDebtsTable();
   } catch (err) {
     showToast(err.message || 'هەڵە لە هێنانی قەرزی کۆمپانیاکان', 'error');
   }
+}
+
+function renderCompanyDebtsTable() {
+  const tbody = document.getElementById('companyDebtsTableBody');
+  if (!tbody) return;
+
+  const statusFilter = document.getElementById('compDebtStatusFilter')?.value || 'all';
+  const search = (document.getElementById('compDebtSearchInput')?.value || '').trim().toLowerCase();
+  const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
+
+  const filtered = cachedCompanyDebts.filter(supplier => {
+    const balance = Number(supplier.balance) || 0;
+    if (statusFilter === 'debt' && balance <= 0) return false;
+    if (statusFilter === 'paid' && balance > 0) return false;
+    if (search) {
+      const nameMatch = String(supplier.name || '').toLowerCase().includes(search);
+      const phoneMatch = String(supplier.phone || '').toLowerCase().includes(search);
+      if (!nameMatch && !phoneMatch) return false;
+    }
+    return true;
+  });
+
+  let totalDebt = 0;
+  let totalPaid = 0;
+
+  tbody.innerHTML = filtered.length ? filtered.map((supplier, idx) => {
+    const purchased = Number(supplier.total_purchased) || 0;
+    const paid = Number(supplier.total_paid) || 0;
+    const balance = Number(supplier.balance) || 0;
+    const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
+    totalDebt += balance;
+    totalPaid += paid;
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${posEscape(supplier.name)}</strong></td>
+        <td style="direction:ltr;text-align:right">${posEscape(supplier.phone || '-')}</td>
+        <td>${formatNumber(purchased)} د.ع</td>
+        <td style="color:#16a34a;font-weight:700">${formatNumber(paid)} د.ع</td>
+        <td style="color:${balance > 0 ? '#dc2626' : '#16a34a'};font-weight:800">
+          ${formatNumber(balance)} د.ع
+          <small style="display:block">$${balanceUsd}</small>
+        </td>
+        <td>${balance > 0 ? '<span class="pos-badge danger">قەرزی ماوە</span>' : '<span class="pos-badge success">هاوتایە</span>'}</td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="openPaySupplierModal(${Number(supplier.id)}, this.dataset.supplierName, ${balance})">💳 دانەوەی قەرز</button>
+            <button class="btn btn-outline btn-sm" onclick="openPosTab('purchase-statement','کشف حساب کرین','purchase-statement');setTimeout(()=>{const s=document.getElementById('stmtSupplierSelect');if(s){s.value='${Number(supplier.id)}';if(typeof loadSupplierStatement==='function')loadSupplierStatement();}},150)">📄 کشف حساب</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('') : '<tr><td colspan="8" class="pos-empty">هیچ کۆمپانیایەک نەدۆزرایەوە</td></tr>';
+
+  const totalDebtUsd = ratePerDollar > 0 ? (totalDebt / ratePerDollar).toFixed(2) : '0.00';
+  if (document.getElementById('compDebtCount')) document.getElementById('compDebtCount').textContent = filtered.length;
+  if (document.getElementById('compDebtPaidTotal')) document.getElementById('compDebtPaidTotal').textContent = `${formatNumber(totalPaid)} د.ع`;
+  if (document.getElementById('compDebtTotal')) document.getElementById('compDebtTotal').textContent = `${formatNumber(totalDebt)} د.ع`;
+  if (document.getElementById('compDebtTotalUsd')) document.getElementById('compDebtTotalUsd').textContent = `$${totalDebtUsd}`;
 }
 
 function openPaySupplierModal(id, name, due) {
