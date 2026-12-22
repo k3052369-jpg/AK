@@ -173,6 +173,7 @@
     'کۆی پارە لە قەرزدا': { ar: 'إجمالي الديون', en: 'Total in Debt' },
     'کەفیل': { ar: 'الكفيل', en: 'Guarantor' },
     'بەش': { ar: 'القسم', en: 'Section' },
+    '📄 ڕاپۆرتی هەژمار': { ar: '📄 كشف حساب', en: '📄 Account Statement' },
     'ناوی جۆر': { ar: 'اسم الفئة', en: 'Category Name' },
     'وەسف': { ar: 'الوصف', en: 'Description' },
     'ژمارەی بەرهەم': { ar: 'عدد المنتجات', en: 'Product Count' },

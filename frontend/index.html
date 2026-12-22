@@ -1226,11 +1226,11 @@
             </div>
             <div class="pos-filter-group">
               <label>لە:</label>
-              <input type="date" id="purchDateFrom" class="pos-filter-input">
+              <input type="date" id="purchDateFrom" class="pos-filter-input" onchange="renderPurchaseInvoicesTable(true)">
               <label>بۆ:</label>
-              <input type="date" id="purchDateTo" class="pos-filter-input">
-              <button type="button" class="btn btn-primary btn-sm" onclick="renderPurchaseInvoicesTable()">🔍 گەڕان بە بەروار</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('purchDateFrom').value='';document.getElementById('purchDateTo').value='';renderPurchaseInvoicesTable()">هەمووی</button>
+              <input type="date" id="purchDateTo" class="pos-filter-input" onchange="renderPurchaseInvoicesTable(true)">
+              <button type="button" class="btn btn-primary btn-sm" onclick="renderPurchaseInvoicesTable(true)">🔍 گەڕان بە بەروار</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="const t=new Date().toISOString().slice(0,10);document.getElementById('purchDateFrom').value=t;document.getElementById('purchDateTo').value=t;renderPurchaseInvoicesTable(false)">هەمووی</button>
             </div>
           </div>
           <div class="pos-table-wrap">
@@ -1293,11 +1293,11 @@
             </div>
             <div class="pos-filter-group">
               <label>لە:</label>
-              <input type="date" id="compDebtDateFrom" class="pos-filter-input" onchange="renderCompanyDebtsTable()">
+              <input type="date" id="compDebtDateFrom" class="pos-filter-input" onchange="renderCompanyDebtsTable(true)">
               <label>بۆ:</label>
-              <input type="date" id="compDebtDateTo" class="pos-filter-input" onchange="renderCompanyDebtsTable()">
+              <input type="date" id="compDebtDateTo" class="pos-filter-input" onchange="renderCompanyDebtsTable(true)">
             </div>
-            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('compDebtStatusFilter').value='all';document.getElementById('compDebtSearchInput').value='';document.getElementById('compDebtDateFrom').value='';document.getElementById('compDebtDateTo').value='';renderCompanyDebtsTable()">پیشاندانی هەمووی</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="const t=new Date().toISOString().slice(0,10);document.getElementById('compDebtStatusFilter').value='all';document.getElementById('compDebtSearchInput').value='';document.getElementById('compDebtDateFrom').value=t;document.getElementById('compDebtDateTo').value=t;renderCompanyDebtsTable(false)">پیشاندانی هەمووی</button>
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
@@ -2426,6 +2426,7 @@
           <span class="rezz-offline-pill">F1</span>
         </div>
         <div class="rezz-ai-header-actions">
+          <button type="button" class="rezz-icon-btn" id="rezzResizeBtn" onclick="toggleRezzMaximize()" title="گەورەکردن / بچووککردن">⛶</button>
           <button type="button" class="rezz-icon-btn" onclick="toggleRezzPanel(false)" title="داخستن (Esc)">✕</button>
         </div>
       </div>

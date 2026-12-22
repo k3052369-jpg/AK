@@ -7481,8 +7481,19 @@ body.compact-mobile .quick-action-card {
 .rezz-ai-panel {
   width: 440px;
   height: 590px;
+  min-width: 310px;
+  min-height: 340px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 84px);
+  resize: both;
   border-radius: 18px;
   box-shadow: 0 22px 55px rgba(15, 23, 42, 0.28);
+  transition: width 0.22s ease, height 0.22s ease;
+}
+
+.rezz-ai-panel.maximized {
+  width: min(860px, calc(100vw - 32px));
+  height: min(84vh, 760px);
 }
 
 .rezz-mode-tabs {
@@ -7527,11 +7538,21 @@ body.compact-mobile .quick-action-card {
 }
 
 .rezz-guide-card {
+  display: block;
+  margin-bottom: 10px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
   transition: border-color 0.2s ease;
+}
+
+.rezz-chat-messages {
+  display: block !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  padding: 12px;
 }
 
 .rezz-guide-card[open] {
@@ -7618,6 +7639,7 @@ body.compact-mobile .quick-action-card {
 }
 
 .rezz-shortcuts-list {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 7px;

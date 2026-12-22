@@ -199,6 +199,18 @@ function renderRezzShortcuts() {
   `;
 }
 
+function toggleRezzMaximize() {
+  const panel = document.getElementById('rezzAiPanel');
+  const btn = document.getElementById('rezzResizeBtn');
+  if (!panel) return;
+  const isMax = panel.classList.toggle('maximized');
+  if (isMax) {
+    panel.style.width = '';
+    panel.style.height = '';
+  }
+  if (btn) btn.textContent = isMax ? '🗗' : '⛶';
+}
+
 function toggleRezzPanel(forceState) {
   const panel = document.getElementById('rezzAiPanel');
   if (!panel) return;

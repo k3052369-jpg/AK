@@ -1767,18 +1767,27 @@ async function loadPurchaseInvoicesList() {
   }
 
   cachedPurchasesList = purchases;
+  const today = new Date().toISOString().slice(0, 10);
+  const pf = document.getElementById('purchDateFrom');
+  const pt = document.getElementById('purchDateTo');
+  if (pf && !pf.value) pf.value = today;
+  if (pt && !pt.value) pt.value = today;
+  window._purchDateFilterActive = false;
   renderPurchaseInvoicesTable();
 }
 
-function renderPurchaseInvoicesTable() {
+function renderPurchaseInvoicesTable(applyDateFilter) {
+  if (typeof applyDateFilter === 'boolean') {
+    window._purchDateFilterActive = applyDateFilter;
+  }
   const tbody = document.getElementById('purchaseInvoicesTableBody');
   if (!tbody) return;
 
   const typeFilter = document.getElementById('purchTypeFilter')?.value || 'all';
   const supSearch = (document.getElementById('purchSupplierSearch')?.value || '').trim().toLowerCase();
   const itemSearch = (document.getElementById('purchItemSearch')?.value || '').trim().toLowerCase();
-  const dateFrom = document.getElementById('purchDateFrom')?.value || '';
-  const dateTo = document.getElementById('purchDateTo')?.value || '';
+  const dateFrom = window._purchDateFilterActive ? (document.getElementById('purchDateFrom')?.value || '') : '';
+  const dateTo = window._purchDateFilterActive ? (document.getElementById('purchDateTo')?.value || '') : '';
   const rate = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) || 150000;
 
   const filtered = cachedPurchasesList.filter(p => {
@@ -1910,20 +1919,29 @@ async function loadCompanyDebts() {
   try {
     const result = await posApiCall('/pos/suppliers');
     cachedCompanyDebts = result.data || [];
+    const today = new Date().toISOString().slice(0, 10);
+    const df = document.getElementById('compDebtDateFrom');
+    const dt = document.getElementById('compDebtDateTo');
+    if (df && !df.value) df.value = today;
+    if (dt && !dt.value) dt.value = today;
+    window._compDebtDateFilterActive = false;
     renderCompanyDebtsTable();
   } catch (err) {
     showToast(err.message || 'هەڵە لە هێنانی قەرزی کۆمپانیاکان', 'error');
   }
 }
 
-function renderCompanyDebtsTable() {
+function renderCompanyDebtsTable(applyDateFilter) {
+  if (typeof applyDateFilter === 'boolean') {
+    window._compDebtDateFilterActive = applyDateFilter;
+  }
   const tbody = document.getElementById('companyDebtsTableBody');
   if (!tbody) return;
 
   const statusFilter = document.getElementById('compDebtStatusFilter')?.value || 'all';
   const search = (document.getElementById('compDebtSearchInput')?.value || '').trim().toLowerCase();
-  const dateFrom = document.getElementById('compDebtDateFrom')?.value || '';
-  const dateTo = document.getElementById('compDebtDateTo')?.value || '';
+  const dateFrom = window._compDebtDateFilterActive ? (document.getElementById('compDebtDateFrom')?.value || '') : '';
+  const dateTo = window._compDebtDateFilterActive ? (document.getElementById('compDebtDateTo')?.value || '') : '';
   const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
 
   const filtered = cachedCompanyDebts.filter(supplier => {
@@ -1973,7 +1991,7 @@ function renderCompanyDebtsTable() {
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <button class="btn btn-primary btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="openPaySupplierModal(${Number(supplier.id)}, this.dataset.supplierName, ${balance})">💳 دانەوەی قەرز</button>
             <button class="btn btn-outline btn-sm" onclick="printSingleCompanyDebt(${Number(supplier.id)})" title="چاپکردنی قەرزی ئەم کۆمپانیایە">🖨️ چاپ</button>
-            <button class="btn btn-outline btn-sm" onclick="openPosTab('purchase-statement','کشف حساب کرین','purchase-statement');setTimeout(()=>{const s=document.getElementById('stmtSupplierSelect');if(s){s.value='${Number(supplier.id)}';if(typeof loadSupplierStatement==='function')loadSupplierStatement();}},150)">📄 کشف حساب</button>
+            <button class="btn btn-outline btn-sm" onclick="openPosTab('purchase-statement','ڕاپۆرتی هەژماری کڕین','purchase-statement');setTimeout(()=>{const s=document.getElementById('stmtSupplierSelect');if(s){s.value='${Number(supplier.id)}';if(typeof loadSupplierStatement==='function')loadSupplierStatement();}},150)">📄 ڕاپۆرتی هەژمار</button>
           </div>
         </td>
       </tr>
@@ -2118,7 +2136,7 @@ function printSingleCompanyDebt(id) {
     <div class="a4-invoice" dir="rtl">
       <div class="a4-invoice-header">
         <div class="a4-invoice-company">کۆمپانیای Auto Part</div>
-        <div class="a4-invoice-title">کشف حساب و قەرزی کۆمپانیا</div>
+        <div class="a4-invoice-title">ڕاپۆرتی هەژمار و قەرزی کۆمپانیا</div>
       </div>
       <div class="a4-invoice-meta">
         <div><strong>ناوی کۆمپانیا:</strong> ${posEscape(s.name)}</div>
@@ -2384,7 +2402,7 @@ function printSingleDebtor(id) {
     <div class="a4-invoice" dir="rtl">
       <div class="a4-invoice-header">
         <div class="a4-invoice-company">کۆمپانیای Auto Part</div>
-        <div class="a4-invoice-title">کشف حسابی قەرزی کڕیار</div>
+        <div class="a4-invoice-title">ڕاپۆرتی هەژماری قەرزی کڕیار</div>
       </div>
       <div class="a4-invoice-meta">
         <div><strong>ناو:</strong> ${posEscape(c.name)}</div>
