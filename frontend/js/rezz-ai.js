@@ -398,7 +398,56 @@ function initSystemShortcuts() {
   });
 }
 
+function initRezzDraggable() {
+  const widget = document.getElementById('rezzAiWidget');
+  const header = widget?.querySelector('.rezz-ai-header');
+  if (!widget || !header || header.dataset.dragBound) return;
+  header.dataset.dragBound = '1';
+
+  let dragging = false;
+  let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+  header.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    dragging = true;
+    const rect = widget.getBoundingClientRect();
+    widget.style.left = rect.left + 'px';
+    widget.style.top = rect.top + 'px';
+    widget.style.right = 'auto';
+    widget.style.bottom = 'auto';
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+    header.classList.add('dragging');
+    header.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  });
+
+  header.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const rect = widget.getBoundingClientRect();
+    const maxLeft = Math.max(0, window.innerWidth - rect.width);
+    const maxTop = Math.max(0, window.innerHeight - 60);
+    const nextLeft = Math.min(maxLeft, Math.max(0, origLeft + (e.clientX - startX)));
+    const nextTop = Math.min(maxTop, Math.max(0, origTop + (e.clientY - startY)));
+    widget.style.left = nextLeft + 'px';
+    widget.style.top = nextTop + 'px';
+  });
+
+  const stopDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    header.classList.remove('dragging');
+    header.releasePointerCapture?.(e.pointerId);
+  };
+
+  header.addEventListener('pointerup', stopDrag);
+  header.addEventListener('pointercancel', stopDrag);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   renderRezzGuide('');
   initSystemShortcuts();
+  initRezzDraggable();
 });

@@ -7496,6 +7496,16 @@ body.compact-mobile .quick-action-card {
   height: min(84vh, 760px);
 }
 
+.rezz-ai-header {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.rezz-ai-header.dragging {
+  cursor: grabbing;
+}
+
 .rezz-mode-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
