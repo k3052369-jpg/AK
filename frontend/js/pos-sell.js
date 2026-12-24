@@ -57,6 +57,10 @@ async function initPosSellPage() {
   renderPosSellCategories();
   renderPosSellCatalog();
   renderPosSellCart();
+  setTimeout(() => {
+    const searchEl = document.getElementById('posSellSearchInput');
+    if (searchEl) searchEl.focus();
+  }, 60);
 }
 
 async function loadPosSellCategories() {
@@ -361,16 +365,16 @@ function renderPosSellCatalog() {
         <td>
           <strong>${posSellEscape(p.name)}</strong>
           ${p.part_number ? `<small class="pos-sell-sub">${posSellEscape(p.part_number)}</small>` : ''}
-          ${carsText ? `<small class="pos-sell-sub pos-sell-car-badge">🚗 ${posSellEscape(carsText)}${p.cars.length > 2 ? ` +${p.cars.length - 2}` : ''}</small>` : ''}
+          ${carsText ? `<small class="pos-sell-sub pos-sell-car-badge"><i data-lucide="car"></i> ${posSellEscape(carsText)}${p.cars.length > 2 ? ` +${p.cars.length - 2}` : ''}</small>` : ''}
         </td>
         <td style="text-align:center;">
           ${thumb
             ? `<img src="${posSellEscape(thumb)}" alt="" class="pos-sell-thumb" onclick="event.stopPropagation();openPhotoZoom('${posSellEscape(thumb)}', '${posSellEscape(p.name).replace(/'/g, "\\'")}')" title="کلیک بکە بۆ گەورەکردن" style="cursor:zoom-in">`
-            : `<span class="pos-sell-thumb-placeholder">📦</span>`}
+            : `<span class="pos-sell-thumb-placeholder"><i data-lucide="package"></i></span>`}
         </td>
         <td style="text-align:center;">
-          <strong>${Number(price).toLocaleString()} ${currSuffix}</strong>
-          <small class="pos-sell-sub">مەخزەن: ${Number(p.quantity || 0)}</small>
+          <strong class="tabular-nums">${Number(price).toLocaleString()} ${currSuffix}</strong>
+          <small class="pos-sell-sub tabular-nums">مەخزەن: ${Number(p.quantity || 0)}</small>
         </td>
       </tr>
     `;
@@ -568,19 +572,19 @@ function renderPosSellCart() {
     const lineTotal = Number(item.unit_price) * Number(item.quantity);
     return `
       <tr>
-        <td>${idx + 1}</td>
-        <td style="text-align:right;"><strong>${posSellEscape(item.name)}</strong></td>
+        <td class="tabular-nums">${idx + 1}</td>
+        <td style="text-align:start;"><strong>${posSellEscape(item.name)}</strong></td>
         <td>
-          <input type="number" class="pos-sell-inline-input" min="0" value="${item.unit_price}" onchange="setPosSellCartPrice('${item.uid}', this.value)">
+          <input type="number" class="pos-sell-inline-input tabular-nums" min="0" value="${item.unit_price}" onchange="setPosSellCartPrice('${item.uid}', this.value)">
         </td>
-        <td><button type="button" class="pos-sell-qty-btn" onclick="updatePosSellCartQty('${item.uid}', -1)">-</button></td>
+        <td><button type="button" class="pos-sell-qty-btn" onclick="updatePosSellCartQty('${item.uid}', -1)"><i data-lucide="minus"></i></button></td>
         <td>
-          <input type="number" class="pos-sell-inline-input pos-sell-qty-input" min="1" value="${item.quantity}" onchange="setPosSellCartQty('${item.uid}', this.value)">
+          <input type="number" class="pos-sell-inline-input pos-sell-qty-input tabular-nums" min="1" value="${item.quantity}" onchange="setPosSellCartQty('${item.uid}', this.value)">
         </td>
-        <td><button type="button" class="pos-sell-qty-btn" onclick="updatePosSellCartQty('${item.uid}', 1)">+</button></td>
-        <td><strong>${lineTotal.toLocaleString()}</strong></td>
+        <td><button type="button" class="pos-sell-qty-btn" onclick="updatePosSellCartQty('${item.uid}', 1)"><i data-lucide="plus"></i></button></td>
+        <td class="tabular-nums"><strong>${lineTotal.toLocaleString()}</strong></td>
         <td>${posSellEscape(item.unit)}</td>
-        <td><button type="button" class="pos-sell-del-btn" onclick="removePosSellCartItem('${item.uid}')">✕</button></td>
+        <td><button type="button" class="pos-sell-del-btn" onclick="removePosSellCartItem('${item.uid}')" title="سڕینەوە"><i data-lucide="x"></i></button></td>
       </tr>
     `;
   }).join('');

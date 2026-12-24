@@ -710,11 +710,11 @@ function renderSalesAuditChart(items, fromAnim) {
 }
 
 function initPosCardMorphListener() {
-  const grid = document.querySelector('.safe-pos-grid');
-  if (!grid || grid.dataset.morphBound) return;
-  grid.dataset.morphBound = '1';
-  grid.addEventListener('click', (e) => {
-    if (grid.classList.contains('is-edit-mode')) return;
+  const container = document.querySelector('.safe-pos-launcher-container');
+  if (!container || container.dataset.morphBound) return;
+  container.dataset.morphBound = '1';
+  container.addEventListener('click', (e) => {
+    if (_dashboardEditMode) return;
     const card = e.target.closest('.safe-pos-card');
     if (card) runPosMorphTransition(card);
   }, true);
@@ -1107,9 +1107,12 @@ function filterSalesInvoices() {
       String(inv.product_name || '').toLowerCase().includes(search);
 
     let statusMatch = true;
-    const due = (Number(inv.total_price) || 0) - (Number(inv.paid_amount) || 0);
+    const tot = Number(inv.total_price) || 0;
+    const paid = Number(inv.paid_amount !== undefined ? inv.paid_amount : tot);
+    const due = Math.max(0, tot - paid);
     if (statusF === 'paid') statusMatch = due <= 0;
-    if (statusF === 'debt') statusMatch = due > 0;
+    if (statusF === 'partial') statusMatch = paid > 0 && due > 0;
+    if (statusF === 'debt') statusMatch = paid <= 0 && due > 0;
 
     let dateMatch = true;
     if (dateF !== 'all' && inv.sale_date) {
@@ -1146,23 +1149,28 @@ function renderSalesInvoicesTable(list) {
       totalDue += due;
 
       const dateStr = inv.sale_date ? String(inv.sale_date).slice(0, 16).replace('T', ' ') : '-';
-      const statusBadge = due <= 0
-        ? '<span class="pos-badge success">تەواو دراوە</span>'
-        : `<span class="pos-badge danger">قەرزدار (${due.toLocaleString()} د.ع)</span>`;
+      let statusBadge = '<span class="badge badge-success"><i data-lucide="check-circle-2"></i> تەواو دراوە</span>';
+      if (due > 0 && paid > 0) {
+        statusBadge = `<span class="badge badge-warning"><i data-lucide="clock"></i> بەشێکی دراوە (${due.toLocaleString()} د.ع)</span>`;
+      } else if (due > 0) {
+        statusBadge = `<span class="badge badge-danger"><i data-lucide="alert-circle"></i> قەرزدار (${due.toLocaleString()} د.ع)</span>`;
+      }
 
       return `
         <tr>
-          <td><strong>#INV-${inv.id}</strong></td>
-          <td>${dateStr}</td>
+          <td class="tabular-nums"><strong>#INV-${inv.id}</strong></td>
+          <td class="tabular-nums">${dateStr}</td>
           <td><strong>${inv.customer_name || 'کڕیاری گشتی'}</strong></td>
-          <td>${inv.product_name || 'کاڵا'} (${inv.quantity || 1} دانە)</td>
-          <td style="color:#2563eb;font-weight:700">${tot.toLocaleString()} د.ع</td>
-          <td style="color:#16a34a;font-weight:700">${paid.toLocaleString()} د.ع</td>
-          <td style="color:${due > 0 ? '#dc2626' : '#64748b'};font-weight:700">${due > 0 ? due.toLocaleString() + ' د.ع' : '0'}</td>
+          <td>${inv.product_name || 'کاڵا'} (<span class="tabular-nums">${inv.quantity || 1}</span> دانە)</td>
+          <td class="tabular-nums" style="color:var(--ds-primary);font-weight:700">${tot.toLocaleString()} د.ع</td>
+          <td class="tabular-nums" style="color:var(--ds-success);font-weight:700">${paid.toLocaleString()} د.ع</td>
+          <td class="tabular-nums" style="color:${due > 0 ? 'var(--ds-danger)' : 'var(--ds-muted)'};font-weight:700">${due > 0 ? due.toLocaleString() + ' د.ع' : '0'}</td>
           <td>${statusBadge}</td>
           <td>
-            <button class="btn btn-outline btn-sm" onclick="viewInvoiceDetails(${inv.id})">👁️ بینین</button>
-            <button class="btn btn-primary btn-sm" onclick="printSingleInvoice(${inv.id})" title="چاپی پسوڵەی A4">🖨️ چاپ A4</button>
+            <div class="btn-group">
+              <button class="btn btn-secondary btn-icon btn-sm" onclick="viewInvoiceDetails(${inv.id})" title="بینینی وردەکاری"><i data-lucide="eye"></i></button>
+              <button class="btn btn-primary btn-icon btn-sm" onclick="printSingleInvoice(${inv.id})" title="چاپی پسوڵەی A4"><i data-lucide="printer"></i></button>
+            </div>
           </td>
         </tr>
       `;
@@ -1294,18 +1302,17 @@ function onHandoverCountChange() {
   const diffEl = document.getElementById('handoverDiffDisplay');
   if (!diffEl) return;
 
+  diffEl.classList.remove('is-match', 'is-over', 'is-short');
+  diffEl.removeAttribute('style');
   if (diff === 0) {
-    diffEl.style.background = '#dcfce7';
-    diffEl.style.color = '#15803d';
-    diffEl.textContent = '✅ بڕەکە تەواو و هاوتایە (0 د.ع)';
+    diffEl.classList.add('is-match');
+    diffEl.innerHTML = '<i data-lucide="check-circle-2"></i> <span>بڕەکە تەواو و هاوتایە (0 د.ع)</span>';
   } else if (diff > 0) {
-    diffEl.style.background = '#eff6ff';
-    diffEl.style.color = '#1d4ed8';
-    diffEl.textContent = `➕ زیادی هەیە: +${diff.toLocaleString()} د.ع`;
+    diffEl.classList.add('is-over');
+    diffEl.innerHTML = `<i data-lucide="plus-circle"></i> <span>زیادی هەیە: +${diff.toLocaleString()} د.ع</span>`;
   } else {
-    diffEl.style.background = '#fee2e2';
-    diffEl.style.color = '#b91c1c';
-    diffEl.textContent = `⚠️ کەمی هەیە: ${diff.toLocaleString()} د.ع`;
+    diffEl.classList.add('is-short');
+    diffEl.innerHTML = `<i data-lucide="alert-triangle"></i> <span>کەمی هەیە: ${diff.toLocaleString()} د.ع</span>`;
   }
 }
 
@@ -1398,14 +1405,14 @@ function loadDamagedItems() {
         totalLoss += Number(item.loss_iqd) || 0;
         return `
           <tr>
-            <td>${String(item.date).slice(0, 10)}</td>
+            <td class="tabular-nums">${String(item.date).slice(0, 10)}</td>
             <td><strong>${item.product_name}</strong></td>
             <td><code>${item.barcode || '-'}</code></td>
-            <td style="color:#dc2626;font-weight:800">${item.quantity} دانە</td>
-            <td style="color:#b91c1c;font-weight:700">${Number(item.loss_iqd).toLocaleString()} د.ع</td>
-            <td><span class="pos-badge danger">${item.reason}</span></td>
+            <td class="tabular-nums" style="font-weight:700">${item.quantity} دانە</td>
+            <td class="tabular-nums" style="color:var(--ds-danger);font-weight:800">${Number(item.loss_iqd).toLocaleString()} د.ع</td>
+            <td><span class="badge badge-warning">${item.reason}</span></td>
             <td>${item.notes || '-'}</td>
-            <td><button class="btn btn-outline btn-sm" onclick="deleteDamagedItem(${item.id})">سڕینەوە</button></td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteDamagedItem(${item.id})"><i data-lucide="trash-2"></i> <span>سڕینەوە</span></button></td>
           </tr>
         `;
       }).join('');
@@ -1465,6 +1472,7 @@ function saveDamagedItem() {
 }
 
 function deleteDamagedItem(id) {
+  if (!confirm('ئایا دڵنیایت لە سڕینەوەی ئەم تۆمارە؟')) return;
   let damagedList = getPOSStorage('damaged_items', []);
   damagedList = damagedList.filter(x => x.id !== id);
   setPOSStorage('damaged_items', damagedList);
@@ -1490,10 +1498,11 @@ function getShelfSizeMeta(size) {
 function buildShelfCardMarkup(p, size, forPrint = false) {
   const meta = getShelfSizeMeta(size);
   const code = typeof getProductScanCode === 'function' ? getProductScanCode(p) : (p.barcode || p.part_number || `AP-${p.id}`);
-  const barcodeSvg = typeof generateCompactBarcodeSVG === 'function' ? generateCompactBarcodeSVG(code, meta.barH + 14) : '';
+  const barcodeSvg = typeof generateCompactBarcodeSVG === 'function' ? generateCompactBarcodeSVG(code, meta.barH + 16) : '';
   const rate = typeof getThermalExchangeRate === 'function' ? getThermalExchangeRate() : 1500;
   const iqd = Number(p.sell_price_iqd || 0);
   const usd = Number(p.sell_price_usd || 0) > 0 ? Number(p.sell_price_usd) : (iqd / rate);
+  const carModel = p.model || (Array.isArray(p.cars) && p.cars.length && typeof formatCarFitLabel === 'function' ? formatCarFitLabel(p.cars[0]) : '') || p.part_number || '-';
 
   return `
     <div class="shelf-tag-card shelf-size-${size}">
@@ -1503,18 +1512,20 @@ function buildShelfCardMarkup(p, size, forPrint = false) {
             <input type="checkbox" class="shelf-tag-checkbox" value="${p.id}">
             <span>دیاریکردن</span>
           </label>
-          <span class="tag-size-pill">${meta.label}</span>
-          <button type="button" class="tag-single-print-btn" onclick="printSingleShelfLabel(${p.id})" title="چاپی ئەم لێبڵە">🖨️</button>
+          <span class="tag-size-pill tabular-nums">${meta.label}</span>
+          <button type="button" class="tag-single-print-btn" onclick="printSingleShelfLabel(${p.id})" title="چاپی ئەم لێبڵە"><i data-lucide="printer"></i></button>
         </div>
       ` : ''}
-      <div class="tag-header">SAFE POS &bull; ڕەفە: ${p.location || 'A-01'}</div>
-      <div class="tag-title">${p.name}</div>
-      <div class="tag-sub">${p.model || p.part_number || ''}</div>
-      <div class="tag-price-iqd">${iqd.toLocaleString()} د.ع</div>
-      <div class="tag-price-usd">$ ${usd.toFixed(2)}</div>
-      <div class="tag-barcode" style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px">
+      <div class="tag-header">Auto Part &bull; ڕەفە: ${escapeHtml(p.location || 'A-01')}</div>
+      <div class="tag-title">${escapeHtml(p.name || '')}</div>
+      <div class="tag-sub">${escapeHtml(carModel)}</div>
+      <div class="tag-prices">
+        <div class="tag-price-iqd tabular-nums">${iqd.toLocaleString()} د.ع</div>
+        <div class="tag-price-usd tabular-nums">$ ${usd.toFixed(2)}</div>
+      </div>
+      <div class="tag-barcode">
         ${barcodeSvg}
-        <span class="tag-code-text" style="font-family:monospace;font-size:11px;letter-spacing:1.5px;font-weight:700">${code}</span>
+        <span class="tag-code-text tabular-nums">${escapeHtml(code)}</span>
       </div>
     </div>
   `;
@@ -1554,7 +1565,7 @@ function renderShelfTags() {
   cachedShelfFilteredProducts = filtered;
 
   if (filtered.length === 0) {
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#64748b">هیچ بەرهەمێک نەدۆزرایەوە</div>';
+    grid.innerHTML = `<div style="grid-column:1/-1">${typeof dsStateHtml === 'function' ? dsStateHtml({ type: 'empty', icon: 'tag', title: 'هیچ بەرهەمێک نەدۆزرایەوە', message: 'فلتەر یان گەڕان بگۆڕە' }) : 'هیچ بەرهەمێک نەدۆزرایەوە'}</div>`;
     return;
   }
 
@@ -3504,14 +3515,14 @@ function renderSafeExpensesTable(list, summary) {
     return `
       <tr>
         <td style="text-align:center">
-          <button class="pos-btn-delete-row" onclick="deleteSafeExpense(${item.id})" title="سڕینەوە">✕ سڕینەوە</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteSafeExpense(${item.id})" title="سڕینەوە"><i data-lucide="trash-2"></i> <span>سڕینەوە</span></button>
         </td>
         <td><strong>${item.user_name || 'Admin'}</strong></td>
-        <td style="color:#16a34a;font-weight:700">$ ${usd.toFixed(2)}</td>
-        <td style="color:#2563eb;font-weight:700">${iqd.toLocaleString()} د.ع</td>
-        <td>${dateStr}</td>
+        <td class="tabular-nums" style="color:var(--ds-success);font-weight:700">$ ${usd.toFixed(2)}</td>
+        <td class="tabular-nums" style="color:var(--ds-primary);font-weight:700">${iqd.toLocaleString()} د.ع</td>
+        <td class="tabular-nums">${dateStr}</td>
         <td>${item.note || item.notes || item.description || '-'}</td>
-        <td><span class="pos-expense-cat-badge">${item.category || 'خەرجی گشتی'}</span></td>
+        <td><span class="badge badge-info">${item.category || 'خەرجی گشتی'}</span></td>
       </tr>
     `;
   }).join('');
@@ -3851,25 +3862,30 @@ function extractTileId(card, idx) {
 }
 
 function ensureDashboardDefaults() {
-  const grid = document.querySelector('.safe-pos-grid');
-  if (!grid) return null;
+  const container = document.querySelector('.safe-pos-launcher-container');
+  const grids = [...document.querySelectorAll('.safe-pos-grid')];
+  if (!container || grids.length === 0) return null;
 
   if (!_dashboardDefaultTiles) {
-    const cards = [...grid.querySelectorAll(':scope > .safe-pos-card')];
+    const cards = [...document.querySelectorAll('.safe-pos-grid > .safe-pos-card')];
     _dashboardDefaultTiles = cards.map((card, idx) => {
       const id = extractTileId(card, idx);
       card.dataset.tileId = id;
       const color = extractTileColor(card);
       card.dataset.defaultColor = color;
-      return { id, color, size: 'medium', hidden: false };
+      const size = card.classList.contains('tile-size-big') ? 'big' : (card.classList.contains('tile-size-small') ? 'small' : 'medium');
+      card.dataset.defaultSize = size;
+      const group = card.closest('.safe-pos-grid')?.dataset.group || 'sales';
+      card.dataset.defaultGroup = group;
+      return { id, group, color, size, hidden: false };
     });
   }
 
-  if (!grid.dataset.customizerBound) {
-    grid.dataset.customizerBound = '1';
+  if (!container.dataset.customizerBound) {
+    container.dataset.customizerBound = '1';
 
     // In edit mode, block module navigation when clicking cards (but allow edit-overlay buttons)
-    grid.addEventListener('click', (e) => {
+    container.addEventListener('click', (e) => {
       if (!_dashboardEditMode) return;
       if (e.target.closest('.tile-edit-overlay button')) return;
       const card = e.target.closest('.safe-pos-card');
@@ -3879,7 +3895,7 @@ function ensureDashboardDefaults() {
     }, true);
 
     // Inject edit controls into each card
-    grid.querySelectorAll(':scope > .safe-pos-card').forEach(card => {
+    document.querySelectorAll('.safe-pos-grid > .safe-pos-card').forEach(card => {
       if (card.querySelector('.tile-edit-overlay')) return;
       const overlay = document.createElement('div');
       overlay.className = 'tile-edit-overlay';
@@ -3927,11 +3943,11 @@ function ensureDashboardDefaults() {
       });
 
       card.appendChild(overlay);
-      attachTilePointerDrag(card, grid);
+      attachTilePointerDrag(card);
     });
   }
 
-  return grid;
+  return grids[0];
 }
 
 function setCardSize(card, size) {
@@ -3965,7 +3981,7 @@ function syncCardEditControls(card) {
   });
 }
 
-function attachTilePointerDrag(card, grid) {
+function attachTilePointerDrag(card) {
   card.addEventListener('pointerdown', (e) => {
     if (!_dashboardEditMode) return;
     if (e.target.closest('.tile-edit-overlay button')) return;
@@ -3990,23 +4006,29 @@ function attachTilePointerDrag(card, grid) {
       _tileDragState.moved = true;
     }
 
-    // Temporarily hide pointer events on dragged card to hit-test card underneath
     card.style.pointerEvents = 'none';
     const elUnder = document.elementFromPoint(e.clientX, e.clientY);
     card.style.pointerEvents = '';
 
     const targetCard = elUnder ? elUnder.closest('.safe-pos-card') : null;
-    if (targetCard && targetCard !== card && targetCard.parentElement === grid) {
-      const cards = [...grid.querySelectorAll(':scope > .safe-pos-card')];
-      const fromIdx = cards.indexOf(card);
-      const toIdx = cards.indexOf(targetCard);
-      if (fromIdx !== -1 && toIdx !== -1) {
+    const targetGrid = targetCard ? targetCard.parentElement : (elUnder ? elUnder.closest('.safe-pos-grid') : null);
+    if (!targetGrid) return;
+
+    if (targetCard && targetCard !== card) {
+      if (targetCard.parentElement === card.parentElement) {
+        const cards = [...targetGrid.querySelectorAll(':scope > .safe-pos-card')];
+        const fromIdx = cards.indexOf(card);
+        const toIdx = cards.indexOf(targetCard);
         if (fromIdx < toIdx) {
-          grid.insertBefore(card, targetCard.nextSibling);
+          targetGrid.insertBefore(card, targetCard.nextSibling);
         } else {
-          grid.insertBefore(card, targetCard);
+          targetGrid.insertBefore(card, targetCard);
         }
+      } else {
+        targetGrid.insertBefore(card, targetCard);
       }
+    } else if (!targetCard && targetGrid !== card.parentElement) {
+      targetGrid.appendChild(card);
     }
   });
 
@@ -4023,11 +4045,12 @@ function attachTilePointerDrag(card, grid) {
 }
 
 function saveDashboardLayout() {
-  const grid = document.querySelector('.safe-pos-grid');
-  if (!grid) return;
-  const items = [...grid.querySelectorAll(':scope > .safe-pos-card')].map(card => ({
+  const cards = [...document.querySelectorAll('.safe-pos-grid > .safe-pos-card')];
+  if (!cards.length) return;
+  const items = cards.map(card => ({
     id: card.dataset.tileId,
-    size: card.dataset.tileSize || 'medium',
+    group: card.closest('.safe-pos-grid')?.dataset.group || card.dataset.defaultGroup || 'sales',
+    size: card.dataset.tileSize || card.dataset.defaultSize || 'medium',
     color: card.dataset.tileColor || extractTileColor(card),
     hidden: card.dataset.tileHidden === '1'
   }));
@@ -4039,11 +4062,16 @@ function saveDashboardLayout() {
 }
 
 function applyDashboardLayout() {
-  const grid = ensureDashboardDefaults();
-  if (!grid || !_dashboardDefaultTiles) return;
+  const firstGrid = ensureDashboardDefaults();
+  if (!firstGrid || !_dashboardDefaultTiles) return;
+
+  const gridByGroup = {};
+  document.querySelectorAll('.safe-pos-grid').forEach(g => {
+    if (g.dataset.group) gridByGroup[g.dataset.group] = g;
+  });
 
   const cardById = {};
-  grid.querySelectorAll(':scope > .safe-pos-card').forEach(card => {
+  document.querySelectorAll('.safe-pos-grid > .safe-pos-card').forEach(card => {
     cardById[card.dataset.tileId] = card;
   });
 
@@ -4062,17 +4090,18 @@ function applyDashboardLayout() {
       const card = cardById[item.id];
       if (!card) return;
       seen.add(item.id);
-      grid.appendChild(card);
-      setCardSize(card, item.size || 'medium');
+      const targetGrid = gridByGroup[item.group || card.dataset.defaultGroup] || firstGrid;
+      targetGrid.appendChild(card);
+      setCardSize(card, item.size || card.dataset.defaultSize || 'medium');
       setCardColor(card, item.color || card.dataset.defaultColor);
       card.dataset.tileHidden = item.hidden ? '1' : '0';
       syncCardEditControls(card);
     });
-    // Append any newly added tiles not yet in saved layout
     _dashboardDefaultTiles.forEach(def => {
       if (!seen.has(def.id) && cardById[def.id]) {
         const card = cardById[def.id];
-        grid.appendChild(card);
+        const targetGrid = gridByGroup[def.group] || firstGrid;
+        targetGrid.appendChild(card);
         setCardSize(card, def.size);
         setCardColor(card, def.color);
         card.dataset.tileHidden = '0';
@@ -4083,7 +4112,8 @@ function applyDashboardLayout() {
     _dashboardDefaultTiles.forEach(def => {
       const card = cardById[def.id];
       if (!card) return;
-      grid.appendChild(card);
+      const targetGrid = gridByGroup[def.group] || firstGrid;
+      targetGrid.appendChild(card);
       setCardSize(card, def.size);
       setCardColor(card, def.color);
       card.dataset.tileHidden = '0';
@@ -4109,17 +4139,19 @@ function openDashboardEditFromSettings() {
 }
 
 function toggleDashboardEditMode(forceState) {
-  const grid = ensureDashboardDefaults();
-  if (!grid) return;
+  const firstGrid = ensureDashboardDefaults();
+  if (!firstGrid) return;
 
   _dashboardEditMode = typeof forceState === 'boolean' ? forceState : !_dashboardEditMode;
-  grid.classList.toggle('is-edit-mode', _dashboardEditMode);
+  document.querySelectorAll('.safe-pos-grid').forEach(g => g.classList.toggle('is-edit-mode', _dashboardEditMode));
 
   const btn = document.getElementById('toggleDashboardEditBtn');
   const banner = document.getElementById('dashboardEditBanner');
   if (btn) {
     btn.classList.toggle('is-active', _dashboardEditMode);
-    btn.innerHTML = _dashboardEditMode ? '✅ تەواوکردنی دەستکاری' : '✏️ دەستکاریکردنی ڕێکخستن';
+    btn.innerHTML = _dashboardEditMode
+      ? '<i data-lucide="check"></i><span>تەواوکردنی دەستکاری</span>'
+      : '<i data-lucide="layout-grid"></i><span>دەستکاریکردن</span>';
   }
   if (banner) {
     banner.style.display = _dashboardEditMode ? 'flex' : 'none';
@@ -4137,20 +4169,23 @@ function resetDashboardLayout() {
   }
   applyDashboardLayout();
   if (typeof showToast === 'function') {
-    showToast('🔄 ڕێکخستنی داشبۆرد گەڕێندرایەوە بۆ دۆخی بنەڕەتی', 'info');
+    showToast('ڕێکخستنی داشبۆرد گەڕێندرایەوە بۆ دۆخی بنەڕەتی', 'info');
   }
 }
 
 function filterDashboardTiles(query) {
-  const grid = document.querySelector('.safe-pos-grid');
-  if (!grid) return;
   const term = String(query || '').toLowerCase().trim();
-  grid.querySelectorAll(':scope > .safe-pos-card').forEach(card => {
-    const label = (card.querySelector('.card-label')?.textContent || card.title || '').toLowerCase();
-    const matchesSearch = !term || label.includes(term);
-    const isHidden = card.dataset.tileHidden === '1';
-    const shouldShow = matchesSearch && (_dashboardEditMode || !isHidden);
-    card.style.display = shouldShow ? '' : 'none';
+  document.querySelectorAll('.dashboard-tile-group').forEach(section => {
+    let visibleCount = 0;
+    section.querySelectorAll('.safe-pos-card').forEach(card => {
+      const label = (card.querySelector('.card-label')?.textContent || card.title || '').toLowerCase();
+      const matchesSearch = !term || label.includes(term);
+      const isHidden = card.dataset.tileHidden === '1';
+      const shouldShow = matchesSearch && (_dashboardEditMode || !isHidden);
+      card.style.display = shouldShow ? '' : 'none';
+      if (shouldShow) visibleCount++;
+    });
+    section.style.display = (visibleCount > 0 || _dashboardEditMode) ? '' : 'none';
   });
 }
 

@@ -1,0 +1,1504 @@
+/* ============================================================================
+   Auto Part POS & Inventory — Shared Design System (Phase 1)
+   Calm, premium, high-contrast UI in Dark & Light modes
+   Font: Vazirmatn | Grid: 8px | Cards: 12px | Controls: 10px | Motion: 150ms
+   ============================================================================ */
+
+:root {
+  /* Light Mode Palette */
+  --ds-bg: #F5F7FB;
+  --ds-card: #FFFFFF;
+  --ds-raised: #FFFFFF;
+  --ds-border: #E2E8F0;
+  --ds-text: #0F172A;
+  --ds-muted: #64748B;
+
+  /* Semantic Accents */
+  --ds-primary: #3B82F6;
+  --ds-primary-hover: #2563EB;
+  --ds-primary-soft: rgba(59, 130, 246, 0.12);
+  --ds-success: #22C55E;
+  --ds-success-soft: rgba(34, 197, 94, 0.14);
+  --ds-warning: #F59E0B;
+  --ds-warning-soft: rgba(245, 158, 11, 0.14);
+  --ds-danger: #EF4444;
+  --ds-danger-soft: rgba(239, 68, 68, 0.14);
+
+  /* Spacing (8px grid) & Radii */
+  --ds-space-1: 8px;
+  --ds-space-2: 16px;
+  --ds-space-3: 24px;
+  --ds-space-4: 32px;
+  --ds-radius-card: 12px;
+  --ds-radius-control: 10px;
+  --ds-motion: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Soft Shadows */
+  --ds-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ds-shadow-md: 0 6px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --ds-shadow-lg: 0 16px 32px -8px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  --ds-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.28);
+
+  /* Map existing legacy tokens */
+  --bg: var(--ds-bg);
+  --bg-card: var(--ds-card);
+  --border: var(--ds-border);
+  --text: var(--ds-text);
+  --text-light: var(--ds-muted);
+  --text-lighter: var(--ds-muted);
+  --primary: var(--ds-primary);
+  --primary-dark: var(--ds-primary-hover);
+  --primary-light: var(--ds-primary-soft);
+  --secondary: var(--ds-success);
+  --warning: var(--ds-warning);
+  --danger: var(--ds-danger);
+  --radius: var(--ds-radius-card);
+  --radius-sm: var(--ds-radius-control);
+  --shadow-sm: var(--ds-shadow-sm);
+  --shadow-md: var(--ds-shadow-md);
+  --shadow-lg: var(--ds-shadow-lg);
+}
+
+[data-theme="dark"],
+body.dark-mode {
+  --ds-bg: #0B1020;
+  --ds-card: #131A2B;
+  --ds-raised: #1B2438;
+  --ds-border: #2A3550;
+  --ds-text: #F1F5F9;
+  --ds-muted: #94A3B8;
+
+  --ds-primary-soft: rgba(59, 130, 246, 0.18);
+  --ds-success-soft: rgba(34, 197, 94, 0.18);
+  --ds-warning-soft: rgba(245, 158, 11, 0.18);
+  --ds-danger-soft: rgba(239, 68, 68, 0.18);
+
+  --ds-shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --ds-shadow-md: 0 8px 20px -4px rgba(2, 6, 23, 0.5);
+  --ds-shadow-lg: 0 20px 40px -8px rgba(2, 6, 23, 0.65);
+}
+
+/* ==================== TYPOGRAPHY & TABULAR NUMBERS ==================== */
+html, body, button, input, select, textarea {
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+
+body {
+  background-color: var(--ds-bg);
+  color: var(--ds-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums,
+.num,
+.price-badge-iqd,
+.price-badge-usd,
+.stat-num,
+.dc-value,
+.dc-expected-amt,
+.pos-sell-total-val,
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ==================== LUCIDE ICONS ==================== */
+.lucide,
+.lucide-icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.85;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* ==================== CARDS & SURFACES ==================== */
+.panel,
+.card,
+.stat-card,
+.dashboard-panel,
+.safe-pos-launcher-container,
+.pos-module-section,
+.modal {
+  background: var(--ds-card);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.modal,
+.account-menu,
+.rezz-ai-panel {
+  background: var(--ds-raised);
+  box-shadow: var(--ds-shadow-lg);
+}
+
+/* ==================== BUTTONS (>= 44px, 10px radius, 150ms) ==================== */
+.btn,
+.pos-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--ds-radius-control);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    transform var(--ds-motion),
+    background-color var(--ds-motion),
+    border-color var(--ds-motion),
+    color var(--ds-motion),
+    box-shadow var(--ds-motion);
+}
+
+.btn:active:not(:disabled),
+.pos-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn:focus-visible,
+.pos-btn:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+
+.btn-primary {
+  background: var(--ds-primary);
+  color: #FFFFFF;
+  border-color: var(--ds-primary);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--ds-primary-hover);
+  border-color: var(--ds-primary-hover);
+}
+
+.btn-secondary,
+.btn-outline {
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  border-color: var(--ds-border);
+}
+.btn-secondary:hover:not(:disabled),
+.btn-outline:hover:not(:disabled) {
+  border-color: var(--ds-primary);
+  color: var(--ds-primary);
+  background: var(--ds-primary-soft);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ds-muted);
+  border-color: transparent;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--ds-primary-soft);
+  color: var(--ds-text);
+}
+
+.btn-success {
+  background: var(--ds-success);
+  color: #FFFFFF;
+  border-color: var(--ds-success);
+}
+
+.btn-danger {
+  background: var(--ds-danger);
+  color: #FFFFFF;
+  border-color: var(--ds-danger);
+}
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: var(--ds-radius-control);
+}
+
+/* ==================== INPUTS & LABELS ==================== */
+.form-group label,
+.filter-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-muted);
+  margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="search"],
+input[type="password"],
+input[type="email"],
+input[type="date"],
+input[type="tel"],
+select,
+textarea,
+.pos-filter-input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  font-size: 14px;
+  transition: border-color var(--ds-motion), box-shadow var(--ds-motion), background-color var(--ds-motion);
+}
+
+textarea {
+  min-height: 88px;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+.pos-filter-input:focus {
+  outline: none;
+  border-color: var(--ds-primary);
+  box-shadow: var(--ds-focus-ring);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ds-muted);
+  opacity: 0.78;
+}
+
+/* ==================== TABLES (Sticky Headers, Comfortable Rows) ==================== */
+.table-container,
+.pos-table-wrap {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-card);
+  overflow: auto;
+}
+
+.table-container table,
+.pos-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-container thead th,
+.pos-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ds-raised);
+  color: var(--ds-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ds-border);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table-container tbody td,
+.pos-table tbody td {
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--ds-text);
+  border-bottom: 1px solid var(--ds-border);
+  vertical-align: middle;
+}
+
+.table-container tbody tr,
+.pos-table tbody tr {
+  transition: background-color var(--ds-motion);
+}
+
+.table-container tbody tr:hover,
+.pos-table tbody tr:hover {
+  background: var(--ds-primary-soft);
+}
+
+/* ==================== SEMANTIC STATUS BADGES ==================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.badge-success {
+  background: var(--ds-success-soft);
+  color: var(--ds-success);
+}
+
+.badge-warning {
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning);
+}
+
+.badge-danger {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger);
+}
+
+.badge-info {
+  background: var(--ds-primary-soft);
+  color: var(--ds-primary);
+}
+
+/* ==================== EMPTY / LOADING / SUCCESS / ERROR STATES ==================== */
+.ds-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-4) var(--ds-space-2);
+  text-align: center;
+  border-radius: var(--ds-radius-card);
+  border: 1px dashed var(--ds-border);
+  background: var(--ds-card);
+  color: var(--ds-muted);
+}
+
+.ds-state-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ds-primary-soft);
+  color: var(--ds-primary);
+}
+
+.ds-state-success .ds-state-icon {
+  background: var(--ds-success-soft);
+  color: var(--ds-success);
+}
+
+.ds-state-error .ds-state-icon {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger);
+}
+
+.ds-state-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ds-text);
+}
+
+.ds-state-desc {
+  font-size: 13px;
+  color: var(--ds-muted);
+  max-width: 360px;
+}
+
+.ds-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid var(--ds-border);
+  border-top-color: var(--ds-primary);
+  border-radius: 50%;
+  animation: dsSpin 0.7s linear infinite;
+}
+
+@keyframes dsSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ==================== DASHBOARD REDESIGN (HEADER, GROUPS, NEUTRAL CARDS) ==================== */
+.topbar {
+  background: var(--ds-card) !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  padding: 10px 20px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+}
+
+.topbar-right .page-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ds-text);
+  margin: 0;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.topbar-rate-card,
+.topbar-calc-btn,
+.topbar-closing-btn,
+.topbar-help-btn,
+.topbar-date,
+.settings-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color var(--ds-motion), background-color var(--ds-motion), transform var(--ds-motion);
+}
+
+.topbar-calc-btn:hover,
+.topbar-closing-btn:hover,
+.topbar-help-btn:hover,
+.settings-topbar-btn:hover {
+  border-color: var(--ds-primary);
+  background: var(--ds-primary-soft);
+}
+
+.topbar-closing-btn {
+  color: var(--ds-success);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.topbar-rate-card .rate-value-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topbar-rate-card input {
+  min-height: 28px;
+  height: 28px;
+  width: 82px;
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.topbar-date {
+  color: var(--ds-muted);
+  font-size: 12.5px;
+}
+
+/* Dashboard Groups */
+.dashboard-groups-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dashboard-tile-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dashboard-group-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ds-muted);
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.pos-group-sales .dashboard-group-heading { color: var(--ds-primary); }
+.pos-group-stock .dashboard-group-heading { color: var(--ds-success); }
+.pos-group-debts .dashboard-group-heading { color: var(--ds-warning); }
+.pos-group-reports .dashboard-group-heading { color: #8B5CF6; }
+.pos-group-system .dashboard-group-heading { color: var(--ds-muted); }
+
+/* Neutral Cards with Colored Icons */
+.safe-pos-grid .safe-pos-card {
+  background: var(--ds-card) !important;
+  color: var(--ds-text) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-card) !important;
+  box-shadow: var(--ds-shadow-sm) !important;
+  padding: 14px 12px;
+  min-height: 104px;
+  transition: transform var(--ds-motion), border-color var(--ds-motion), box-shadow var(--ds-motion), background-color var(--ds-motion);
+}
+
+.safe-pos-grid .safe-pos-card::before,
+.safe-pos-grid .safe-pos-card::after {
+  display: none !important;
+}
+
+.safe-pos-grid .safe-pos-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ds-primary) !important;
+  box-shadow: var(--ds-shadow-md) !important;
+  filter: none !important;
+}
+
+.safe-pos-grid .safe-pos-card .card-label {
+  color: var(--ds-text) !important;
+  text-shadow: none !important;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.safe-pos-grid .safe-pos-card .card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.safe-pos-grid .safe-pos-card .card-icon .lucide-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Group & custom icon accent colors */
+.safe-pos-card.pos-color-blue .card-icon { background: rgba(59, 130, 246, 0.14); color: #3B82F6; border-color: rgba(59, 130, 246, 0.25); }
+.safe-pos-card.pos-color-navy .card-icon { background: rgba(30, 64, 175, 0.14); color: #2563EB; border-color: rgba(37, 99, 235, 0.25); }
+.safe-pos-card.pos-color-green .card-icon { background: rgba(34, 197, 94, 0.14); color: #22C55E; border-color: rgba(34, 197, 94, 0.25); }
+.safe-pos-card.pos-color-orange .card-icon { background: rgba(245, 158, 11, 0.14); color: #F59E0B; border-color: rgba(245, 158, 11, 0.25); }
+.safe-pos-card.pos-color-red .card-icon { background: rgba(239, 68, 68, 0.14); color: #EF4444; border-color: rgba(239, 68, 68, 0.25); }
+.safe-pos-card.pos-color-brown .card-icon { background: rgba(100, 116, 139, 0.14); color: #64748B; border-color: rgba(100, 116, 139, 0.25); }
+.safe-pos-card.pos-color-purple .card-icon { background: rgba(139, 92, 246, 0.14); color: #8B5CF6; border-color: rgba(139, 92, 246, 0.25); }
+.safe-pos-card.pos-color-teal .card-icon { background: rgba(20, 184, 166, 0.14); color: #14B8A6; border-color: rgba(20, 184, 166, 0.25); }
+
+/* Hero "Sell items" card */
+.safe-pos-grid .safe-pos-card.tile-size-big {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), var(--ds-card)) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+.safe-pos-grid .safe-pos-card.tile-size-big .card-icon {
+  width: 52px;
+  height: 52px;
+}
+
+.safe-pos-grid .safe-pos-card.tile-size-big .card-label {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Edit Mode Controls on Neutral Cards */
+.safe-pos-grid.is-edit-mode .safe-pos-card {
+  border: 1.5px dashed var(--ds-primary) !important;
+}
+
+.safe-pos-grid.is-edit-mode .tile-edit-overlay {
+  border-top-color: var(--ds-border);
+}
+
+.safe-pos-grid.is-edit-mode .tile-drag-handle,
+.safe-pos-grid.is-edit-mode .tile-vis-btn,
+.safe-pos-grid.is-edit-mode .tile-size-btn {
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  border: 1px solid var(--ds-border);
+}
+
+.safe-pos-grid.is-edit-mode .tile-size-btn.active {
+  background: var(--ds-primary);
+  color: #FFFFFF;
+  border-color: var(--ds-primary);
+}
+
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-blue { background: #3B82F6; }
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-navy { background: #1E40AF; }
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-green { background: #22C55E; }
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-orange { background: #F59E0B; }
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-red { background: #EF4444; }
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-brown { background: #64748B; }
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-purple { background: #8B5CF6; }
+.safe-pos-grid.is-edit-mode .tile-color-dot.pos-color-teal { background: #14B8A6; }
+
+/* Search Input in Launcher Header */
+.dashboard-tile-search-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ds-muted);
+}
+
+.dashboard-tile-search-input {
+  min-height: 38px !important;
+  padding-inline-start: 34px !important;
+}
+
+/* ==================== POS SELL REDESIGN (1366x768 SPEED LAYOUT) ==================== */
+#page-pos-sell {
+  height: calc(100vh - 118px);
+  overflow: hidden;
+}
+
+.pos-sell-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+}
+
+.pos-sell-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--ds-card);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.pos-sell-top-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pos-sell-search-wrap {
+  flex: 1 1 280px;
+}
+
+.pos-sell-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+}
+
+.pos-sell-search-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  color: var(--ds-primary);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.pos-sell-search-box input {
+  width: 100%;
+  min-height: 40px;
+  padding-inline-start: 36px;
+  padding-inline-end: 78px;
+  font-weight: 600;
+}
+
+.pos-sell-scan-btn,
+.pos-sell-clear-btn,
+.pos-sell-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  cursor: pointer;
+}
+
+.pos-sell-scan-btn {
+  position: absolute;
+  inset-inline-end: 40px;
+}
+
+.pos-sell-clear-btn {
+  position: absolute;
+  inset-inline-end: 4px;
+}
+
+.pos-sell-customer-wrap {
+  gap: 8px;
+}
+
+.pos-sell-field-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pos-sell-field-pair label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ds-muted);
+  margin: 0;
+}
+
+.pos-sell-field-pair select,
+.pos-sell-field-pair input {
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+.pos-sell-inv-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pos-sell-inv-controls input {
+  width: 68px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 3-Area Body: Product Finder | Invoice Table (Largest) | Grouped Actions */
+.pos-sell-body {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.05fr) minmax(440px, 1.45fr) 225px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pos-sell-right-pane,
+.pos-sell-center-pane,
+.pos-sell-left-sidebar {
+  background: var(--ds-card);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pos-sell-right-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.pos-sell-right-tab {
+  flex: 1;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-sell-right-tab.active {
+  background: var(--ds-primary);
+  color: #FFFFFF;
+  border-color: var(--ds-primary);
+}
+
+.pos-sell-catalog-grid {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pos-sell-categories-col,
+.pos-sell-catalog-table-wrap,
+.pos-sell-cart-table-wrap,
+.pos-sell-left-sidebar {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.pos-sell-categories-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-inline-end: 2px;
+}
+
+.pos-sell-cat-btn {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pos-sell-cat-btn.active {
+  background: var(--ds-primary-soft);
+  color: var(--ds-primary);
+  border-color: var(--ds-primary);
+}
+
+.pos-sell-center-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ds-text);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ds-border);
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.pos-sell-cart-table-wrap {
+  flex: 1;
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+}
+
+.pos-sell-bottom-dock {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-border);
+  margin-top: 8px;
+}
+
+.pos-sell-summary-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pos-sell-total-box {
+  flex: 1;
+  background: var(--ds-raised);
+  border: 1.5px solid var(--ds-primary);
+  border-radius: 10px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pos-sell-total-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ds-muted);
+}
+
+.pos-sell-total-num {
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--ds-primary);
+  line-height: 1.1;
+}
+
+.pos-sell-discount-box {
+  min-width: 110px;
+  background: var(--ds-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pos-sell-discount-num {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ds-warning);
+}
+
+.pos-sell-trash-btn {
+  min-width: 48px;
+  padding: 0 12px !important;
+}
+
+.pos-sell-checkout-actions {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 8px;
+}
+
+.pos-sell-pay-main {
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pos-sell-pay-sec {
+  min-height: 46px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* Grouped Side Actions */
+.pos-sell-left-sidebar {
+  gap: 8px;
+}
+
+.pos-sell-action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--ds-raised);
+  border: 1px solid var(--ds-border);
+}
+
+.pos-sell-action-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ds-muted);
+}
+
+.pos-sell-action-heading .lucide-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.pos-sell-action-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pos-sell-side-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--ds-motion), background-color var(--ds-motion);
+}
+
+.pos-sell-side-btn:hover {
+  border-color: var(--ds-primary);
+  background: var(--ds-primary-soft);
+}
+
+.pos-sell-side-btn .lucide-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ds-primary);
+}
+
+.pos-sell-side-select {
+  min-height: 36px !important;
+  height: 36px;
+  font-size: 12.5px;
+}
+
+.pos-sell-side-radios,
+.pos-sell-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pos-sell-lang-btn {
+  flex: 1;
+  min-height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-sell-lang-btn.active {
+  background: var(--ds-primary);
+  color: #FFFFFF;
+  border-color: var(--ds-primary);
+}
+
+.pos-sell-open-cash-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--ds-warning);
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+  #page-pos-sell {
+    height: auto;
+    overflow: visible;
+  }
+  .pos-sell-body {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .pos-sell-catalog-table-wrap,
+  .pos-sell-cart-table-wrap {
+    max-height: 360px;
+  }
+}
+
+/* ==================== POS MODULES: INVOICES, HANDOVER, EXPENSES, DAMAGED ==================== */
+.pos-module-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pos-module-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pos-module-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ds-text);
+}
+
+.pos-module-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pos-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.pos-stat-box {
+  background: var(--ds-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  padding: 12px 14px;
+}
+
+.pos-stat-box .stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-muted);
+  margin-bottom: 4px;
+}
+
+.pos-stat-box .stat-num {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ds-text);
+}
+
+.pos-stat-box.green .stat-num { color: var(--ds-success); }
+.pos-stat-box.orange .stat-num { color: var(--ds-warning); }
+.pos-stat-box.red .stat-num { color: var(--ds-danger); }
+
+.pos-filter-bar,
+.pos-expense-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--ds-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+}
+
+/* Cash Closing (Handover) */
+.ds-handover-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1.65fr;
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .ds-handover-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds-handover-form-card,
+.ds-handover-history-card,
+.pos-expense-top-form,
+.pos-damaged-form-card {
+  background: var(--ds-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  padding: 16px;
+}
+
+.ds-card-subtitle,
+.pos-damaged-form-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ds-text);
+  margin: 0 0 12px 0;
+}
+
+.ds-handover-counts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ds-expected-input {
+  font-weight: 800;
+  color: var(--ds-primary) !important;
+}
+
+.ds-handover-diff-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-radius: var(--ds-radius-control);
+  font-size: 17px;
+  font-weight: 800;
+  border: 1.5px solid transparent;
+}
+
+.ds-handover-diff-box.is-match {
+  background: var(--ds-success-soft);
+  color: var(--ds-success);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.ds-handover-diff-box.is-short {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.ds-handover-diff-box.is-over {
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning);
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+/* Expenses Category Chips */
+.pos-expense-quick-cats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--ds-motion), background-color var(--ds-motion), color var(--ds-motion);
+}
+
+.ds-chip:hover {
+  border-color: var(--ds-primary);
+  background: var(--ds-primary-soft);
+  color: var(--ds-primary);
+}
+
+/* ==================== SHELF LABEL SCREEN & THERMAL PRINT ==================== */
+.ds-shelf-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shelf-tags-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 14px;
+}
+
+.shelf-tag-card {
+  background: var(--ds-card) !important;
+  color: var(--ds-text) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-card) !important;
+  padding: 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--ds-shadow-sm);
+  transition: border-color var(--ds-motion), box-shadow var(--ds-motion);
+}
+
+.shelf-tag-card:hover {
+  border-color: var(--ds-primary) !important;
+  box-shadow: var(--ds-shadow-md);
+}
+
+.shelf-tag-card .tag-card-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.shelf-tag-card .tag-select-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shelf-tag-card .tag-size-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ds-muted);
+  background: var(--ds-raised);
+  border: 1px solid var(--ds-border);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.shelf-tag-card .tag-single-print-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  cursor: pointer;
+}
+
+.shelf-tag-card .tag-single-print-btn:hover {
+  border-color: var(--ds-primary);
+  color: var(--ds-primary);
+}
+
+.shelf-tag-card .tag-header {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ds-muted) !important;
+}
+
+.shelf-tag-card .tag-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ds-text) !important;
+  line-height: 1.35;
+}
+
+.shelf-tag-card .tag-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ds-muted) !important;
+}
+
+.shelf-tag-card .tag-prices {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.shelf-tag-card .tag-price-iqd {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--ds-primary);
+}
+
+.shelf-tag-card .tag-price-usd {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ds-muted);
+}
+
+.shelf-tag-card .tag-barcode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  border: 1px solid var(--ds-border);
+}
+
+.shelf-tag-card .tag-barcode svg {
+  max-width: 100%;
+  shape-rendering: crispEdges;
+}
+
+.shelf-tag-card .tag-code-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #000000 !important;
+}
+
+/* Sharp Black-on-White Exact-Size Thermal Print */
+@media print {
+  body.printing-shelf-tags,
+  body.printing-shelf-tags #shelfTagsPrintSheet {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet .shelf-tag-card {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    vertical-align: top !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 1.5mm !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet[data-size="compact"] .shelf-tag-card {
+    width: 40mm !important;
+    height: 30mm !important;
+    padding: 1.5mm !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet[data-size="thermal"] .shelf-tag-card {
+    width: 50mm !important;
+    height: 30mm !important;
+    padding: 2mm !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet[data-size="standard"] .shelf-tag-card {
+    width: 60mm !important;
+    height: 40mm !important;
+    padding: 2.5mm !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet[data-size="large"] .shelf-tag-card {
+    width: 80mm !important;
+    height: 50mm !important;
+    padding: 3.5mm !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-header,
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-title,
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-sub,
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-price-iqd,
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-price-usd,
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-code-text {
+    color: #000000 !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-barcode {
+    border: none !important;
+    padding: 0 !important;
+    margin-top: 1mm !important;
+    background: #FFFFFF !important;
+  }
+
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-barcode svg,
+  body.printing-shelf-tags #shelfTagsPrintSheet .tag-barcode rect {
+    shape-rendering: crispEdges !important;
+    fill: #000000 !important;
+  }
+}
+
+
+
+

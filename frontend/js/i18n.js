@@ -177,6 +177,12 @@
     'ژمارەی جێگرەوە / OEM (Alternative #)': { ar: 'أرقام البديل / OEM', en: 'Alternative / OEM Part #' },
     '🔄 جێگرەوەی بەردەست (Alternative Parts Finder)': { ar: '🔄 البدائل المتوفرة (Alternative Parts)', en: '🔄 Available Alternatives' },
     '📊 داخستنی ڕۆژانە': { ar: '📊 الإغلاق اليومي', en: '📊 Daily Closing' },
+    'داخستنی ڕۆژانە': { ar: 'الإغلاق اليومي', en: 'Daily Closing' },
+    'فرۆشتن': { ar: 'المبيعات', en: 'Sales' },
+    'مەخزەن و کڕین': { ar: 'المخزن والمشتريات', en: 'Stock & Purchasing' },
+    'قەرز و قیست': { ar: 'الديون والأقساط', en: 'Debts & Installments' },
+    'ڕاپۆرت و حسابات': { ar: 'التقارير والحسابات', en: 'Reports & Finance' },
+    'سیستەم': { ar: 'النظام', en: 'System' },
     '📊 ڕاپۆرتی داخستنی ڕۆژانە (Daily Closing Report)': { ar: '📊 تقرير الإغلاق اليومي (Z-Report)', en: '📊 Daily Closing Report (Z-Report)' },
     'ناوی جۆر': { ar: 'اسم الفئة', en: 'Category Name' },
     'وەسف': { ar: 'الوصف', en: 'Description' },
@@ -433,6 +439,7 @@
     currentLang = normalized;
     localStorage.setItem(STORAGE_KEY, normalized);
     applyTranslations(normalized);
+    if (typeof updateDate === 'function') updateDate();
     if (typeof posSellState !== 'undefined') {
       posSellState.uiLang = normalized.toUpperCase();
     }

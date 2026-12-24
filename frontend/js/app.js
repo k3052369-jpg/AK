@@ -450,12 +450,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ---- Date Display ----
 function updateDate() {
+  const el = document.getElementById('currentDate');
+  if (!el) return;
   const now = new Date();
-  const options = { 
+  const options = {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     hour: '2-digit', minute: '2-digit'
   };
-  document.getElementById('currentDate').textContent = now.toLocaleDateString('ku', options) || now.toLocaleDateString('ar-IQ', options);
+  const lang = typeof window.getAppLanguage === 'function' ? window.getAppLanguage() : (localStorage.getItem('autopart_lang') || 'ku');
+  const locale = lang === 'en' ? 'en-US' : (lang === 'ar' ? 'ar-IQ' : 'ku');
+  el.textContent = now.toLocaleDateString(locale, options) || now.toLocaleDateString('ar-IQ', options);
 }
 setInterval(updateDate, 60000);
 
@@ -483,6 +487,7 @@ function switchPage(page) {
     categories:           '📁 جۆرەکان',
     suppliers:            '🏢 کۆمپانیاکان',
     sales:                '💰 کاڵا فرۆشتن',
+    'pos-sell':           'کاڵا فرۆشتن',
     customers:            '👥 کڕیار و قەرز',
     purchases:            '📥 کڕینی کاڵا',
     expenses:             '💸 پارە سەرفکردن',
@@ -525,7 +530,10 @@ function switchPage(page) {
   }
 
   const titleEl = document.getElementById('pageTitle');
-  if (titleEl) titleEl.textContent = titles[page] || page;
+  if (titleEl) {
+    const rawTitle = titles[page] || page;
+    titleEl.textContent = typeof window.t === 'function' ? window.t(rawTitle) : rawTitle;
+  }
 
   if (typeof triggerSectionLoader === 'function') {
     triggerSectionLoader(page);
@@ -536,6 +544,9 @@ function switchPage(page) {
   else if (page === 'categories') loadCategories();
   else if (page === 'suppliers') loadSuppliers();
   else if (page === 'sales' && typeof initSalesPage === 'function') initSalesPage();
+  else if (page === 'pos-sell') {
+    setTimeout(() => { document.getElementById('posSellSearchInput')?.focus(); }, 60);
+  }
   else if (page === 'expiry' && typeof loadExpiringProducts === 'function') loadExpiringProducts();
   else if (typeof loadPosPageData === 'function') loadPosPageData(page);
 }
@@ -710,22 +721,23 @@ function renderCategoryOverview(categories) {
 
 function renderDashboardAlertPreview(items) {
   const tbody = document.getElementById('dashboardAlertPreviewBody');
+  if (!tbody) return;
   if (!items.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="dashboard-empty">🎉 هیچ ئاگاداریەکی ستۆک نییە</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="5">${typeof dsStateHtml === 'function' ? dsStateHtml({ type: 'success', icon: 'check-circle-2', title: 'هەموو کاڵاکان تەواون', message: 'هیچ ئاگاداریەکی ستۆک نییە' }) : '🎉 هیچ ئاگاداریەکی ستۆک نییە'}</td></tr>`;
     return;
   }
 
   tbody.innerHTML = items.slice(0, 5).map(p => {
     const isOut = Number(p.quantity) === 0;
     const status = isOut
-      ? '<span class="badge badge-danger">🚫 نەماوە</span>'
-      : '<span class="badge badge-warning">⚠️ لە کەمی دایە</span>';
+      ? '<span class="badge badge-danger"><i data-lucide="x-circle"></i> نەماوە</span>'
+      : '<span class="badge badge-warning"><i data-lucide="alert-triangle"></i> لە کەمی دایە</span>';
     return `
       <tr>
         <td><strong>${escapeHtml(p.name)}</strong></td>
         <td>${escapeHtml(p.category_name || '-')}</td>
-        <td>${formatNumber(p.quantity)} دانە</td>
-        <td>${formatNumber(p.min_stock)} دانە</td>
+        <td class="tabular-nums">${formatNumber(p.quantity)} دانە</td>
+        <td class="tabular-nums">${formatNumber(p.min_stock)} دانە</td>
         <td>${status}</td>
       </tr>`;
   }).join('');
