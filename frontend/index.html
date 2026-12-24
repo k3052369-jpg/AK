@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Auto Part - سیستەمی بەڕێوەبردنی مەخزەن</title>
-  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=13">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -204,6 +204,19 @@
               </div>
             </div>
             <div class="settings-divider"></div>
+            <div class="settings-row">
+              <span class="settings-row-label">ڕێکخستنی داشبۆرد</span>
+              <button type="button" id="toggleDashboardEditBtn" class="btn btn-outline btn-sm dashboard-edit-btn" onclick="openDashboardEditFromSettings()">
+                ✏️ دەستکاریکردن
+              </button>
+            </div>
+            <div class="settings-row">
+              <span class="settings-row-label">دۆخی بنەڕەتی</span>
+              <button type="button" id="resetDashboardLayoutBtn" class="btn btn-outline btn-sm dashboard-reset-btn" onclick="resetDashboardLayout()" title="گەڕانەوە بۆ ڕێکخستنی بنەڕەتی">
+                🔄 گەڕانەوە
+              </button>
+            </div>
+            <div class="settings-divider"></div>
             <button type="button" class="account-menu-logout" role="menuitem" onclick="handleLogout()">
               🚪 دەرچوون
             </button>
@@ -235,12 +248,6 @@
                 <span class="dashboard-tile-search-icon">🔍</span>
                 <input type="search" id="dashboardTileSearch" class="dashboard-tile-search-input" placeholder="گەڕان لە بەشەکان..." oninput="filterDashboardTiles(this.value)" autocomplete="off">
               </div>
-              <button type="button" id="toggleDashboardEditBtn" class="btn btn-outline btn-sm dashboard-edit-btn" onclick="toggleDashboardEditMode()">
-                ✏️ دەستکاریکردنی ڕێکخستن
-              </button>
-              <button type="button" id="resetDashboardLayoutBtn" class="btn btn-outline btn-sm dashboard-reset-btn" onclick="resetDashboardLayout()" title="گەڕانەوە بۆ ڕێکخستنی بنەڕەتی">
-                🔄 گەڕانەوە بۆ بنەڕەتی
-              </button>
             </div>
           </div>
           <div id="dashboardEditBanner" class="dashboard-edit-banner" dir="rtl" style="display:none;">
@@ -2454,10 +2461,10 @@
   </div>
 
   <script src="js/vendor/xlsx.full.min.js"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/app.js?v=4"></script>
   <script src="js/sales.js?v=4"></script>
   <script src="js/pos.js?v=4"></script>
-  <script src="js/pos-launcher.js?v=10"></script>
+  <script src="js/pos-launcher.js?v=11"></script>
   <script src="js/pos-sell.js?v=4"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>

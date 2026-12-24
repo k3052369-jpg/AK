@@ -3868,9 +3868,10 @@ function ensureDashboardDefaults() {
   if (!grid.dataset.customizerBound) {
     grid.dataset.customizerBound = '1';
 
-    // In edit mode, block module navigation when clicking cards
+    // In edit mode, block module navigation when clicking cards (but allow edit-overlay buttons)
     grid.addEventListener('click', (e) => {
       if (!_dashboardEditMode) return;
+      if (e.target.closest('.tile-edit-overlay button')) return;
       const card = e.target.closest('.safe-pos-card');
       if (!card) return;
       e.preventDefault();
@@ -3967,7 +3968,7 @@ function syncCardEditControls(card) {
 function attachTilePointerDrag(card, grid) {
   card.addEventListener('pointerdown', (e) => {
     if (!_dashboardEditMode) return;
-    if (e.target.closest('button')) return;
+    if (e.target.closest('.tile-edit-overlay button')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
     e.preventDefault();
@@ -4092,6 +4093,19 @@ function applyDashboardLayout() {
 
   const searchInput = document.getElementById('dashboardTileSearch');
   filterDashboardTiles(searchInput ? searchInput.value : '');
+}
+
+function openDashboardEditFromSettings() {
+  const menu = document.getElementById('accountMenu');
+  const toggle = document.getElementById('accountMenuToggle');
+  if (menu) menu.classList.remove('open');
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  if (typeof switchSafePosTab === 'function') {
+    switchSafePosTab('main');
+  } else if (typeof switchPage === 'function') {
+    switchPage('dashboard');
+  }
+  toggleDashboardEditMode();
 }
 
 function toggleDashboardEditMode(forceState) {
