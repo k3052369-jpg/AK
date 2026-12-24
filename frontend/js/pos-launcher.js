@@ -714,6 +714,7 @@ function initPosCardMorphListener() {
   if (!grid || grid.dataset.morphBound) return;
   grid.dataset.morphBound = '1';
   grid.addEventListener('click', (e) => {
+    if (grid.classList.contains('is-edit-mode')) return;
     const card = e.target.closest('.safe-pos-card');
     if (card) runPosMorphTransition(card);
   }, true);
@@ -3797,3 +3798,348 @@ function printDailyClosingReport() {
     </body></html>`);
   w.document.close();
 }
+
+// =============================================================================
+// CUSTOMIZABLE DASHBOARD TILES (Drag/Touch, Size, Color, Hide/Show, Per-User)
+// =============================================================================
+const DASHBOARD_COLOR_OPTIONS = [
+  { id: 'blue', label: 'شین' },
+  { id: 'navy', label: 'نیلی' },
+  { id: 'green', label: 'سەوز' },
+  { id: 'orange', label: 'پرتەقاڵی' },
+  { id: 'red', label: 'سوور' },
+  { id: 'brown', label: 'قاوەیی' },
+  { id: 'purple', label: 'مۆر' },
+  { id: 'teal', label: 'فیروزەیی' }
+];
+
+const DASHBOARD_SIZE_OPTIONS = [
+  { id: 'small', label: 'بچووک' },
+  { id: 'medium', label: 'مامناوەند' },
+  { id: 'big', label: 'گەورە' }
+];
+
+let _dashboardDefaultTiles = null;
+let _dashboardEditMode = false;
+let _tileDragState = null;
+
+function getDashboardLayoutStorageKey() {
+  let userKey = 'guest';
+  try {
+    const raw = localStorage.getItem('autopart_auth_user');
+    if (raw) {
+      const u = JSON.parse(raw);
+      const idPart = u && (u.username || u.id || u.email);
+      if (idPart) userKey = String(idPart).toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    }
+  } catch (e) {
+    // Fallback to guest
+  }
+  return `autopart_dashboard_layout_${userKey}`;
+}
+
+function extractTileColor(card) {
+  const match = [...card.classList].find(c => c.startsWith('pos-color-'));
+  return match ? match.replace('pos-color-', '') : 'blue';
+}
+
+function extractTileId(card, idx) {
+  if (card.dataset.tileId) return card.dataset.tileId;
+  const onclickAttr = card.getAttribute('onclick') || '';
+  const m = onclickAttr.match(/handlePosModule\(['"]([^'"]+)['"]\)/);
+  return m ? m[1] : `tile_${idx}`;
+}
+
+function ensureDashboardDefaults() {
+  const grid = document.querySelector('.safe-pos-grid');
+  if (!grid) return null;
+
+  if (!_dashboardDefaultTiles) {
+    const cards = [...grid.querySelectorAll(':scope > .safe-pos-card')];
+    _dashboardDefaultTiles = cards.map((card, idx) => {
+      const id = extractTileId(card, idx);
+      card.dataset.tileId = id;
+      const color = extractTileColor(card);
+      card.dataset.defaultColor = color;
+      return { id, color, size: 'medium', hidden: false };
+    });
+  }
+
+  if (!grid.dataset.customizerBound) {
+    grid.dataset.customizerBound = '1';
+
+    // In edit mode, block module navigation when clicking cards
+    grid.addEventListener('click', (e) => {
+      if (!_dashboardEditMode) return;
+      const card = e.target.closest('.safe-pos-card');
+      if (!card) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+
+    // Inject edit controls into each card
+    grid.querySelectorAll(':scope > .safe-pos-card').forEach(card => {
+      if (card.querySelector('.tile-edit-overlay')) return;
+      const overlay = document.createElement('div');
+      overlay.className = 'tile-edit-overlay';
+      overlay.setAttribute('dir', 'rtl');
+      overlay.innerHTML = `
+        <div class="tile-edit-top">
+          <span class="tile-drag-handle" title="ڕاکێشە بۆ گۆڕینی شوێن">⠿</span>
+          <button type="button" class="tile-vis-btn" title="شاردنەوە / پیشاندان"></button>
+        </div>
+        <div class="tile-edit-sizes">
+          ${DASHBOARD_SIZE_OPTIONS.map(s => `<button type="button" class="tile-size-btn" data-size="${s.id}">${s.label}</button>`).join('')}
+        </div>
+        <div class="tile-edit-colors">
+          ${DASHBOARD_COLOR_OPTIONS.map(c => `<button type="button" class="tile-color-dot pos-color-${c.id}" data-color="${c.id}" title="${c.label}"></button>`).join('')}
+        </div>
+      `;
+
+      overlay.querySelector('.tile-vis-btn').addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isHidden = card.dataset.tileHidden === '1';
+        card.dataset.tileHidden = isHidden ? '0' : '1';
+        syncCardEditControls(card);
+        saveDashboardLayout();
+      });
+
+      overlay.querySelectorAll('.tile-size-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCardSize(card, btn.dataset.size);
+          syncCardEditControls(card);
+          saveDashboardLayout();
+        });
+      });
+
+      overlay.querySelectorAll('.tile-color-dot').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCardColor(card, btn.dataset.color);
+          syncCardEditControls(card);
+          saveDashboardLayout();
+        });
+      });
+
+      card.appendChild(overlay);
+      attachTilePointerDrag(card, grid);
+    });
+  }
+
+  return grid;
+}
+
+function setCardSize(card, size) {
+  card.classList.remove('tile-size-small', 'tile-size-medium', 'tile-size-big');
+  const valid = ['small', 'medium', 'big'].includes(size) ? size : 'medium';
+  card.classList.add(`tile-size-${valid}`);
+  card.dataset.tileSize = valid;
+}
+
+function setCardColor(card, color) {
+  DASHBOARD_COLOR_OPTIONS.forEach(c => card.classList.remove(`pos-color-${c.id}`));
+  const valid = DASHBOARD_COLOR_OPTIONS.some(c => c.id === color) ? color : (card.dataset.defaultColor || 'blue');
+  card.classList.add(`pos-color-${valid}`);
+  card.dataset.tileColor = valid;
+}
+
+function syncCardEditControls(card) {
+  const isHidden = card.dataset.tileHidden === '1';
+  card.classList.toggle('is-tile-hidden', isHidden);
+  const visBtn = card.querySelector('.tile-vis-btn');
+  if (visBtn) {
+    visBtn.textContent = isHidden ? '🙈 شاردراوە' : '👁️ دیار';
+  }
+  const size = card.dataset.tileSize || 'medium';
+  card.querySelectorAll('.tile-size-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.size === size);
+  });
+  const color = card.dataset.tileColor || extractTileColor(card);
+  card.querySelectorAll('.tile-color-dot').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.color === color);
+  });
+}
+
+function attachTilePointerDrag(card, grid) {
+  card.addEventListener('pointerdown', (e) => {
+    if (!_dashboardEditMode) return;
+    if (e.target.closest('button')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    e.preventDefault();
+    try { card.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+
+    _tileDragState = {
+      card,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false
+    };
+    card.classList.add('is-dragging');
+  });
+
+  card.addEventListener('pointermove', (e) => {
+    if (!_tileDragState || _tileDragState.card !== card || _tileDragState.pointerId !== e.pointerId) return;
+    if (Math.abs(e.clientX - _tileDragState.startX) > 4 || Math.abs(e.clientY - _tileDragState.startY) > 4) {
+      _tileDragState.moved = true;
+    }
+
+    // Temporarily hide pointer events on dragged card to hit-test card underneath
+    card.style.pointerEvents = 'none';
+    const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+    card.style.pointerEvents = '';
+
+    const targetCard = elUnder ? elUnder.closest('.safe-pos-card') : null;
+    if (targetCard && targetCard !== card && targetCard.parentElement === grid) {
+      const cards = [...grid.querySelectorAll(':scope > .safe-pos-card')];
+      const fromIdx = cards.indexOf(card);
+      const toIdx = cards.indexOf(targetCard);
+      if (fromIdx !== -1 && toIdx !== -1) {
+        if (fromIdx < toIdx) {
+          grid.insertBefore(card, targetCard.nextSibling);
+        } else {
+          grid.insertBefore(card, targetCard);
+        }
+      }
+    }
+  });
+
+  const endDrag = (e) => {
+    if (!_tileDragState || _tileDragState.card !== card || _tileDragState.pointerId !== e.pointerId) return;
+    card.classList.remove('is-dragging');
+    const didMove = _tileDragState.moved;
+    _tileDragState = null;
+    if (didMove) saveDashboardLayout();
+  };
+
+  card.addEventListener('pointerup', endDrag);
+  card.addEventListener('pointercancel', endDrag);
+}
+
+function saveDashboardLayout() {
+  const grid = document.querySelector('.safe-pos-grid');
+  if (!grid) return;
+  const items = [...grid.querySelectorAll(':scope > .safe-pos-card')].map(card => ({
+    id: card.dataset.tileId,
+    size: card.dataset.tileSize || 'medium',
+    color: card.dataset.tileColor || extractTileColor(card),
+    hidden: card.dataset.tileHidden === '1'
+  }));
+  try {
+    localStorage.setItem(getDashboardLayoutStorageKey(), JSON.stringify({ items }));
+  } catch (e) {
+    // Ignore storage quota errors
+  }
+}
+
+function applyDashboardLayout() {
+  const grid = ensureDashboardDefaults();
+  if (!grid || !_dashboardDefaultTiles) return;
+
+  const cardById = {};
+  grid.querySelectorAll(':scope > .safe-pos-card').forEach(card => {
+    cardById[card.dataset.tileId] = card;
+  });
+
+  let saved = null;
+  try {
+    const raw = localStorage.getItem(getDashboardLayoutStorageKey());
+    if (raw) saved = JSON.parse(raw);
+  } catch (e) {
+    saved = null;
+  }
+
+  const savedItems = saved && Array.isArray(saved.items) ? saved.items : null;
+  if (savedItems && savedItems.length > 0) {
+    const seen = new Set();
+    savedItems.forEach(item => {
+      const card = cardById[item.id];
+      if (!card) return;
+      seen.add(item.id);
+      grid.appendChild(card);
+      setCardSize(card, item.size || 'medium');
+      setCardColor(card, item.color || card.dataset.defaultColor);
+      card.dataset.tileHidden = item.hidden ? '1' : '0';
+      syncCardEditControls(card);
+    });
+    // Append any newly added tiles not yet in saved layout
+    _dashboardDefaultTiles.forEach(def => {
+      if (!seen.has(def.id) && cardById[def.id]) {
+        const card = cardById[def.id];
+        grid.appendChild(card);
+        setCardSize(card, def.size);
+        setCardColor(card, def.color);
+        card.dataset.tileHidden = '0';
+        syncCardEditControls(card);
+      }
+    });
+  } else {
+    _dashboardDefaultTiles.forEach(def => {
+      const card = cardById[def.id];
+      if (!card) return;
+      grid.appendChild(card);
+      setCardSize(card, def.size);
+      setCardColor(card, def.color);
+      card.dataset.tileHidden = '0';
+      syncCardEditControls(card);
+    });
+  }
+
+  const searchInput = document.getElementById('dashboardTileSearch');
+  filterDashboardTiles(searchInput ? searchInput.value : '');
+}
+
+function toggleDashboardEditMode(forceState) {
+  const grid = ensureDashboardDefaults();
+  if (!grid) return;
+
+  _dashboardEditMode = typeof forceState === 'boolean' ? forceState : !_dashboardEditMode;
+  grid.classList.toggle('is-edit-mode', _dashboardEditMode);
+
+  const btn = document.getElementById('toggleDashboardEditBtn');
+  const banner = document.getElementById('dashboardEditBanner');
+  if (btn) {
+    btn.classList.toggle('is-active', _dashboardEditMode);
+    btn.innerHTML = _dashboardEditMode ? '✅ تەواوکردنی دەستکاری' : '✏️ دەستکاریکردنی ڕێکخستن';
+  }
+  if (banner) {
+    banner.style.display = _dashboardEditMode ? 'flex' : 'none';
+  }
+
+  const searchInput = document.getElementById('dashboardTileSearch');
+  filterDashboardTiles(searchInput ? searchInput.value : '');
+}
+
+function resetDashboardLayout() {
+  try {
+    localStorage.removeItem(getDashboardLayoutStorageKey());
+  } catch (e) {
+    // Ignore
+  }
+  applyDashboardLayout();
+  if (typeof showToast === 'function') {
+    showToast('🔄 ڕێکخستنی داشبۆرد گەڕێندرایەوە بۆ دۆخی بنەڕەتی', 'info');
+  }
+}
+
+function filterDashboardTiles(query) {
+  const grid = document.querySelector('.safe-pos-grid');
+  if (!grid) return;
+  const term = String(query || '').toLowerCase().trim();
+  grid.querySelectorAll(':scope > .safe-pos-card').forEach(card => {
+    const label = (card.querySelector('.card-label')?.textContent || card.title || '').toLowerCase();
+    const matchesSearch = !term || label.includes(term);
+    const isHidden = card.dataset.tileHidden === '1';
+    const shouldShow = matchesSearch && (_dashboardEditMode || !isHidden);
+    card.style.display = shouldShow ? '' : 'none';
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyDashboardLayout();
+});

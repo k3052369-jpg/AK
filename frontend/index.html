@@ -226,10 +226,26 @@
       <div id="page-dashboard" class="page-section">
                 <!-- SAFE POS V6.0.1 - 30-Module Launcher Grid -->
         <div class="safe-pos-launcher-container">
-          <div class="safe-pos-launcher-header">
+          <div class="safe-pos-launcher-header" dir="rtl">
             <div class="safe-pos-launcher-title">
               <span>🖥️ بەشەکانی سیستەمی کۆگا و کاشێر</span>
             </div>
+            <div class="safe-pos-launcher-controls">
+              <div class="dashboard-tile-search-wrap">
+                <span class="dashboard-tile-search-icon">🔍</span>
+                <input type="search" id="dashboardTileSearch" class="dashboard-tile-search-input" placeholder="گەڕان لە بەشەکان..." oninput="filterDashboardTiles(this.value)" autocomplete="off">
+              </div>
+              <button type="button" id="toggleDashboardEditBtn" class="btn btn-outline btn-sm dashboard-edit-btn" onclick="toggleDashboardEditMode()">
+                ✏️ دەستکاریکردنی ڕێکخستن
+              </button>
+              <button type="button" id="resetDashboardLayoutBtn" class="btn btn-outline btn-sm dashboard-reset-btn" onclick="resetDashboardLayout()" title="گەڕانەوە بۆ ڕێکخستنی بنەڕەتی">
+                🔄 گەڕانەوە بۆ بنەڕەتی
+              </button>
+            </div>
+          </div>
+          <div id="dashboardEditBanner" class="dashboard-edit-banner" dir="rtl" style="display:none;">
+            <span>✋ دۆخی دەستکاری چالاکە: دەتوانیت بەشەکان ڕابکێشیت بۆ گۆڕینی شوێن، قەبارە و ڕەنگ هەڵبژێریت، یان بیشاریتەوە.</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="toggleDashboardEditMode(false)">✅ تەواوکردن</button>
           </div>
 
           <div class="safe-pos-grid">

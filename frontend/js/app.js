@@ -2643,6 +2643,9 @@ function updateUserUI(user) {
     const firstChar = (user.username || 'A').charAt(0).toUpperCase();
     avatarEl.textContent = firstChar;
   }
+  if (typeof applyDashboardLayout === 'function') {
+    applyDashboardLayout();
+  }
 }
 
 async function submitLogin(e) {
