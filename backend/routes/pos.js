@@ -159,10 +159,8 @@ router.get('/suppliers', async (req, res) => {
           SELECT SUM(sp.amount) FROM supplier_payments sp WHERE sp.supplier_id = s.id AND sp.purchase_id IS NULL
         ), 0) AS balance,
         GREATEST(
-          COALESCE((SELECT MAX(p.purchased_at) FROM pos_purchases p WHERE p.supplier_id = s.id AND COALESCE(p.status, 'active') != 'cancelled'), '1970-01-01'),
-          COALESCE((SELECT MAX(sp.paid_at) FROM supplier_payments sp WHERE sp.supplier_id = s.id), '1970-01-01'),
-          COALESCE(s.opening_balance_date, '1970-01-01'),
-          COALESCE(s.created_at, '1970-01-01')
+          COALESCE((SELECT MAX(p.purchased_at) FROM pos_purchases p WHERE p.supplier_id = s.id AND COALESCE(p.status, 'active') != 'cancelled'), '1970-01-01 00:00:00'),
+          COALESCE((SELECT MAX(sp.paid_at) FROM supplier_payments sp WHERE sp.supplier_id = s.id), '1970-01-01 00:00:00')
         ) AS last_activity
       FROM suppliers s
       ${whereClause}

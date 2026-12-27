@@ -1597,6 +1597,35 @@ textarea::placeholder {
   }
 }
 
+.topbar-rate-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-card);
+  color: var(--ds-primary);
+  cursor: pointer;
+  transition: background-color var(--ds-motion), border-color var(--ds-motion);
+}
+
+.topbar-rate-refresh-btn:hover:not(:disabled) {
+  border-color: var(--ds-primary);
+  background: var(--ds-primary-soft);
+}
+
+.topbar-rate-refresh-btn .lucide-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.topbar-rate-refresh-btn.is-spinning .lucide-icon {
+  animation: dsSpin 0.7s linear infinite;
+}
+
+
 
 
 

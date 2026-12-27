@@ -453,13 +453,30 @@ function updateDate() {
   const el = document.getElementById('currentDate');
   if (!el) return;
   const now = new Date();
+  const lang = typeof window.getAppLanguage === 'function'
+    ? window.getAppLanguage()
+    : (localStorage.getItem('autopart-lang') || 'ku');
+
+  if (lang === 'ku') {
+    const kuDays = ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'];
+    const kuMonths = [
+      'کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران',
+      'تەمموز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'
+    ];
+    const h24 = now.getHours();
+    const h12 = h24 % 12 || 12;
+    const min = String(now.getMinutes()).padStart(2, '0');
+    const period = h24 < 12 ? 'پ.ن' : 'د.ن';
+    el.textContent = `${kuDays[now.getDay()]}، ${now.getDate()} ${kuMonths[now.getMonth()]} ${now.getFullYear()} - ${String(h12).padStart(2, '0')}:${min} ${period}`;
+    return;
+  }
+
   const options = {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     hour: '2-digit', minute: '2-digit'
   };
-  const lang = typeof window.getAppLanguage === 'function' ? window.getAppLanguage() : (localStorage.getItem('autopart_lang') || 'ku');
-  const locale = lang === 'en' ? 'en-US' : (lang === 'ar' ? 'ar-IQ' : 'ku');
-  el.textContent = now.toLocaleDateString(locale, options) || now.toLocaleDateString('ar-IQ', options);
+  const locale = lang === 'en' ? 'en-US' : 'ar-IQ';
+  el.textContent = now.toLocaleDateString(locale, options);
 }
 setInterval(updateDate, 60000);
 
@@ -1328,7 +1345,29 @@ function initExchangeRate() {
 }
 
 // وەرگرتنی ڕاستەوخۆی نرخی دۆلار لە ماڵپەڕی ئالان چەند (alanchand.com)
-async function syncExchangeRateFromBourse() {
+async function manualRefreshExchangeRate() {
+  const btn = document.getElementById('refreshExchangeRateBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('is-spinning');
+  }
+  try {
+    const ok = await syncExchangeRateFromBourse(true);
+    const rate = getExchangeRate();
+    if (ok) {
+      showToast(`نرخی بۆرسە نوێکرایەوە: ١٠٠$ = ${Number(rate).toLocaleString()} دینار`, 'success');
+    } else {
+      showToast('نەتوانرا نرخی بۆرسە بهێنرێت، تکایە دووبارە هەوڵبدە', 'warning');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('is-spinning');
+    }
+  }
+}
+
+async function syncExchangeRateFromBourse(forceToast = false) {
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
@@ -1372,8 +1411,10 @@ async function syncExchangeRateFromBourse() {
     const topInput = document.getElementById('globalExchangeRate');
     if (topInput) topInput.value = fetchedRate;
     updateRateDisplays(fetchedRate);
+    return true;
   } catch (err) {
     console.error('Exchange rate sync failed:', err);
+    return false;
   }
 }
 
@@ -1825,23 +1866,32 @@ function resetQuickSupplierForm() {
   if (document.getElementById('quickSupId')) document.getElementById('quickSupId').value = '';
   if (document.getElementById('quickSupDebtIQD')) document.getElementById('quickSupDebtIQD').value = '0';
   if (document.getElementById('quickSupDebtUSD')) document.getElementById('quickSupDebtUSD').value = '0';
+  if (document.getElementById('quickSupOpeningRate')) {
+    document.getElementById('quickSupOpeningRate').value = typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+  }
   if (document.getElementById('quickSupOpeningDate')) document.getElementById('quickSupOpeningDate').value = new Date().toISOString().slice(0, 10);
   if (document.getElementById('quickSupOpeningNote')) document.getElementById('quickSupOpeningNote').value = '';
   const cancelBtn = document.getElementById('quickSupCancelEditBtn');
   if (cancelBtn) cancelBtn.style.display = 'none';
 }
 
+function getQuickSupFormRate() {
+  const r = parseFloat(document.getElementById('quickSupOpeningRate')?.value);
+  if (Number.isFinite(r) && r > 0) return r;
+  return typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+}
+
 function onQuickSupOpeningIqdChange() {
   const iqd = parseFloat(document.getElementById('quickSupDebtIQD')?.value) || 0;
   const usdEl = document.getElementById('quickSupDebtUSD');
-  const rate = typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+  const rate = getQuickSupFormRate();
   if (usdEl && rate > 0) usdEl.value = ((iqd / rate) * 100).toFixed(2);
 }
 
 function onQuickSupOpeningUsdChange() {
   const usd = parseFloat(document.getElementById('quickSupDebtUSD')?.value) || 0;
   const iqdEl = document.getElementById('quickSupDebtIQD');
-  const rate = typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+  const rate = getQuickSupFormRate();
   if (iqdEl && rate > 0) iqdEl.value = Math.round((usd / 100) * rate);
 }
 
@@ -1853,6 +1903,9 @@ function editQuickSupplier(id) {
   if (document.getElementById('quickSupPhone')) document.getElementById('quickSupPhone').value = s.phone || '';
   if (document.getElementById('quickSupAddress')) document.getElementById('quickSupAddress').value = s.address || '';
   if (document.getElementById('quickSupNotes')) document.getElementById('quickSupNotes').value = s.notes || '';
+  if (document.getElementById('quickSupOpeningRate')) {
+    document.getElementById('quickSupOpeningRate').value = Number(s.opening_balance_rate) > 0 ? Number(s.opening_balance_rate) : (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000);
+  }
   if (document.getElementById('quickSupDebtIQD')) document.getElementById('quickSupDebtIQD').value = Number(s.opening_balance_iqd) || 0;
   if (document.getElementById('quickSupDebtUSD')) document.getElementById('quickSupDebtUSD').value = Number(s.opening_balance_usd) || 0;
   if (document.getElementById('quickSupOpeningDate')) {
@@ -1945,7 +1998,7 @@ async function saveQuickSupplier(e) {
   const notes = (document.getElementById('quickSupNotes')?.value || '').trim();
   const debtIqd = parseFloat(document.getElementById('quickSupDebtIQD')?.value) || 0;
   const debtUsd = parseFloat(document.getElementById('quickSupDebtUSD')?.value) || 0;
-  const rate = getExchangeRate();
+  const rate = getQuickSupFormRate();
   const openingIqd = debtIqd > 0 ? debtIqd : Math.round((debtUsd / 100) * rate);
   const openingDate = document.getElementById('quickSupOpeningDate')?.value || null;
   const openingNote = (document.getElementById('quickSupOpeningNote')?.value || '').trim();

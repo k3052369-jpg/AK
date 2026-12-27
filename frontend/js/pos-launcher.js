@@ -2304,12 +2304,34 @@ function renderCompanyDebtsTable(applyDateFilter) {
     if (b > 0) totalDebt += b;
   });
 
+function formatBaghdadActivity(raw) {
+  if (!raw || String(raw).startsWith('1970')) return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return '—';
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Baghdad',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).formatToParts(d);
+    const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
+    return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+  } catch (e) {
+    return String(raw).slice(0, 16).replace('T', ' ');
+  }
+}
+
   tbody.innerHTML = filtered.length ? filtered.map((supplier, idx) => {
     const opening = Number(supplier.opening_balance_iqd) || 0;
     const purchased = Number(supplier.purchases_total !== undefined ? supplier.purchases_total : supplier.total_purchased) || 0;
     const paid = Number(supplier.total_paid) || 0;
     const balance = Number(supplier.balance) || 0;
     const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
+    const lastTx = formatBaghdadActivity(supplier.last_activity);
     totalPaid += paid;
     return `
       <tr>
@@ -2319,6 +2341,7 @@ function renderCompanyDebtsTable(applyDateFilter) {
           ${supplier.opening_balance_note ? `<small style="display:block;color:var(--ds-muted)">${posEscape(supplier.opening_balance_note)}</small>` : ''}
         </td>
         <td class="tabular-nums" style="direction:ltr;text-align:right">${posEscape(supplier.phone || '-')}</td>
+        <td class="tabular-nums" style="direction:ltr;text-align:right;font-size:12.5px;color:var(--ds-muted)">${posEscape(lastTx)}</td>
         <td class="tabular-nums">
           ${formatNumber(opening)} د.ع
           ${supplier.opening_balance_date ? `<small style="display:block;color:var(--ds-muted)">${posEscape(supplier.opening_balance_date)}</small>` : ''}
@@ -2341,7 +2364,7 @@ function renderCompanyDebtsTable(applyDateFilter) {
         </td>
       </tr>
     `;
-  }).join('') : '<tr><td colspan="9" class="pos-empty">هیچ کۆمپانیایەک نەدۆزرایەوە</td></tr>';
+  }).join('') : '<tr><td colspan="10" class="pos-empty">هیچ کۆمپانیایەک نەدۆزرایەوە</td></tr>';
 
   const totalDebtUsd = ratePerDollar > 0 ? (totalDebt / ratePerDollar).toFixed(2) : '0.00';
   if (document.getElementById('compDebtCount')) document.getElementById('compDebtCount').textContent = filtered.length;
@@ -2580,11 +2603,19 @@ async function submitSupplierPayment() {
 let cachedDebtorsList = [];
 
 function getStoredDebtors() {
-  return getPOSStorage('debtors_records', [
-    { id: 1, name: 'سەردار محمد', phone: '07501234567', address: 'هەولێر - تەیراوە', section: 'گشتی', guarantor: '', debt: 24000 },
+  const defaults = [
+    { id: 1, name: 'سەردار محمد', phone: '07501234567', address: 'هەولێر - تەیراوە', section: 'گشتی', guarantor: 'کاروان', debt: 24000 },
     { id: 2, name: 'شوان کاروان قادر', phone: '07709876543', address: 'سلێمانی - ڕزگاری', section: 'جوملە', guarantor: 'ئاکۆ', debt: 350000 },
-    { id: 3, name: 'محمد علی احمد', phone: '07505554433', address: 'هەولێر - بەختیاری', section: 'تاک', guarantor: '', debt: 150000 }
-  ]);
+    { id: 3, name: 'محمد علی احمد', phone: '07505554433', address: 'هەولێر - بەختیاری', section: 'تاک', guarantor: '', debt: 150000 },
+    { id: 4, name: 'هێمن عمر سەعید', phone: '07514443322', address: 'دهۆک - سەنتەر', section: 'گەراج و وەستا', guarantor: 'ئومێد', debt: 485000 },
+    { id: 5, name: 'وەستا ڕزگار', phone: '07702221100', address: 'هەولێر - سەناعەی باکوور', section: 'گەراج و وەستا', guarantor: 'کەمال', debt: 0 }
+  ];
+  const stored = getPOSStorage('debtors_records', null);
+  if (!Array.isArray(stored) || stored.length === 0) {
+    setPOSStorage('debtors_records', defaults);
+    return defaults;
+  }
+  return stored;
 }
 
 function loadDebtorsList() {
