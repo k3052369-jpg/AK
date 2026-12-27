@@ -127,28 +127,45 @@ router.post('/customers/:id/payments', async (req, res) => {
 
 router.get('/suppliers', async (req, res) => {
   try {
+    const includeInactive = req.query.include_inactive === '1';
+    const whereClause = includeInactive ? '' : 'WHERE COALESCE(s.is_active, 1) = 1';
     const [rows] = await db.query(`
       SELECT s.id, s.name, s.phone,
+        COALESCE(s.is_active, 1) AS is_active,
+        COALESCE(s.opening_balance_iqd, 0) AS opening_balance_iqd,
+        COALESCE(s.opening_balance_usd, 0) AS opening_balance_usd,
+        DATE_FORMAT(s.opening_balance_date, '%Y-%m-%d') AS opening_balance_date,
+        s.opening_balance_note,
+        COALESCE(s.opening_balance_rate, 150000) AS opening_balance_rate,
+        COALESCE((
+          SELECT SUM(p.total_amount) FROM pos_purchases p
+          WHERE p.supplier_id = s.id AND COALESCE(p.status, 'active') != 'cancelled'
+        ), 0) AS purchases_total,
         COALESCE(s.opening_balance_iqd, 0) + COALESCE((
-          SELECT SUM(p.total_amount) FROM pos_purchases p WHERE p.supplier_id = s.id
+          SELECT SUM(p.total_amount) FROM pos_purchases p
+          WHERE p.supplier_id = s.id AND COALESCE(p.status, 'active') != 'cancelled'
         ), 0) AS total_purchased,
         COALESCE((
-          SELECT SUM(p.paid_amount) FROM pos_purchases p WHERE p.supplier_id = s.id
+          SELECT SUM(p.paid_amount) FROM pos_purchases p
+          WHERE p.supplier_id = s.id AND COALESCE(p.status, 'active') != 'cancelled'
         ), 0) + COALESCE((
-          SELECT SUM(sp.amount) FROM supplier_payments sp WHERE sp.supplier_id = s.id
+          SELECT SUM(sp.amount) FROM supplier_payments sp WHERE sp.supplier_id = s.id AND sp.purchase_id IS NULL
         ), 0) AS total_paid,
-        COALESCE((
+        COALESCE(s.opening_balance_iqd, 0) + COALESCE((
           SELECT SUM(p.total_amount - p.paid_amount)
-          FROM pos_purchases p WHERE p.supplier_id = s.id
-        ), 0) + COALESCE(s.opening_balance_iqd, 0) - COALESCE((
-          SELECT SUM(sp.amount) FROM supplier_payments sp WHERE sp.supplier_id = s.id
+          FROM pos_purchases p
+          WHERE p.supplier_id = s.id AND COALESCE(p.status, 'active') != 'cancelled'
+        ), 0) - COALESCE((
+          SELECT SUM(sp.amount) FROM supplier_payments sp WHERE sp.supplier_id = s.id AND sp.purchase_id IS NULL
         ), 0) AS balance,
         GREATEST(
-          COALESCE((SELECT MAX(p.purchased_at) FROM pos_purchases p WHERE p.supplier_id = s.id), '1970-01-01'),
+          COALESCE((SELECT MAX(p.purchased_at) FROM pos_purchases p WHERE p.supplier_id = s.id AND COALESCE(p.status, 'active') != 'cancelled'), '1970-01-01'),
           COALESCE((SELECT MAX(sp.paid_at) FROM supplier_payments sp WHERE sp.supplier_id = s.id), '1970-01-01'),
+          COALESCE(s.opening_balance_date, '1970-01-01'),
           COALESCE(s.created_at, '1970-01-01')
         ) AS last_activity
       FROM suppliers s
+      ${whereClause}
       ORDER BY s.name
     `);
     res.json({ success: true, data: rows });
@@ -159,22 +176,68 @@ router.get('/suppliers', async (req, res) => {
 });
 
 router.post('/suppliers/:id/payments', async (req, res) => {
+  const supplierId = Number(req.params.id);
+  const amount = Number(req.body.amount);
+  if (!isPositiveInteger(supplierId) || !isValidAmount(amount)) {
+    return res.status(400).json({ success: false, message: 'کۆمپانیا و بڕی پارە دروست بنووسە' });
+  }
+  let connection;
   try {
-    const supplierId = Number(req.params.id);
-    const amount = Number(req.body.amount);
-    if (!isPositiveInteger(supplierId) || !isValidAmount(amount)) {
-      return res.status(400).json({ success: false, message: 'کۆمپانیا و بڕی پارە دروست بنووسە' });
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [suppliers] = await connection.query(
+      'SELECT id, COALESCE(opening_balance_iqd, 0) AS opening_balance_iqd FROM suppliers WHERE id = ? FOR UPDATE',
+      [supplierId]
+    );
+    if (!suppliers.length) {
+      await connection.rollback();
+      return res.status(404).json({ success: false, message: 'کۆمپانیا نەدۆزرایەوە' });
     }
-    const [suppliers] = await db.query('SELECT id FROM suppliers WHERE id = ?', [supplierId]);
-    if (!suppliers.length) return res.status(404).json({ success: false, message: 'کۆمپانیا نەدۆزرایەوە' });
-    const [result] = await db.query(
+    const [[purchDue], [genPaid]] = await Promise.all([
+      connection.query(
+        `SELECT COALESCE(SUM(total_amount - paid_amount), 0) AS due
+         FROM pos_purchases WHERE supplier_id = ? AND COALESCE(status, 'active') != 'cancelled'`,
+        [supplierId]
+      ),
+      connection.query(
+        'SELECT COALESCE(SUM(amount), 0) AS paid FROM supplier_payments WHERE supplier_id = ? AND purchase_id IS NULL',
+        [supplierId]
+      )
+    ]);
+    const currentBalance = Math.max(
+      0,
+      Number(suppliers[0].opening_balance_iqd || 0) + Number(purchDue[0]?.due || 0) - Number(genPaid[0]?.paid || 0)
+    );
+    if (currentBalance <= 0) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'ئەم کۆمپانیایە هیچ قەرزێکی لەسەر نییە' });
+    }
+    if (amount > currentBalance) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        message: `بڕی پارەدان (${amount.toLocaleString()}) لە قەرزی ماوە (${currentBalance.toLocaleString()}) زیاترە`
+      });
+    }
+
+    const [result] = await connection.query(
       'INSERT INTO supplier_payments (supplier_id, amount, notes) VALUES (?, ?, ?)',
       [supplierId, amount, req.body.notes || null]
     );
-    res.status(201).json({ success: true, data: { id: result.insertId } });
+    await connection.commit();
+    res.status(201).json({
+      success: true,
+      data: { id: result.insertId, remaining: Math.max(0, currentBalance - amount) }
+    });
   } catch (err) {
+    if (connection) {
+      try { await connection.rollback(); } catch (e) {}
+    }
     console.error('Error recording supplier payment:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی پارەدانی کۆمپانیا' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
@@ -943,6 +1006,102 @@ router.put('/settings', async (req, res) => {
     }
     console.error('Error saving POS settings:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە پاشەکەوتکردنی ڕێکخستنەکان' });
+  } finally {
+    if (connection) connection.release();
+  }
+});
+
+router.get('/stocktaking/history', async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT id, session_id, product_id, product_name, old_qty, new_qty, counted_qty, delta_qty,
+             reason, counted_by, DATE_FORMAT(created_at, '%Y-%m-%d %H:%i') AS created_at
+      FROM stocktaking_history
+      ORDER BY id DESC
+      LIMIT 200
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('Error fetching stocktaking history:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هێنانی مێژووی جەردکردن' });
+  }
+});
+
+router.post('/stocktaking/approve', async (req, res) => {
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  const countedBy = String(req.body?.counted_by || 'Admin').trim().slice(0, 150) || 'Admin';
+  const notes = req.body?.notes ? String(req.body.notes).trim().slice(0, 500) : null;
+
+  if (!items.length || items.some(it =>
+    !isPositiveInteger(it.product_id) ||
+    !Number.isInteger(Number(it.counted_qty)) || Number(it.counted_qty) < 0 ||
+    !Number.isInteger(Number(it.baseline_sys_qty)) || Number(it.baseline_sys_qty) < 0
+  )) {
+    return res.status(400).json({ success: false, message: 'داتای کاڵا ژمێردراوەکان دروست نییە' });
+  }
+
+  let connection;
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [sessionRes] = await connection.query(
+      'INSERT INTO stocktaking_sessions (counted_by, items_counted, notes) VALUES (?, ?, ?)',
+      [countedBy, items.length, notes]
+    );
+    const sessionId = sessionRes.insertId;
+    const updatedProducts = [];
+
+    for (const item of items) {
+      const pid = Number(item.product_id);
+      const countedQty = Number(item.counted_qty);
+      const baselineSysQty = Number(item.baseline_sys_qty);
+      const deltaQty = countedQty - baselineSysQty;
+      const reason = item.reason ? String(item.reason).trim().slice(0, 500) : null;
+
+      const [prodRows] = await connection.query(
+        'SELECT id, name, quantity FROM products WHERE id = ? AND is_active = 1 FOR UPDATE',
+        [pid]
+      );
+      if (!prodRows.length) {
+        await connection.rollback();
+        return res.status(404).json({ success: false, message: `کاڵا ژمارە ${pid} نەدۆزرایەوە` });
+      }
+      const oldQty = Number(prodRows[0].quantity) || 0;
+      const newQty = oldQty + deltaQty;
+      if (newQty < 0) {
+        await connection.rollback();
+        return res.status(400).json({
+          success: false,
+          message: `ناتوانرێت جەرد پەسەند بکرێت چونکە ستۆکی "${prodRows[0].name}" دەچێتە ژێر سفر (${newQty})`
+        });
+      }
+
+      if (deltaQty !== 0) {
+        await connection.query('UPDATE products SET quantity = ? WHERE id = ?', [newQty, pid]);
+      }
+
+      await connection.query(
+        `INSERT INTO stocktaking_history
+          (session_id, product_id, product_name, old_qty, new_qty, counted_qty, delta_qty, reason, counted_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [sessionId, pid, prodRows[0].name, oldQty, newQty, countedQty, deltaQty, reason, countedBy]
+      );
+      updatedProducts.push({ product_id: pid, old_qty: oldQty, new_qty: newQty, delta_qty: deltaQty });
+    }
+
+    await connection.commit();
+    res.status(201).json({
+      success: true,
+      message: `جەردی ${items.length} کاڵا بە سەرکەوتوویی پەسەند کرا`,
+      data: { session_id: sessionId, updated: updatedProducts }
+    });
+  } catch (err) {
+    if (connection) {
+      try { await connection.rollback(); } catch (e) {}
+    }
+    console.error('Error approving stocktaking:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە پەسەندکردنی جەردکردن' });
   } finally {
     if (connection) connection.release();
   }

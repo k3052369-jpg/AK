@@ -119,6 +119,33 @@ async function initPosTables() {
         INDEX idx_product_cars_fit (make, model, year_from, year_to)
       ) ENGINE=InnoDB
     `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS stocktaking_sessions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        counted_by VARCHAR(150) NOT NULL DEFAULT 'Admin',
+        items_counted INT NOT NULL DEFAULT 0,
+        notes VARCHAR(500) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB
+    `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS stocktaking_history (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        session_id INT NOT NULL,
+        product_id INT NOT NULL,
+        product_name VARCHAR(255) NOT NULL,
+        old_qty INT NOT NULL,
+        new_qty INT NOT NULL,
+        counted_qty INT NOT NULL,
+        delta_qty INT NOT NULL,
+        reason VARCHAR(500) NULL,
+        counted_by VARCHAR(150) NOT NULL DEFAULT 'Admin',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (session_id) REFERENCES stocktaking_sessions(id) ON DELETE CASCADE,
+        INDEX idx_stocktaking_history_product (product_id),
+        INDEX idx_stocktaking_history_date (created_at)
+      ) ENGINE=InnoDB
+    `);
 
     await ensureColumn(connection, 'sales', 'customer_id', 'INT NULL');
     const addedPaidAmount = await ensureColumn(connection, 'sales', 'paid_amount', 'DECIMAL(15,2) NOT NULL DEFAULT 0');
@@ -130,6 +157,11 @@ async function initPosTables() {
     await ensureColumn(connection, 'products', 'sell_price_special_iqd', 'DECIMAL(15,2) DEFAULT 0.00');
     await ensureColumn(connection, 'products', 'sell_price_special_usd', 'DECIMAL(15,2) DEFAULT 0.00');
     await ensureColumn(connection, 'suppliers', 'opening_balance_iqd', 'DECIMAL(15,2) DEFAULT 0.00');
+    await ensureColumn(connection, 'suppliers', 'opening_balance_usd', 'DECIMAL(15,2) NOT NULL DEFAULT 0.00');
+    await ensureColumn(connection, 'suppliers', 'opening_balance_date', 'DATE NULL');
+    await ensureColumn(connection, 'suppliers', 'opening_balance_note', 'VARCHAR(500) NULL');
+    await ensureColumn(connection, 'suppliers', 'opening_balance_rate', 'DECIMAL(15,2) NOT NULL DEFAULT 150000');
+    await ensureColumn(connection, 'suppliers', 'is_active', 'TINYINT(1) NOT NULL DEFAULT 1');
     await ensureColumn(connection, 'pos_purchases', 'photo_path', 'VARCHAR(500) NULL');
     await ensureColumn(connection, 'pos_purchases', 'exchange_rate', 'DECIMAL(15,2) NOT NULL DEFAULT 150000');
     await ensureColumn(connection, 'pos_purchases', 'discount', 'DECIMAL(15,2) NOT NULL DEFAULT 0');

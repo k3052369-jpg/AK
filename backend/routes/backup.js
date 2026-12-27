@@ -19,6 +19,8 @@ const BACKUP_TABLES = [
   'pos_purchase_items',
   'sales_returns',
   'pos_settings',
+  'stocktaking_sessions',
+  'stocktaking_history',
   'users'
 ];
 
@@ -36,7 +38,9 @@ const RESTORABLE_TABLES = [
   'pos_purchases',
   'pos_purchase_items',
   'sales_returns',
-  'pos_settings'
+  'pos_settings',
+  'stocktaking_sessions',
+  'stocktaking_history'
 ];
 
 function ensureBackupDir() {

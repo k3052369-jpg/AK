@@ -1820,15 +1820,61 @@ function quickAddUnit() {
 let _quickSupplierTargetSelectId = null;
 let _quickSuppliersCache = [];
 
-async function openQuickSupplierManager(targetSelectId = null) {
-  _quickSupplierTargetSelectId = targetSelectId;
+function resetQuickSupplierForm() {
   document.getElementById('quickSupplierForm')?.reset();
+  if (document.getElementById('quickSupId')) document.getElementById('quickSupId').value = '';
   if (document.getElementById('quickSupDebtIQD')) document.getElementById('quickSupDebtIQD').value = '0';
   if (document.getElementById('quickSupDebtUSD')) document.getElementById('quickSupDebtUSD').value = '0';
+  if (document.getElementById('quickSupOpeningDate')) document.getElementById('quickSupOpeningDate').value = new Date().toISOString().slice(0, 10);
+  if (document.getElementById('quickSupOpeningNote')) document.getElementById('quickSupOpeningNote').value = '';
+  const cancelBtn = document.getElementById('quickSupCancelEditBtn');
+  if (cancelBtn) cancelBtn.style.display = 'none';
+}
+
+function onQuickSupOpeningIqdChange() {
+  const iqd = parseFloat(document.getElementById('quickSupDebtIQD')?.value) || 0;
+  const usdEl = document.getElementById('quickSupDebtUSD');
+  const rate = typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+  if (usdEl && rate > 0) usdEl.value = ((iqd / rate) * 100).toFixed(2);
+}
+
+function onQuickSupOpeningUsdChange() {
+  const usd = parseFloat(document.getElementById('quickSupDebtUSD')?.value) || 0;
+  const iqdEl = document.getElementById('quickSupDebtIQD');
+  const rate = typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+  if (iqdEl && rate > 0) iqdEl.value = Math.round((usd / 100) * rate);
+}
+
+function editQuickSupplier(id) {
+  const s = _quickSuppliersCache.find(x => Number(x.id) === Number(id));
+  if (!s) return;
+  if (document.getElementById('quickSupId')) document.getElementById('quickSupId').value = s.id;
+  if (document.getElementById('quickSupName')) document.getElementById('quickSupName').value = s.name || '';
+  if (document.getElementById('quickSupPhone')) document.getElementById('quickSupPhone').value = s.phone || '';
+  if (document.getElementById('quickSupAddress')) document.getElementById('quickSupAddress').value = s.address || '';
+  if (document.getElementById('quickSupNotes')) document.getElementById('quickSupNotes').value = s.notes || '';
+  if (document.getElementById('quickSupDebtIQD')) document.getElementById('quickSupDebtIQD').value = Number(s.opening_balance_iqd) || 0;
+  if (document.getElementById('quickSupDebtUSD')) document.getElementById('quickSupDebtUSD').value = Number(s.opening_balance_usd) || 0;
+  if (document.getElementById('quickSupOpeningDate')) {
+    document.getElementById('quickSupOpeningDate').value = s.opening_balance_date_str || (s.opening_balance_date ? String(s.opening_balance_date).slice(0, 10) : new Date().toISOString().slice(0, 10));
+  }
+  if (document.getElementById('quickSupOpeningNote')) document.getElementById('quickSupOpeningNote').value = s.opening_balance_note || '';
+  const cancelBtn = document.getElementById('quickSupCancelEditBtn');
+  if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+  setTimeout(() => document.getElementById('quickSupName')?.focus(), 60);
+}
+
+async function openQuickSupplierManager(targetSelectId = null, editId = null) {
+  _quickSupplierTargetSelectId = targetSelectId;
+  resetQuickSupplierForm();
   if (document.getElementById('quickSupSearch')) document.getElementById('quickSupSearch').value = '';
   openModal('quickSupplierManagerModal');
   await refreshQuickSuppliersList();
-  setTimeout(() => document.getElementById('quickSupName')?.focus(), 120);
+  if (editId) {
+    editQuickSupplier(editId);
+  } else {
+    setTimeout(() => document.getElementById('quickSupName')?.focus(), 120);
+  }
 }
 
 async function refreshQuickSuppliersList() {
@@ -1863,15 +1909,18 @@ function renderQuickSuppliersTable() {
     const debtUsd = Number(s.opening_balance_usd ?? s.debt_usd ?? (debtIqd && getExchangeRate() ? (debtIqd / getExchangeRate()) * 100 : 0));
     return `
       <tr onclick="selectQuickSupplier(${s.id})" style="cursor:pointer" title="کلیک بکە بۆ هەڵبژاردن">
-        <td>${list.length - idx}</td>
+        <td class="tabular-nums">${list.length - idx}</td>
         <td><strong>${escapeHtml(s.name || '')}</strong></td>
         <td>${escapeHtml(s.address || '')}</td>
         <td style="direction:ltr;text-align:right">${escapeHtml(s.phone || '')}</td>
-        <td>${escapeHtml(s.notes || '')}</td>
-        <td>${debtIqd.toLocaleString()}</td>
-        <td>${Number(debtUsd).toFixed(2)}</td>
+        <td>${escapeHtml(s.opening_balance_note || s.notes || '')}</td>
+        <td class="tabular-nums">${debtIqd.toLocaleString()}</td>
+        <td class="tabular-nums">${Number(debtUsd).toFixed(2)}</td>
         <td>
-          <button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteQuickSupplier(${s.id}, '${escapeAttr(s.name || '')}')">سڕینەوە</button>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation();editQuickSupplier(${s.id})">دەستکاری</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteQuickSupplier(${s.id}, '${escapeAttr(s.name || '')}')">سڕینەوە</button>
+          </div>
         </td>
       </tr>
     `;
@@ -1888,6 +1937,7 @@ function selectQuickSupplier(id) {
 
 async function saveQuickSupplier(e) {
   if (e) e.preventDefault();
+  const supId = (document.getElementById('quickSupId')?.value || '').trim();
   const name = (document.getElementById('quickSupName')?.value || '').trim();
   if (!name) return;
   const phone = (document.getElementById('quickSupPhone')?.value || '').trim();
@@ -1895,45 +1945,73 @@ async function saveQuickSupplier(e) {
   const notes = (document.getElementById('quickSupNotes')?.value || '').trim();
   const debtIqd = parseFloat(document.getElementById('quickSupDebtIQD')?.value) || 0;
   const debtUsd = parseFloat(document.getElementById('quickSupDebtUSD')?.value) || 0;
-  const openingIqd = debtIqd > 0 ? debtIqd : Math.round((debtUsd / 100) * getExchangeRate());
+  const rate = getExchangeRate();
+  const openingIqd = debtIqd > 0 ? debtIqd : Math.round((debtUsd / 100) * rate);
+  const openingDate = document.getElementById('quickSupOpeningDate')?.value || null;
+  const openingNote = (document.getElementById('quickSupOpeningNote')?.value || '').trim();
 
   try {
-    const res = await apiCall('/suppliers', 'POST', {
+    const payload = {
       name,
       phone,
       address,
       notes,
       opening_balance_iqd: openingIqd,
-      opening_balance_usd: debtUsd
-    });
-    showToast('✅ کۆمپانیا زیادکرا');
-    document.getElementById('quickSupplierForm')?.reset();
-    if (document.getElementById('quickSupDebtIQD')) document.getElementById('quickSupDebtIQD').value = '0';
-    if (document.getElementById('quickSupDebtUSD')) document.getElementById('quickSupDebtUSD').value = '0';
+      opening_balance_usd: debtUsd,
+      opening_balance_date: (openingIqd > 0 || debtUsd > 0) ? openingDate : null,
+      opening_balance_note: openingNote,
+      opening_balance_rate: rate
+    };
+    const res = supId
+      ? await apiCall(`/suppliers/${supId}`, 'PUT', payload)
+      : await apiCall('/suppliers', 'POST', payload);
+    showToast(supId ? '✅ زانیاری کۆمپانیا نوێکرایەوە' : '✅ کۆمپانیا زیادکرا');
+    resetQuickSupplierForm();
 
     await refreshQuickSuppliersList();
     await loadSuppliersDropdown('productSupplier');
     await loadSuppliersDropdown('purchaseSupplier');
     if (typeof loadSuppliers === 'function') loadSuppliers();
+    if (typeof loadCompanyDebts === 'function') loadCompanyDebts();
 
-    if (_quickSupplierTargetSelectId && res && res.data && res.data.id) {
+    if (!supId && _quickSupplierTargetSelectId && res && res.data && res.data.id) {
       const sel = document.getElementById(_quickSupplierTargetSelectId);
       if (sel) sel.value = String(res.data.id);
     }
   } catch (err) {
-    showToast(err.message || 'هەڵە لە زیادکردنی کۆمپانیا', 'error');
+    showToast(err.message || 'هەڵە لە پاشەکەوتکردنی کۆمپانیا', 'error');
   }
 }
 
 async function deleteQuickSupplier(id, name) {
-  if (!confirm(`دڵنیای لە سڕینەوەی "${name}"؟`)) return;
+  if (!confirm(`دڵنیای لە سڕینەوەی کۆمپانیای "${name}"؟`)) return;
   try {
-    await apiCall(`/suppliers/${id}`, 'DELETE');
-    showToast('کۆمپانیا سڕایەوە');
+    const res = await fetch(`/api/suppliers/${id}`, { method: 'DELETE' });
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 409 && json.has_activity) {
+      if (confirm(`${json.message}\n\nئایا دەتەوێت "${name}" ناچالاک (Deactivate) بکەیت؟`)) {
+        const deactRes = await fetch(`/api/suppliers/${id}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_active: 0 })
+        });
+        const deactJson = await deactRes.json().catch(() => ({}));
+        if (!deactRes.ok || !deactJson.success) throw new Error(deactJson.message || 'هەڵە لە ناچالاککردن');
+        showToast('کۆمپانیا ناچالاککرا', 'info');
+      } else {
+        return;
+      }
+    } else if (!res.ok || !json.success) {
+      throw new Error(json.message || 'هەڵە لە سڕینەوە');
+    } else {
+      showToast('کۆمپانیا سڕایەوە');
+    }
+
     await refreshQuickSuppliersList();
     await loadSuppliersDropdown('productSupplier');
     await loadSuppliersDropdown('purchaseSupplier');
     if (typeof loadSuppliers === 'function') loadSuppliers();
+    if (typeof loadCompanyDebts === 'function') loadCompanyDebts();
   } catch (err) {
     showToast(err.message || 'هەڵە لە سڕینەوە', 'error');
   }

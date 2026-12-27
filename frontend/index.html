@@ -1431,10 +1431,10 @@
             </div>
             <button type="button" class="btn btn-outline btn-sm" onclick="const t=new Date().toISOString().slice(0,10);document.getElementById('compDebtStatusFilter').value='all';document.getElementById('compDebtSearchInput').value='';document.getElementById('compDebtDateFrom').value=t;document.getElementById('compDebtDateTo').value=t;renderCompanyDebtsTable(false)">پیشاندانی هەمووی</button>
           </div>
-          <div class="pos-table-wrap">
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>#</th><th>ناوی کۆمپانیا</th><th>ژمارەی مۆبایل</th><th>بەروار (دوایین مامەڵە)</th><th>کۆی کڕینەکان</th><th>کۆی پارەی دراو</th><th>قەرزی ماوە (IQD/USD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
-              <tbody id="companyDebtsTableBody"><tr><td colspan="9" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead><tr><th>#</th><th>ناوی کۆمپانیا</th><th>مۆبایل</th><th>قەرزی سەرەتایی</th><th>کۆی کڕین</th><th>پارەی دراو</th><th>قەرزی ماوە (IQD/USD)</th><th>دۆخ</th><th>کردار</th></tr></thead>
+              <tbody id="companyDebtsTableBody"><tr><td colspan="9" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1823,34 +1823,42 @@
       <div id="page-stocktaking" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>📋 جەردکردن و وردبینی مەخزەن (Physical Stocktaking)</span></div>
+            <div class="pos-module-title"><i data-lucide="clipboard-list"></i> <span>جەردکردن و وردبینی مەخزەن (Physical Stocktaking)</span></div>
             <div class="pos-module-actions">
-              <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ چاپی فۆڕمی جەردکردن</button>
-              <button class="btn btn-primary btn-sm" onclick="reconcileStocktaking()">💾 پەسەندکردنی جیاوازییەکان و یەکسانکردن</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openStocktakingHistoryModal()"><i data-lucide="history"></i> <span>مێژووی جەرد</span></button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearStocktakingDraft()"><i data-lucide="rotate-ccw"></i> <span>پاککردنەوەی ڕەشنووس</span></button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()"><i data-lucide="printer"></i> <span>چاپی فۆڕمی جەرد</span></button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openStocktakingApproveModal()"><i data-lucide="check-circle-2"></i> <span>پەسەندکردنی جیاوازییەکان</span></button>
             </div>
           </div>
-          <div class="pos-filter-bar" style="margin-bottom:14px">
-            <div class="pos-filter-group" style="flex:2">
-              <label>⚡ سکانکردنی خێرای QR / بارکۆد بۆ جەرد (+1):</label>
+          <div class="pos-filter-bar">
+            <div class="pos-filter-group" style="flex:2;min-width:260px">
+              <label>سکانکردنی خێرای QR / بارکۆد یان کۆدی ڕەفە (+1):</label>
               <div style="display:flex;gap:6px">
-                <input type="text" id="stocktakingScanInput" class="pos-filter-input" style="flex:1;border-color:#2563eb;font-weight:700" placeholder="QR یان بارکۆدی ڕەفە سکان بکە و Enter داگرە..." onkeydown="onStocktakingScanKeydown(event)">
-                <button type="button" class="btn btn-primary btn-sm" onclick="startStocktakingScanner()">📷 سکان بە کامێرا</button>
+                <input type="text" id="stocktakingScanInput" class="pos-filter-input" style="flex:1;font-weight:700" placeholder="بارکۆدی کاڵا یان کۆدی ڕەفە سکان بکە و Enter داگرە..." onkeydown="onStocktakingScanKeydown(event)">
+                <button type="button" class="btn btn-primary btn-sm" onclick="startStocktakingScanner()"><i data-lucide="camera"></i> <span>سکان</span></button>
               </div>
             </div>
-            <div class="pos-filter-group" style="flex:1">
-              <label>🔍 گەڕان لە خشتەی جەرد:</label>
-              <input type="text" id="stocktakingFilterInput" class="pos-filter-input" placeholder="ناو، کۆد یان ڕەفە..." oninput="filterStocktakingTable()">
+            <div class="pos-filter-group" style="flex:1;min-width:200px">
+              <label>گەڕان لە خشتەی جەرد:</label>
+              <input type="text" id="stocktakingFilterInput" class="pos-filter-input" style="width:100%" placeholder="ناو، کۆد یان ڕەفە..." oninput="filterStocktakingTable()">
+            </div>
+            <div id="stocktakingShelfChipWrap" style="display:none;align-items:center;gap:6px">
+              <span id="stocktakingShelfChip" class="badge badge-info"></span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearStocktakingShelfFilter()"><i data-lucide="x"></i> <span>هەموو ڕەفەکان</span></button>
             </div>
           </div>
           <div class="pos-stats-strip">
-            <div class="pos-stat-box"><div class="stat-label">کۆی بەرهەمەکان</div><div class="stat-num" id="stocktakingTotalItems">0</div></div>
-            <div class="pos-stat-box green"><div class="stat-label">هاوتا و تەواو</div><div class="stat-num" id="stocktakingMatched">0</div></div>
-            <div class="pos-stat-box red"><div class="stat-label">جیاوازی کەم یان زیاد</div><div class="stat-num" id="stocktakingDiffs">0</div></div>
+            <div class="pos-stat-box"><div class="stat-label">کۆی بەرهەمەکان</div><div class="stat-num tabular-nums" id="stocktakingTotalItems">0</div></div>
+            <div class="pos-stat-box"><div class="stat-label">ژمێردراو</div><div class="stat-num tabular-nums" id="stocktakingCounted" style="color:var(--ds-primary)">0</div></div>
+            <div class="pos-stat-box green"><div class="stat-label">هاوتا</div><div class="stat-num tabular-nums" id="stocktakingMatched">0</div></div>
+            <div class="pos-stat-box red"><div class="stat-label">جیاواز</div><div class="stat-num tabular-nums" id="stocktakingDiffs">0</div></div>
+            <div class="pos-stat-box orange"><div class="stat-label">نەژمێردراو</div><div class="stat-num tabular-nums" id="stocktakingUncounted">0</div></div>
           </div>
-          <div class="pos-table-wrap">
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
               <thead><tr><th>ناوی کاڵا</th><th>بارکۆد</th><th>ڕەفە</th><th>ژمارەی سیستم</th><th>ژمارەی فیعلی (مەخزەن)</th><th>جیاوازی</th><th>دۆخ</th></tr></thead>
-              <tbody id="stocktakingTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <tbody id="stocktakingTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2552,10 +2560,10 @@
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="js/ui-system.js?v=1"></script>
   <script src="js/vendor/xlsx.full.min.js"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/app.js?v=7"></script>
   <script src="js/sales.js?v=4"></script>
   <script src="js/pos.js?v=5"></script>
-  <script src="js/pos-launcher.js?v=16"></script>
+  <script src="js/pos-launcher.js?v=17"></script>
   <script src="js/pos-sell.js?v=5"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>
@@ -2860,15 +2868,16 @@
     </div>
   </div>
 
-  <!-- Modal: Quick Supplier / Company Manager (زیادکردنی کۆمپانیا) -->
+  <!-- Modal: Quick Supplier / Company Manager (زیادکردن / دەستکاری کۆمپانیا) -->
   <div class="modal-overlay" id="quickSupplierManagerModal" onclick="if(event.target===this)closeModal('quickSupplierManagerModal')">
-    <div class="modal" style="max-width:960px;width:95%">
+    <div class="modal" style="max-width:980px;width:95%">
       <div class="modal-header">
-        <h2>🏢 زیادکردنی کۆمپانیا</h2>
+        <h2 id="quickSupplierModalTitle"><i data-lucide="building-2"></i> <span>بەڕێوەبردنی کۆمپانیا</span></h2>
         <button class="modal-close" onclick="closeModal('quickSupplierManagerModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <form id="quickSupplierForm" onsubmit="saveQuickSupplier(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end;margin-bottom:14px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg)">
+        <form id="quickSupplierForm" onsubmit="saveQuickSupplier(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:14px;padding:12px;border-radius:10px;border:1px solid var(--ds-border);background:var(--ds-bg)">
+          <input type="hidden" id="quickSupId" value="">
           <div class="form-group">
             <label>ناوی کۆمپانیا *</label>
             <input type="text" id="quickSupName" required placeholder="ناوی کۆمپانیا...">
@@ -2882,18 +2891,29 @@
             <input type="text" id="quickSupAddress" placeholder="ناونیشان...">
           </div>
           <div class="form-group">
-            <label>تێبینی</label>
+            <label>قەرزی سەرەتایی (دینار)</label>
+            <input type="number" id="quickSupDebtIQD" class="tabular-nums" value="0" min="0" step="250" onfocus="this.select()" oninput="onQuickSupOpeningIqdChange()">
+          </div>
+          <div class="form-group">
+            <label>قەرزی سەرەتایی (دۆلار)</label>
+            <input type="number" id="quickSupDebtUSD" class="tabular-nums" value="0" min="0" step="0.5" onfocus="this.select()" oninput="onQuickSupOpeningUsdChange()">
+          </div>
+          <div class="form-group">
+            <label>بەرواری قەرزی سەرەتایی</label>
+            <input type="date" id="quickSupOpeningDate">
+          </div>
+          <div class="form-group">
+            <label>تێبینی قەرزی سەرەتایی</label>
+            <input type="text" id="quickSupOpeningNote" placeholder="قەرزی کۆن / پێشوو...">
+          </div>
+          <div class="form-group">
+            <label>تێبینی گشتی</label>
             <input type="text" id="quickSupNotes" placeholder="تێبینی...">
           </div>
-          <div class="form-group">
-            <label>کۆی قەرز دینار</label>
-            <input type="number" id="quickSupDebtIQD" value="0" min="0" step="250" onfocus="this.select()">
+          <div style="display:flex;gap:6px">
+            <button type="submit" id="quickSupSaveBtn" class="btn btn-primary" style="flex:1;justify-content:center"><i data-lucide="save"></i> <span>سەیڤ</span></button>
+            <button type="button" id="quickSupCancelEditBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="resetQuickSupplierForm()">پاشگەزبوونەوە</button>
           </div>
-          <div class="form-group">
-            <label>کۆی قەرز دۆلار</label>
-            <input type="number" id="quickSupDebtUSD" value="0" min="0" step="0.5" onfocus="this.select()">
-          </div>
-          <button type="submit" class="btn btn-success" style="height:40px;justify-content:center">💾 سەیڤ</button>
         </form>
 
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
@@ -3187,6 +3207,56 @@
           <button type="button" class="btn btn-secondary" onclick="closeModal('purchaseEditModal')">پاشگەزبوونەوە</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Stocktaking Confirmation Modal -->
+  <div class="modal-overlay" id="stocktakingApproveModal" dir="rtl">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2><i data-lucide="check-circle-2"></i> <span>پەسەندکردنی جەردکردن (تەنها کاڵا ژمێردراوەکان)</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('stocktakingApproveModal')">&times;</button>
+      </div>
+      <form onsubmit="confirmApproveStocktaking(event)">
+        <div class="modal-body">
+          <p style="margin-bottom:10px;color:var(--ds-muted)">تەنها کاڵا ژمێردراوەکان نوێدەکرێنەوە. بۆ هەر جیاوازییەک هۆکار بنووسە:</p>
+          <div class="table-container pos-table-wrap" style="max-height:360px">
+            <table class="pos-table">
+              <thead><tr><th>کاڵا</th><th>سیستم (کاتی ژماردن)</th><th>ژمێردراو</th><th>جیاوازی</th><th>هۆکار</th></tr></thead>
+              <tbody id="stocktakingApproveListBody"></tbody>
+            </table>
+          </div>
+          <div class="form-group" style="margin-top:12px">
+            <label for="stocktakingSessionNote">تێبینی گشتی جەرد</label>
+            <input type="text" id="stocktakingSessionNote" placeholder="تێبینی..." style="width:100%">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" id="stocktakingConfirmBtn" class="btn btn-primary"><i data-lucide="save"></i> <span>پەسەندکردن و تۆمارکردن</span></button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('stocktakingApproveModal')">پاشگەزبوونەوە</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stocktaking History Modal -->
+  <div class="modal-overlay" id="stocktakingHistoryModal" dir="rtl">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2><i data-lucide="history"></i> <span>مێژووی جەردکردن</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('stocktakingHistoryModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-container pos-table-wrap" style="max-height:420px">
+          <table class="pos-table">
+            <thead><tr><th>بەروار</th><th>بەکارهێنەر</th><th>کاڵا</th><th>ژمارەی پێشوو</th><th>ژمارەی نوێ</th><th>جیاوازی</th><th>هۆکار</th></tr></thead>
+            <tbody id="stocktakingHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('stocktakingHistoryModal')">داخستن</button>
+      </div>
     </div>
   </div>
 </body>

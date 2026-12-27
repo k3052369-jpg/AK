@@ -2288,7 +2288,7 @@ function renderCompanyDebtsTable(applyDateFilter) {
       const phoneMatch = String(supplier.phone || '').toLowerCase().includes(search);
       if (!nameMatch && !phoneMatch) return false;
     }
-    if (dateFrom || dateTo) {
+    if ((dateFrom || dateTo) && balance <= 0) {
       const dStr = supplier.last_activity ? String(supplier.last_activity).slice(0, 10) : '';
       if (dateFrom && (!dStr || dStr < dateFrom)) return false;
       if (dateTo && (!dStr || dStr > dateTo)) return false;
@@ -2296,37 +2296,47 @@ function renderCompanyDebtsTable(applyDateFilter) {
     return true;
   });
 
+  // Summary cards never hide unpaid debt when date filters are active
   let totalDebt = 0;
   let totalPaid = 0;
+  cachedCompanyDebts.forEach(s => {
+    const b = Number(s.balance) || 0;
+    if (b > 0) totalDebt += b;
+  });
 
   tbody.innerHTML = filtered.length ? filtered.map((supplier, idx) => {
-    const purchased = Number(supplier.total_purchased) || 0;
+    const opening = Number(supplier.opening_balance_iqd) || 0;
+    const purchased = Number(supplier.purchases_total !== undefined ? supplier.purchases_total : supplier.total_purchased) || 0;
     const paid = Number(supplier.total_paid) || 0;
     const balance = Number(supplier.balance) || 0;
     const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
-    const rawDate = supplier.last_activity && !String(supplier.last_activity).startsWith('1970')
-      ? String(supplier.last_activity).slice(0, 16).replace('T', ' ')
-      : '-';
-    totalDebt += balance;
     totalPaid += paid;
     return `
       <tr>
-        <td>${idx + 1}</td>
-        <td><strong>${posEscape(supplier.name)}</strong></td>
-        <td style="direction:ltr;text-align:right">${posEscape(supplier.phone || '-')}</td>
-        <td style="direction:ltr;text-align:right;font-size:12.5px;color:var(--text-light)">${posEscape(rawDate)}</td>
-        <td>${formatNumber(purchased)} د.ع</td>
-        <td style="color:#16a34a;font-weight:700">${formatNumber(paid)} د.ع</td>
-        <td style="color:${balance > 0 ? '#dc2626' : '#16a34a'};font-weight:800">
+        <td class="tabular-nums">${idx + 1}</td>
+        <td>
+          <strong>${posEscape(supplier.name)}</strong>
+          ${supplier.opening_balance_note ? `<small style="display:block;color:var(--ds-muted)">${posEscape(supplier.opening_balance_note)}</small>` : ''}
+        </td>
+        <td class="tabular-nums" style="direction:ltr;text-align:right">${posEscape(supplier.phone || '-')}</td>
+        <td class="tabular-nums">
+          ${formatNumber(opening)} د.ع
+          ${supplier.opening_balance_date ? `<small style="display:block;color:var(--ds-muted)">${posEscape(supplier.opening_balance_date)}</small>` : ''}
+        </td>
+        <td class="tabular-nums">${formatNumber(purchased)} د.ع</td>
+        <td class="tabular-nums" style="color:var(--ds-success);font-weight:700">${formatNumber(paid)} د.ع</td>
+        <td class="tabular-nums" style="color:${balance > 0 ? 'var(--ds-danger)' : 'var(--ds-success)'};font-weight:800">
           ${formatNumber(balance)} د.ع
           <small style="display:block">$${balanceUsd}</small>
         </td>
-        <td>${balance > 0 ? '<span class="pos-badge danger">قەرزی ماوە</span>' : '<span class="pos-badge success">هاوتایە</span>'}</td>
+        <td>${balance > 0 ? '<span class="badge badge-danger">قەرزی ماوە</span>' : '<span class="badge badge-success">هاوتایە</span>'}</td>
         <td>
-          <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button class="btn btn-primary btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="openPaySupplierModal(${Number(supplier.id)}, this.dataset.supplierName, ${balance})">💳 دانەوەی قەرز</button>
-            <button class="btn btn-outline btn-sm" onclick="printSingleCompanyDebt(${Number(supplier.id)})" title="چاپکردنی قەرزی ئەم کۆمپانیایە">🖨️ چاپ</button>
-            <button class="btn btn-outline btn-sm" onclick="openPosTab('purchase-statement','ڕاپۆرتی هەژماری کڕین','purchase-statement');setTimeout(()=>{const s=document.getElementById('stmtSupplierSelect');if(s){s.value='${Number(supplier.id)}';if(typeof loadSupplierStatement==='function')loadSupplierStatement();}},150)">📄 ڕاپۆرتی هەژمار</button>
+          <div class="btn-group">
+            ${balance > 0 ? `<button class="btn btn-primary btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="openPaySupplierModal(${Number(supplier.id)}, this.dataset.supplierName, ${balance})"><i data-lucide="credit-card"></i> <span>دانەوەی قەرز</span></button>` : ''}
+            <button class="btn btn-secondary btn-icon btn-sm" onclick="openQuickSupplierManager(null, ${Number(supplier.id)})" title="دەستکاری"><i data-lucide="edit-3"></i></button>
+            <button class="btn btn-secondary btn-icon btn-sm" onclick="printSingleCompanyDebt(${Number(supplier.id)})" title="چاپ"><i data-lucide="printer"></i></button>
+            <button class="btn btn-secondary btn-icon btn-sm" onclick="openPosTab('purchase-statement','ڕاپۆرتی هەژماری کڕین','purchase-statement');setTimeout(()=>{const s=document.getElementById('stmtSupplierSelect');if(s){s.value='${Number(supplier.id)}';if(typeof loadSupplierStatement==='function')loadSupplierStatement();}},150)" title="ڕاپۆرتی هەژمار"><i data-lucide="file-text"></i></button>
+            <button class="btn btn-danger btn-icon btn-sm" data-supplier-name="${posEscape(supplier.name)}" onclick="deleteQuickSupplier(${Number(supplier.id)}, this.dataset.supplierName)" title="سڕینەوە / ناچالاککردن"><i data-lucide="trash-2"></i></button>
           </div>
         </td>
       </tr>
@@ -2432,23 +2442,31 @@ function printSingleCompanyDebt(id) {
   const s = cachedCompanyDebts.find(x => Number(x.id) === Number(id));
   if (!s) return;
   const ratePerDollar = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) / 100;
-  const purchased = Number(s.total_purchased) || 0;
+  const opening = Number(s.opening_balance_iqd) || 0;
+  const purchased = Number(s.purchases_total !== undefined ? s.purchases_total : s.total_purchased) || 0;
   const paid = Number(s.total_paid) || 0;
   const balance = Number(s.balance) || 0;
   const balanceUsd = ratePerDollar > 0 ? (balance / ratePerDollar).toFixed(2) : '0.00';
-  const purchases = getPOSStorage('pos_purchases', []).filter(p => Number(p.supplier_id) === Number(id));
+  const purchases = getPOSStorage('pos_purchases', []).filter(p => Number(p.supplier_id) === Number(id) && p.status !== 'cancelled');
   const payments = getPOSStorage('supplier_payments', []).filter(p => Number(p.supplier_id) === Number(id));
 
   const txRows = [
+    ...(opening > 0 ? [{
+      date: s.opening_balance_date || '-',
+      type: 'قەرزی سەرەتایی',
+      total: opening,
+      paid: 0,
+      notes: s.opening_balance_note || '-'
+    }] : []),
     ...purchases.map(p => ({
-      date: String(p.purchased_at || p.created_at || '').slice(0, 16).replace('T', ' '),
+      date: String(p.purchased_at || p.created_at || '').slice(0, 10),
       type: `کڕین (#PUR-${p.id})`,
       total: Number(p.total_amount) || 0,
       paid: Number(p.paid_amount) || 0,
       notes: p.notes || '-'
     })),
     ...payments.map(p => ({
-      date: String(p.paid_at || p.created_at || '').slice(0, 16).replace('T', ' '),
+      date: String(p.paid_at || p.created_at || '').slice(0, 10),
       type: 'دانەوەی قەرز',
       total: 0,
       paid: Number(p.amount) || 0,
@@ -2476,15 +2494,16 @@ function printSingleCompanyDebt(id) {
       <div class="a4-invoice-meta">
         <div><strong>ناوی کۆمپانیا:</strong> ${posEscape(s.name)}</div>
         <div><strong>مۆبایل:</strong> ${posEscape(s.phone || '-')}</div>
-        <div><strong>بەرواری چاپ:</strong> ${new Date().toLocaleString('ku-IQ')}</div>
+        <div><strong>بەرواری چاپ:</strong> ${new Date().toISOString().slice(0, 10)}</div>
       </div>
       <table class="a4-invoice-table">
         <thead>
-          <tr><th>#</th><th>بەروار و کات</th><th>جۆری مامەڵە</th><th>بڕی کڕین</th><th>پارەی دراو</th><th>تێبینی</th></tr>
+          <tr><th>#</th><th>بەروار</th><th>جۆری مامەڵە</th><th>بڕ</th><th>پارەی دراو</th><th>تێبینی</th></tr>
         </thead>
         <tbody>${txHtml}</tbody>
       </table>
       <div class="a4-invoice-totals">
+        ${opening > 0 ? `<div class="a4-total-row"><span>قەرزی سەرەتایی:</span><strong>${opening.toLocaleString()} د.ع</strong></div>` : ''}
         <div class="a4-total-row"><span>کۆی کڕینەکان:</span><strong>${purchased.toLocaleString()} د.ع</strong></div>
         <div class="a4-total-row"><span>کۆی پارەی دراو:</span><strong>${paid.toLocaleString()} د.ع</strong></div>
         <div class="a4-total-row a4-total-net"><span>قەرزی ماوە:</span><strong>${balance.toLocaleString()} د.ع ($${balanceUsd})</strong></div>
@@ -2516,15 +2535,28 @@ function printA4HtmlBlock(html) {
 function openPaySupplierModal(id, name, due) {
   if (document.getElementById('posPaySupplierId')) document.getElementById('posPaySupplierId').value = id;
   if (document.getElementById('posPaySupplierName')) document.getElementById('posPaySupplierName').textContent = name;
-  if (document.getElementById('posPaySupplierDue')) document.getElementById('posPaySupplierDue').textContent = `${due.toLocaleString()} د.ع`;
+  if (document.getElementById('posPaySupplierDue')) {
+    document.getElementById('posPaySupplierDue').textContent = `${due.toLocaleString()} د.ع`;
+    document.getElementById('posPaySupplierDue').dataset.raw = due;
+  }
+  const amtEl = document.getElementById('posPaySupplierAmount');
+  if (amtEl) {
+    amtEl.max = due;
+    amtEl.value = due;
+  }
   openModal('posSupplierPayModal');
 }
 
 async function submitSupplierPayment() {
   const id = Number(document.getElementById('posPaySupplierId')?.value);
   const amt = Number(document.getElementById('posPaySupplierAmount')?.value) || 0;
+  const maxDue = Number(document.getElementById('posPaySupplierDue')?.dataset.raw) || 0;
   if (amt <= 0) {
     showToast('⚠️ تکایە بڕی پارەی دراو بنووسە', 'warning');
+    return;
+  }
+  if (maxDue > 0 && amt > maxDue) {
+    showToast(`⚠️ بڕی پارەدان نابێت لە قەرزی ماوە (${maxDue.toLocaleString()} د.ع) زیاتر بێت`, 'error');
     return;
   }
 
@@ -3397,20 +3429,56 @@ function loadSupplierStatement() {
   const tbody = document.getElementById('supplierStatementTableBody');
   if (!tbody || !select?.value) return;
 
-  const rows = [
-    { date: '2026-10-10', desc: 'وەسڵی کڕینی پارچەی تۆیۆتا #PUR-101', plus: 2500000, minus: 1500000, balance: 1000000 },
-    { date: '2026-11-05', desc: 'دانەوەی پارە بە کۆمپانیا بە حەواڵە', plus: 0, minus: 500000, balance: 500000 }
-  ];
+  const supId = Number(select.value);
+  const sup = cachedCompanyDebts.find(s => Number(s.id) === supId);
+  const opening = Number(sup?.opening_balance_iqd) || 0;
+  const purchases = getPOSStorage('pos_purchases', []).filter(p => Number(p.supplier_id) === supId && p.status !== 'cancelled');
+  const payments = getPOSStorage('supplier_payments', []).filter(p => Number(p.supplier_id) === supId);
 
-  tbody.innerHTML = rows.map(r => `
-    <tr>
-      <td>${r.date}</td>
-      <td>${r.desc}</td>
-      <td style="color:#2563eb;font-weight:700">${r.plus > 0 ? r.plus.toLocaleString() + ' د.ع' : '-'}</td>
-      <td style="color:#16a34a;font-weight:700">${r.minus > 0 ? r.minus.toLocaleString() + ' د.ع' : '-'}</td>
-      <td style="color:#dc2626;font-weight:900">${r.balance.toLocaleString()} د.ع</td>
-    </tr>
-  `).join('');
+  const events = [];
+  if (opening > 0) {
+    events.push({
+      date: sup?.opening_balance_date || '-',
+      desc: `قەرزی سەرەتایی${sup?.opening_balance_note ? ' — ' + sup.opening_balance_note : ''}`,
+      plus: opening,
+      minus: 0
+    });
+  }
+  purchases.forEach(p => {
+    events.push({
+      date: String(p.purchased_at || p.created_at || '').slice(0, 10),
+      desc: `وەسڵی کڕین #PUR-${p.id}`,
+      plus: Number(p.total_amount) || 0,
+      minus: Number(p.paid_amount) || 0
+    });
+  });
+  payments.forEach(p => {
+    events.push({
+      date: String(p.paid_at || p.created_at || '').slice(0, 10),
+      desc: p.notes || 'دانەوەی قەرز بە کۆمپانیا',
+      plus: 0,
+      minus: Number(p.amount) || 0
+    });
+  });
+
+  if (!events.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--ds-muted)">هیچ مامەڵەیەک تۆمارنەکراوە</td></tr>';
+    return;
+  }
+
+  let running = 0;
+  tbody.innerHTML = events.map(r => {
+    running += (r.plus - r.minus);
+    return `
+      <tr>
+        <td class="tabular-nums">${escapeHtml(r.date)}</td>
+        <td>${escapeHtml(r.desc)}</td>
+        <td class="tabular-nums" style="color:var(--ds-primary);font-weight:700">${r.plus > 0 ? r.plus.toLocaleString() + ' د.ع' : '-'}</td>
+        <td class="tabular-nums" style="color:var(--ds-success);font-weight:700">${r.minus > 0 ? r.minus.toLocaleString() + ' د.ع' : '-'}</td>
+        <td class="tabular-nums" style="color:${running > 0 ? 'var(--ds-danger)' : 'var(--ds-success)'};font-weight:900">${running.toLocaleString()} د.ع</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 // =============================================================
@@ -3454,57 +3522,173 @@ function loadMoneyReport() {
 }
 
 // =============================================================
+// =============================================================
 // 22. جەردکردن (Stocktaking & Reconciliation)
 // =============================================================
-function loadStocktaking() {
+const STOCKTAKING_DRAFT_KEY = 'autopart_stocktaking_draft';
+let _stocktakingProducts = [];
+let _stocktakingDraft = {}; // { [productId]: { counted_qty, baseline_sys_qty, reason } }
+let _activeStocktakingShelf = '';
+
+function loadStocktakingDraft() {
+  try {
+    const raw = localStorage.getItem(STOCKTAKING_DRAFT_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveStocktakingDraft() {
+  try {
+    localStorage.setItem(STOCKTAKING_DRAFT_KEY, JSON.stringify(_stocktakingDraft));
+  } catch (e) {}
+}
+
+function clearStocktakingDraft() {
+  if (Object.keys(_stocktakingDraft).length > 0 && !confirm('ئایا دڵنیایت لە پاککردنەوەی هەموو ژمارە تۆمارکراوەکانی ڕەشنووس؟')) {
+    return;
+  }
+  _stocktakingDraft = {};
+  saveStocktakingDraft();
+  loadStocktaking();
+  showToast('ڕەشنووسی جەردکردن پاککرایەوە', 'info');
+}
+
+function clearStocktakingShelfFilter() {
+  _activeStocktakingShelf = '';
+  const wrap = document.getElementById('stocktakingShelfChipWrap');
+  if (wrap) wrap.style.display = 'none';
+  filterStocktakingTable();
+}
+
+async function loadStocktaking() {
   const tbody = document.getElementById('stocktakingTableBody');
   if (!tbody) return;
 
-  const products = getPOSStorage('products', INITIAL_PRODUCTS);
+  let products = [];
+  try {
+    const res = await apiCall('/products?limit=10000');
+    if (res && res.success && Array.isArray(res.data)) {
+      products = res.data;
+      setPOSStorage('products', products);
+    }
+  } catch (e) {
+    products = getPOSStorage('products', INITIAL_PRODUCTS);
+  }
+  if (!products.length) products = getPOSStorage('products', INITIAL_PRODUCTS);
+  _stocktakingProducts = products;
+  _stocktakingDraft = loadStocktakingDraft();
 
   tbody.innerHTML = products.map((p) => {
     const code = typeof getProductScanCode === 'function' ? getProductScanCode(p) : (p.barcode || p.part_number || `AP-${p.id}`);
+    const shelf = p.location || 'A-01';
+    const draftEntry = _stocktakingDraft[String(p.id)];
+    const hasCount = draftEntry && draftEntry.counted_qty !== '' && draftEntry.counted_qty !== null && draftEntry.counted_qty !== undefined;
+    const baselineSys = hasCount && Number.isFinite(Number(draftEntry.baseline_sys_qty))
+      ? Number(draftEntry.baseline_sys_qty)
+      : (Number(p.quantity) || 0);
+    const inputVal = hasCount ? Number(draftEntry.counted_qty) : '';
+
     return `
-      <tr id="stockRow_${p.id}" data-id="${p.id}" data-sys="${p.quantity || 0}" data-search="${String((p.name || '') + ' ' + code + ' ' + (p.location || '')).toLowerCase()}">
-        <td><strong>${p.name}</strong></td>
-        <td><code>${code}</code></td>
-        <td>${p.location || 'A-01'}</td>
-        <td style="font-weight:700">${p.quantity || 0}</td>
+      <tr id="stockRow_${p.id}" data-id="${p.id}" data-sys="${baselineSys}" data-shelf="${escapeHtml(String(shelf).toLowerCase())}" data-search="${escapeHtml(String((p.name || '') + ' ' + code + ' ' + shelf).toLowerCase())}">
+        <td><strong>${escapeHtml(p.name || '')}</strong></td>
+        <td><code>${escapeHtml(code)}</code></td>
+        <td><span class="badge badge-info">${escapeHtml(shelf)}</span></td>
+        <td class="tabular-nums" style="font-weight:700">${Number(p.quantity) || 0}</td>
         <td>
-          <input type="number" class="stock-count-input" id="stockInp_${p.id}" value="${p.quantity || 0}" oninput="onStocktakingInputChange(${p.id})">
+          <input type="number" min="0" step="1" class="stock-count-input tabular-nums" id="stockInp_${p.id}" value="${inputVal}" placeholder="نەژمێردراو" oninput="onStocktakingInputChange(${p.id})">
         </td>
-        <td id="stockDiff_${p.id}" style="font-weight:800;color:#16a34a">0 (یەکسانە)</td>
-        <td id="stockStatus_${p.id}"><span class="pos-badge success">هاوتایە</span></td>
+        <td id="stockDiff_${p.id}" class="tabular-nums" style="font-weight:800;color:var(--ds-muted)">—</td>
+        <td id="stockStatus_${p.id}"><span class="badge" style="background:var(--ds-raised);color:var(--ds-muted);border:1px solid var(--ds-border)">نەژمێردراوە</span></td>
       </tr>
     `;
   }).join('');
 
+  products.forEach(p => {
+    if (_stocktakingDraft[String(p.id)]) {
+      renderStocktakingRowState(p.id);
+    }
+  });
+
   updateStocktakingSummaryCounters();
+  filterStocktakingTable();
   setTimeout(() => document.getElementById('stocktakingScanInput')?.focus(), 120);
+}
+
+function renderStocktakingRowState(id) {
+  const inp = document.getElementById(`stockInp_${id}`);
+  const row = document.getElementById(`stockRow_${id}`);
+  const diffEl = document.getElementById(`stockDiff_${id}`);
+  const statEl = document.getElementById(`stockStatus_${id}`);
+  if (!inp || !row || !diffEl || !statEl) return;
+
+  const raw = String(inp.value).trim();
+  if (raw === '') {
+    diffEl.style.color = 'var(--ds-muted)';
+    diffEl.textContent = '—';
+    statEl.innerHTML = '<span class="badge" style="background:var(--ds-raised);color:var(--ds-muted);border:1px solid var(--ds-border)">نەژمێردراوە</span>';
+    return;
+  }
+
+  const sysVal = Number(row.getAttribute('data-sys')) || 0;
+  const actualVal = Number(raw);
+  const diff = actualVal - sysVal;
+
+  if (diff === 0) {
+    diffEl.style.color = 'var(--ds-success)';
+    diffEl.textContent = '0 (یەکسانە)';
+    statEl.innerHTML = '<span class="badge badge-success">هاوتایە</span>';
+  } else if (diff > 0) {
+    diffEl.style.color = 'var(--ds-primary)';
+    diffEl.textContent = `+${diff} (زیادی)`;
+    statEl.innerHTML = '<span class="badge badge-info">زیادی هەیە</span>';
+  } else {
+    diffEl.style.color = 'var(--ds-danger)';
+    diffEl.textContent = `${diff} (کەمی)`;
+    statEl.innerHTML = '<span class="badge badge-danger">کەمی هەیە</span>';
+  }
 }
 
 function updateStocktakingSummaryCounters() {
   const rows = document.querySelectorAll('#stocktakingTableBody tr[data-id]');
+  let counted = 0;
   let matched = 0;
   let diffCount = 0;
+  let uncounted = 0;
+
   rows.forEach(row => {
     const id = row.getAttribute('data-id');
     const sysVal = Number(row.getAttribute('data-sys')) || 0;
     const inp = document.getElementById(`stockInp_${id}`);
-    const actualVal = Number(inp?.value) || 0;
-    if (actualVal === sysVal) matched++;
-    else diffCount++;
+    const raw = String(inp?.value ?? '').trim();
+    if (raw === '') {
+      uncounted++;
+    } else {
+      counted++;
+      const actualVal = Number(raw);
+      if (actualVal === sysVal) matched++;
+      else diffCount++;
+    }
   });
+
   if (document.getElementById('stocktakingTotalItems')) document.getElementById('stocktakingTotalItems').textContent = rows.length;
+  if (document.getElementById('stocktakingCounted')) document.getElementById('stocktakingCounted').textContent = counted;
   if (document.getElementById('stocktakingMatched')) document.getElementById('stocktakingMatched').textContent = matched;
   if (document.getElementById('stocktakingDiffs')) document.getElementById('stocktakingDiffs').textContent = diffCount;
+  if (document.getElementById('stocktakingUncounted')) document.getElementById('stocktakingUncounted').textContent = uncounted;
 }
 
 function filterStocktakingTable() {
   const q = (document.getElementById('stocktakingFilterInput')?.value || '').trim().toLowerCase();
+  const shelfFilter = _activeStocktakingShelf.toLowerCase();
   document.querySelectorAll('#stocktakingTableBody tr[data-id]').forEach(row => {
     const hay = row.getAttribute('data-search') || '';
-    row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+    const shelf = row.getAttribute('data-shelf') || '';
+    const matchText = !q || hay.includes(q);
+    const matchShelf = !shelfFilter || shelf === shelfFilter;
+    row.style.display = (matchText && matchShelf) ? '' : 'none';
   });
 }
 
@@ -3529,16 +3713,32 @@ function startStocktakingScanner() {
 }
 
 function processStocktakingScan(rawCode) {
-  const products = getPOSStorage('products', INITIAL_PRODUCTS);
+  const code = String(rawCode || '').trim();
+  if (!code) return;
+  const products = _stocktakingProducts.length ? _stocktakingProducts : getPOSStorage('products', INITIAL_PRODUCTS);
+
   const found = typeof findProductByScanCode === 'function'
-    ? findProductByScanCode(products, rawCode)
+    ? findProductByScanCode(products, code)
     : products.find(p =>
-        String(p.barcode || '').toLowerCase() === String(rawCode).toLowerCase() ||
-        String(p.part_number || '').toLowerCase() === String(rawCode).toLowerCase()
+        String(p.barcode || '').toLowerCase() === code.toLowerCase() ||
+        String(p.part_number || '').toLowerCase() === code.toLowerCase()
       );
 
+  // Check if scanned code is a shelf code (SHELF:... or matches any product's shelf location)
   if (!found) {
-    showToast(`⚠️ هیچ کاڵایەک نەدۆزرایەوە بۆ کۆدی: ${rawCode}`, 'error');
+    const shelfCandidate = code.replace(/^shelf[:\-]\s*/i, '').trim().toLowerCase();
+    const shelfMatches = products.filter(p => String(p.location || '').trim().toLowerCase() === shelfCandidate);
+    if (shelfMatches.length > 0) {
+      _activeStocktakingShelf = shelfCandidate;
+      const chipWrap = document.getElementById('stocktakingShelfChipWrap');
+      const chip = document.getElementById('stocktakingShelfChip');
+      if (chip) chip.textContent = `ڕەفە: ${shelfMatches[0].location} (${shelfMatches.length} کاڵا)`;
+      if (chipWrap) chipWrap.style.display = 'inline-flex';
+      filterStocktakingTable();
+      showToast(`📍 تەنها کاڵاکانی ڕەفەی "${shelfMatches[0].location}" پیشاندرا`, 'info');
+      return;
+    }
+    showToast(`⚠️ هیچ کاڵا یان ڕەفەیەک نەدۆزرایەوە بۆ کۆدی: ${code}`, 'error');
     return;
   }
 
@@ -3546,8 +3746,9 @@ function processStocktakingScan(rawCode) {
   const row = document.getElementById(`stockRow_${found.id}`);
   if (!inp || !row) return;
 
-  const currentVal = Number(inp.value) || 0;
-  inp.value = currentVal + 1;
+  const rawCur = String(inp.value).trim();
+  const nextVal = rawCur === '' ? 1 : ((Number(rawCur) || 0) + 1);
+  inp.value = nextVal;
   onStocktakingInputChange(found.id);
 
   row.style.display = '';
@@ -3556,56 +3757,172 @@ function processStocktakingScan(rawCode) {
   row.classList.add('stock-row-scanned');
   row.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-  showToast(`✅ ${found.name} (+1) -> ژمارەی فیعلی: ${inp.value}`, 'success');
+  showToast(`✅ ${found.name} (+1) -> ژمارەی فیعلی: ${nextVal}`, 'success');
 }
 
 function onStocktakingInputChange(id) {
   const inp = document.getElementById(`stockInp_${id}`);
-  const row = inp?.closest('tr');
-  const sysVal = Number(row?.getAttribute('data-sys')) || 0;
-  const actualVal = Number(inp?.value) || 0;
+  const row = document.getElementById(`stockRow_${id}`);
+  if (!inp || !row) return;
 
-  const diff = actualVal - sysVal;
-  const diffEl = document.getElementById(`stockDiff_${id}`);
-  const statEl = document.getElementById(`stockStatus_${id}`);
-
-  if (!diffEl || !statEl) return;
-
-  if (diff === 0) {
-    diffEl.style.color = '#16a34a';
-    diffEl.textContent = '0 (یەکسانە)';
-    statEl.innerHTML = '<span class="pos-badge success">هاوتایە</span>';
-  } else if (diff > 0) {
-    diffEl.style.color = '#2563eb';
-    diffEl.textContent = `+${diff} (زیادی)`;
-    statEl.innerHTML = '<span class="pos-badge info">زیادی هەیە</span>';
+  const raw = String(inp.value).trim();
+  const key = String(id);
+  if (raw === '') {
+    delete _stocktakingDraft[key];
   } else {
-    diffEl.style.color = '#dc2626';
-    diffEl.textContent = `${diff} (کەمی)`;
-    statEl.innerHTML = '<span class="pos-badge danger">کەمی هەیە</span>';
+    const val = Math.max(0, Math.floor(Number(raw) || 0));
+    inp.value = val;
+    const existing = _stocktakingDraft[key];
+    const baselineSys = existing && Number.isFinite(Number(existing.baseline_sys_qty))
+      ? Number(existing.baseline_sys_qty)
+      : (Number(row.getAttribute('data-sys')) || 0);
+    row.setAttribute('data-sys', String(baselineSys));
+    _stocktakingDraft[key] = {
+      counted_qty: val,
+      baseline_sys_qty: baselineSys,
+      reason: existing?.reason || ''
+    };
   }
-
+  saveStocktakingDraft();
+  renderStocktakingRowState(id);
   updateStocktakingSummaryCounters();
 }
 
-function reconcileStocktaking() {
-  const products = getPOSStorage('products', INITIAL_PRODUCTS);
-  let changed = 0;
+function openStocktakingApproveModal() {
+  const entries = Object.entries(_stocktakingDraft).filter(([, v]) => v && v.counted_qty !== '' && v.counted_qty !== null && v.counted_qty !== undefined);
+  if (!entries.length) {
+    showToast('⚠️ هیچ کاڵایەک نەژمێردراوە بۆ پەسەندکردن', 'warning');
+    return;
+  }
 
-  products.forEach(p => {
-    const inp = document.getElementById(`stockInp_${p.id}`);
-    if (inp) {
-      const val = Number(inp.value);
-      if (!isNaN(val) && val !== p.quantity) {
-        p.quantity = val;
-        changed++;
-      }
+  const tbody = document.getElementById('stocktakingApproveListBody');
+  if (!tbody) return;
+
+  tbody.innerHTML = entries.map(([pid, entry]) => {
+    const prod = _stocktakingProducts.find(p => String(p.id) === String(pid)) || { name: `#${pid}` };
+    const baseline = Number(entry.baseline_sys_qty) || 0;
+    const counted = Number(entry.counted_qty) || 0;
+    const delta = counted - baseline;
+    const deltaLabel = delta === 0 ? '0' : (delta > 0 ? `+${delta}` : `${delta}`);
+    const deltaColor = delta === 0 ? 'var(--ds-success)' : (delta > 0 ? 'var(--ds-primary)' : 'var(--ds-danger)');
+    return `
+      <tr data-pid="${pid}">
+        <td><strong>${escapeHtml(prod.name || '')}</strong></td>
+        <td class="tabular-nums">${baseline}</td>
+        <td class="tabular-nums"><strong>${counted}</strong></td>
+        <td class="tabular-nums" style="font-weight:800;color:${deltaColor}">${deltaLabel}</td>
+        <td>
+          <input type="text" class="stock-approve-reason" data-pid="${pid}" value="${escapeHtml(entry.reason || (delta === 0 ? 'هاوتایە' : ''))}" placeholder="${delta !== 0 ? 'هۆکاری جیاوازی بنووسە (پێویستە)...' : 'هاوتایە'}" ${delta !== 0 ? 'required' : ''} style="width:100%;min-height:36px">
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  if (document.getElementById('stocktakingSessionNote')) document.getElementById('stocktakingSessionNote').value = '';
+  openModal('stocktakingApproveModal');
+}
+
+async function confirmApproveStocktaking(event) {
+  event.preventDefault();
+  const reasonInputs = [...document.querySelectorAll('.stock-approve-reason')];
+  const items = [];
+
+  for (const inp of reasonInputs) {
+    const pid = Number(inp.dataset.pid);
+    const entry = _stocktakingDraft[String(pid)];
+    if (!entry) continue;
+    const baseline = Number(entry.baseline_sys_qty) || 0;
+    const counted = Number(entry.counted_qty) || 0;
+    const delta = counted - baseline;
+    const reason = (inp.value || '').trim();
+    if (delta !== 0 && !reason) {
+      showToast('⚠️ تکایە هۆکار بنووسە بۆ هەموو کاڵا جیاوازەکان', 'warning');
+      inp.focus();
+      return;
     }
-  });
+    entry.reason = reason;
+    items.push({
+      product_id: pid,
+      counted_qty: counted,
+      baseline_sys_qty: baseline,
+      reason: reason || 'هاوتایە'
+    });
+  }
+  saveStocktakingDraft();
 
-  setPOSStorage('products', products);
-  showToast(`✅ مەخزەن یەکسانکرا! ژمارەی ${changed} بەرهەم دەستکاریکرا`, 'success');
-  loadStocktaking();
+  if (!items.length) return;
+  let countedBy = 'Admin';
+  try {
+    const u = JSON.parse(localStorage.getItem('autopart_auth_user') || '{}');
+    countedBy = u.fullName || u.username || 'Admin';
+  } catch (e) {}
+
+  const btn = document.getElementById('stocktakingConfirmBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/pos/stocktaking/approve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        counted_by: countedBy,
+        notes: document.getElementById('stocktakingSessionNote')?.value.trim() || '',
+        items
+      })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      showToast(json.message || 'هەڵە لە پەسەندکردنی جەردکردن', 'error');
+      return;
+    }
+    _stocktakingDraft = {};
+    saveStocktakingDraft();
+    closeModal('stocktakingApproveModal');
+    showToast(`✅ ${json.message || 'جەردکردن بە سەرکەوتوویی پەسەند کرا'}`, 'success');
+    await loadStocktaking();
+    if (typeof loadDashboard === 'function') loadDashboard();
+  } catch (e) {
+    showToast('هەڵە لە پەیوەندی بە سێرڤەر', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function openStocktakingHistoryModal() {
+  const tbody = document.getElementById('stocktakingHistoryBody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px">باردەکرێت...</td></tr>';
+  openModal('stocktakingHistoryModal');
+  try {
+    const res = await fetch('/api/pos/stocktaking/history');
+    const json = await res.json().catch(() => ({}));
+    const rows = (json && json.success && Array.isArray(json.data)) ? json.data : [];
+    if (!tbody) return;
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--ds-muted)">هیچ مێژوویەکی جەرد نییە</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const d = Number(r.delta_qty) || 0;
+      const dStr = d === 0 ? '0' : (d > 0 ? `+${d}` : `${d}`);
+      const dColor = d === 0 ? 'var(--ds-success)' : (d > 0 ? 'var(--ds-primary)' : 'var(--ds-danger)');
+      return `
+        <tr>
+          <td class="tabular-nums">${escapeHtml(r.created_at || '-')}</td>
+          <td>${escapeHtml(r.counted_by || 'Admin')}</td>
+          <td><strong>${escapeHtml(r.product_name || '')}</strong></td>
+          <td class="tabular-nums">${Number(r.old_qty) || 0}</td>
+          <td class="tabular-nums"><strong>${Number(r.new_qty) || 0}</strong></td>
+          <td class="tabular-nums" style="font-weight:800;color:${dColor}">${dStr}</td>
+          <td>${escapeHtml(r.reason || '-')}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (e) {
+    if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--ds-danger)">هەڵە لە هێنانی مێژوو</td></tr>';
+  }
+}
+
+function reconcileStocktaking() {
+  openStocktakingApproveModal();
 }
 
 // =============================================================
