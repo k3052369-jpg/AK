@@ -130,6 +130,13 @@ async function initPosTables() {
     await ensureColumn(connection, 'products', 'sell_price_special_iqd', 'DECIMAL(15,2) DEFAULT 0.00');
     await ensureColumn(connection, 'products', 'sell_price_special_usd', 'DECIMAL(15,2) DEFAULT 0.00');
     await ensureColumn(connection, 'suppliers', 'opening_balance_iqd', 'DECIMAL(15,2) DEFAULT 0.00');
+    await ensureColumn(connection, 'pos_purchases', 'photo_path', 'VARCHAR(500) NULL');
+    await ensureColumn(connection, 'pos_purchases', 'exchange_rate', 'DECIMAL(15,2) NOT NULL DEFAULT 150000');
+    await ensureColumn(connection, 'pos_purchases', 'discount', 'DECIMAL(15,2) NOT NULL DEFAULT 0');
+    await ensureColumn(connection, 'pos_purchases', 'extra_fee', 'DECIMAL(15,2) NOT NULL DEFAULT 0');
+    await ensureColumn(connection, 'pos_purchases', 'status', "VARCHAR(20) NOT NULL DEFAULT 'active'");
+    await ensureColumn(connection, 'pos_purchases', 'cancelled_at', 'TIMESTAMP NULL');
+    await ensureColumn(connection, 'supplier_payments', 'purchase_id', 'INT NULL');
     if (addedPaidAmount) {
       await connection.query('UPDATE sales SET paid_amount = total_price');
     }

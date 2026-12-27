@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap">
   <link rel="stylesheet" href="css/style.css?v=13">
-  <link rel="stylesheet" href="css/design-system.css?v=6">
+  <link rel="stylesheet" href="css/design-system.css?v=7">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -965,6 +965,13 @@
             <div id="purchaseItems" class="pos-line-items"></div>
             <button class="btn btn-outline btn-sm" type="button" onclick="addPurchaseItemRow()">➕ زیادکردنی کاڵای تر</button>
             <div class="form-group"><label for="purchasePaidAmount">پارەی دراو (IQD)</label><input id="purchasePaidAmount" type="number" min="0" step="0.01" value="0" required inputmode="decimal"></div>
+            <div class="form-group">
+              <label for="purchasePhotoInput">وێنەی وەسڵ (ئارەزوومەندانە)</label>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <input id="purchasePhotoInput" type="file" accept="image/*" onchange="previewPurchaseCreatePhoto(this)">
+                <img id="purchasePhotoPreview" src="" alt="" style="display:none;width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--ds-border);cursor:zoom-in" onclick="if(this.src && typeof openPhotoZoom==='function')openPhotoZoom(this.src,'وێنەی وەسڵ')">
+              </div>
+            </div>
             <div class="form-group"><label for="purchaseNotes">تێبینی</label><input id="purchaseNotes" maxlength="500"></div>
             <button class="btn btn-primary" type="submit">💾 تۆمارکردنی کڕین</button>
           </form>
@@ -1313,39 +1320,41 @@
       <div id="page-purchase-invoices" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>📑 وەسڵە کڕدراوەکان (کڕین لە کۆمپانیاکان)</span></div>
+            <div class="pos-module-title"><i data-lucide="file-text"></i> <span>وەسڵە کڕدراوەکان (کڕین لە کۆمپانیاکان)</span></div>
             <div class="pos-module-actions">
-              <button class="btn btn-success btn-sm" onclick="switchPage('purchases')">➕ زیادکردنی وەسڵ</button>
-              <button class="btn btn-outline btn-sm" onclick="loadPurchaseInvoicesList()">🔄 نوێکردنەوە</button>
+              <button class="btn btn-primary btn-sm" onclick="switchPage('purchases')"><i data-lucide="plus"></i> <span>زیادکردنی وەسڵ</span></button>
+              <button class="btn btn-secondary btn-sm" onclick="loadPurchaseInvoicesList()"><i data-lucide="refresh-cw"></i> <span>نوێکردنەوە</span></button>
             </div>
           </div>
           <div class="pos-stats-strip">
-            <div class="pos-stat-box"><div class="stat-label">کۆی وەسڵەکانی کڕین</div><div class="stat-num" id="purchTotalCount">0</div></div>
-            <div class="pos-stat-box green"><div class="stat-label">کۆی بڕی کڕدراو (دینار)</div><div class="stat-num" id="purchTotalAmount">0 د.ع</div></div>
-            <div class="pos-stat-box orange"><div class="stat-label">کۆی پارەی دراو</div><div class="stat-num" id="purchTotalPaid">0 د.ع</div></div>
-            <div class="pos-stat-box red"><div class="stat-label">قەرزی کۆمپانیاکان</div><div class="stat-num" id="purchTotalRemaining">0 د.ع</div></div>
+            <div class="pos-stat-box"><div class="stat-label">کۆی وەسڵەکانی کڕین</div><div class="stat-num tabular-nums" id="purchTotalCount">0</div></div>
+            <div class="pos-stat-box green"><div class="stat-label">کۆی بڕی کڕدراو (دینار)</div><div class="stat-num tabular-nums" id="purchTotalAmount">0 د.ع</div></div>
+            <div class="pos-stat-box orange"><div class="stat-label">کۆی پارەی دراو</div><div class="stat-num tabular-nums" id="purchTotalPaid">0 د.ع</div></div>
+            <div class="pos-stat-box red"><div class="stat-label">قەرزی کۆمپانیاکان</div><div class="stat-num tabular-nums" id="purchTotalRemaining">0 د.ع</div></div>
           </div>
-          <div class="pos-filter-bar" style="flex-wrap:wrap;gap:10px">
+          <div class="pos-filter-bar">
             <div class="pos-filter-group">
               <label>بە جۆری کڕین:</label>
               <select id="purchTypeFilter" class="pos-filter-input" onchange="renderPurchaseInvoicesTable()">
-                <option value="all">هەمووی</option>
+                <option value="all">هەمووی (چالاک)</option>
                 <option value="cash">نەقد</option>
                 <option value="credit">قەرز</option>
+                <option value="cancelled">هەڵوەشاوەکان</option>
+                <option value="all_with_cancelled">هەمووی لەگەڵ هەڵوەشاوە</option>
               </select>
             </div>
             <div class="pos-filter-group">
               <label>گەڕان بە ناوی کۆمپانیا:</label>
               <div style="display:flex;align-items:center;gap:4px">
                 <input type="text" id="purchSupplierSearch" class="pos-filter-input" placeholder="ناوی کۆمپانیا..." oninput="renderPurchaseInvoicesTable()">
-                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('purchSupplierSearch').value='';renderPurchaseInvoicesTable()" title="پاککردنەوە">✕</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('purchSupplierSearch').value='';renderPurchaseInvoicesTable()" title="پاککردنەوە"><i data-lucide="x"></i></button>
               </div>
             </div>
             <div class="pos-filter-group">
               <label>گەڕان بە ناو و بارکۆد:</label>
               <div style="display:flex;align-items:center;gap:4px">
                 <input type="text" id="purchItemSearch" class="pos-filter-input" placeholder="ناوی کاڵا، بارکۆد یان ژ.وەسڵ..." oninput="renderPurchaseInvoicesTable()">
-                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('purchItemSearch').value='';renderPurchaseInvoicesTable()" title="پاککردنەوە">✕</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('purchItemSearch').value='';renderPurchaseInvoicesTable()" title="پاککردنەوە"><i data-lucide="x"></i></button>
               </div>
             </div>
             <div class="pos-filter-group">
@@ -1353,11 +1362,11 @@
               <input type="date" id="purchDateFrom" class="pos-filter-input" onchange="renderPurchaseInvoicesTable(true)">
               <label>بۆ:</label>
               <input type="date" id="purchDateTo" class="pos-filter-input" onchange="renderPurchaseInvoicesTable(true)">
-              <button type="button" class="btn btn-primary btn-sm" onclick="renderPurchaseInvoicesTable(true)">🔍 گەڕان بە بەروار</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="const t=new Date().toISOString().slice(0,10);document.getElementById('purchDateFrom').value=t;document.getElementById('purchDateTo').value=t;renderPurchaseInvoicesTable(false)">هەمووی</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="renderPurchaseInvoicesTable(true)"><i data-lucide="search"></i> <span>گەڕان بە بەروار</span></button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="resetPurchaseDateFilter()">هەمووی</button>
             </div>
           </div>
-          <div class="pos-table-wrap">
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
               <thead>
                 <tr>
@@ -1366,16 +1375,15 @@
                   <th>ژمارەی وەسڵ</th>
                   <th>وێنەی وەسڵ</th>
                   <th>بەروار</th>
-                  <th>جۆری وەسڵ</th>
-                  <th>مجموع وەسڵ دینار</th>
-                  <th>مجموع وەسڵ دۆلار</th>
-                  <th>داشکاندن</th>
-                  <th>کرێی زیادە</th>
-                  <th>بینین</th>
-                  <th>سڕینەوە</th>
+                  <th>جۆر / دۆخ</th>
+                  <th>کۆی وەسڵ (دینار)</th>
+                  <th>دراو (دینار)</th>
+                  <th>ماوە (قەرز)</th>
+                  <th>کۆی دۆلار / نرخ</th>
+                  <th>کردارەکان</th>
                 </tr>
               </thead>
-              <tbody id="purchaseInvoicesTableBody"><tr><td colspan="12" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <tbody id="purchaseInvoicesTableBody"><tr><td colspan="11" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2546,8 +2554,8 @@
   <script src="js/vendor/xlsx.full.min.js"></script>
   <script src="js/app.js?v=6"></script>
   <script src="js/sales.js?v=4"></script>
-  <script src="js/pos.js?v=4"></script>
-  <script src="js/pos-launcher.js?v=15"></script>
+  <script src="js/pos.js?v=5"></script>
+  <script src="js/pos-launcher.js?v=16"></script>
   <script src="js/pos-sell.js?v=5"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>
@@ -3065,6 +3073,118 @@
         <div class="modal-footer quick-add-footer">
           <button type="submit" id="quickAddSaveBtn" class="btn btn-primary quick-add-save">💾 پاشەکەوتکردن</button>
           <button type="button" class="btn btn-outline quick-add-cancel" onclick="closeQuickAddModal()">پاشگەزبوونەوە</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Purchase Pay Company Modal -->
+  <div class="modal-overlay" id="purchasePayModal" dir="rtl">
+    <div class="modal">
+      <div class="modal-header">
+        <h2><i data-lucide="credit-card"></i> <span>پارەدان بە کۆمپانیا</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('purchasePayModal')">&times;</button>
+      </div>
+      <form onsubmit="submitPurchasePay(event)">
+        <div class="modal-body">
+          <input type="hidden" id="payPurchaseId">
+          <div id="payPurchaseSummary" class="ds-state" style="padding:12px;margin-bottom:12px;"></div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label for="payPurchaseAmount">بڕی پارەدان (IQD) *</label>
+            <input type="number" id="payPurchaseAmount" class="tabular-nums" min="1" step="1" required style="width:100%">
+          </div>
+          <div class="form-group">
+            <label for="payPurchaseNotes">تێبینی</label>
+            <input type="text" id="payPurchaseNotes" placeholder="تێبینی پارەدان..." style="width:100%">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> <span>تۆمارکردنی پارەدان</span></button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('purchasePayModal')">پاشگەزبوونەوە</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assign Supplier to Old Purchase Invoice Modal -->
+  <div class="modal-overlay" id="purchaseAssignSupplierModal" dir="rtl">
+    <div class="modal">
+      <div class="modal-header">
+        <h2><i data-lucide="building-2"></i> <span>دیاریکردنی کۆمپانیا بۆ وەسڵ</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('purchaseAssignSupplierModal')">&times;</button>
+      </div>
+      <form onsubmit="submitAssignPurchaseSupplier(event)">
+        <div class="modal-body">
+          <input type="hidden" id="assignPurchaseId">
+          <p id="assignPurchaseLabel" style="margin-bottom:12px;font-weight:700"></p>
+          <div class="form-group">
+            <label for="assignPurchaseSupplierSelect">کۆمپانیا هەڵبژێرە *</label>
+            <select id="assignPurchaseSupplierSelect" required style="width:100%"></select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> <span>پاشەکەوتکردن</span></button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('purchaseAssignSupplierModal')">پاشگەزبوونەوە</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Purchase Invoice Modal -->
+  <div class="modal-overlay" id="purchaseEditModal" dir="rtl">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2><i data-lucide="edit-3"></i> <span id="editPurchaseTitle">دەستکاریکردنی وەسڵی کڕین</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('purchaseEditModal')">&times;</button>
+      </div>
+      <form onsubmit="submitEditPurchase(event)">
+        <div class="modal-body">
+          <input type="hidden" id="editPurchaseId">
+          <input type="hidden" id="editPurchasePhotoPath">
+          <div class="ds-edit-purchase-grid">
+            <div class="form-group">
+              <label for="editPurchaseSupplier">کۆمپانیا</label>
+              <select id="editPurchaseSupplier" style="width:100%"><option value="">بێ کۆمپانیا</option></select>
+            </div>
+            <div class="form-group">
+              <label for="editPurchaseRate">نرخی ١٠٠$ (IQD)</label>
+              <input type="number" id="editPurchaseRate" class="tabular-nums" min="1000" step="250" value="150000" style="width:100%">
+            </div>
+            <div class="form-group">
+              <label for="editPurchasePaid">پارەی دراو (IQD)</label>
+              <input type="number" id="editPurchasePaid" class="tabular-nums" min="0" step="1" value="0" style="width:100%">
+            </div>
+            <div class="form-group">
+              <label for="editPurchaseDiscount">داشکاندن (IQD)</label>
+              <input type="number" id="editPurchaseDiscount" class="tabular-nums" min="0" step="1" value="0" oninput="recalcEditPurchaseTotal()" style="width:100%">
+            </div>
+            <div class="form-group">
+              <label for="editPurchaseExtraFee">کرێی زیادە (IQD)</label>
+              <input type="number" id="editPurchaseExtraFee" class="tabular-nums" min="0" step="1" value="0" oninput="recalcEditPurchaseTotal()" style="width:100%">
+            </div>
+            <div class="form-group">
+              <label for="editPurchasePhotoInput">وێنەی وەسڵ (ئارەزوومەندانە)</label>
+              <div style="display:flex;align-items:center;gap:8px">
+                <input type="file" id="editPurchasePhotoInput" accept="image/*" onchange="previewEditPurchasePhoto(this)">
+                <img id="editPurchasePhotoPreview" src="" alt="" style="display:none;width:40px;height:40px;object-fit:cover;border-radius:6px;cursor:zoom-in" onclick="if(this.src && typeof openPhotoZoom==='function')openPhotoZoom(this.src,'وێنەی وەسڵ')">
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px">
+            <strong>کاڵاکانی ناو وەسڵ</strong>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addEditPurchaseItemRow()"><i data-lucide="plus"></i> <span>زیادکردنی کاڵا</span></button>
+          </div>
+          <div id="editPurchaseItems" class="pos-line-items"></div>
+          <div class="form-group" style="margin-top:10px">
+            <label for="editPurchaseNotes">تێبینی</label>
+            <input type="text" id="editPurchaseNotes" style="width:100%">
+          </div>
+          <div id="editPurchaseTotalDisplay" class="tabular-nums" style="margin-top:10px;font-weight:800;font-size:16px;color:var(--ds-primary)">کۆی گشتی: 0 د.ع</div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> <span>پاشەکەوتکردنی گۆڕانکارییەکان</span></button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('purchaseEditModal')">پاشگەزبوونەوە</button>
         </div>
       </form>
     </div>

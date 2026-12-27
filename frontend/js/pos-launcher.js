@@ -1770,14 +1770,6 @@ async function loadPurchaseInvoicesList() {
     purchases = getPOSStorage('pos_purchases', getPOSStorage('purchases_list', []));
   }
 
-  if (purchases.length === 0) {
-    purchases = [
-      { id: 201, purchased_at: new Date().toISOString(), supplier_name: 'کۆمپانیای ئەڵمان پارت', total_amount: 1450000, paid_amount: 1450000, discount: 0, extra_fee: 0, item_count: 5, notes: 'کڕینی کاش' },
-      { id: 202, purchased_at: new Date(Date.now() - 86400000).toISOString(), supplier_name: 'کۆمپانیای گۆڵدن ئۆتۆ', total_amount: 2200000, paid_amount: 1000000, discount: 50000, extra_fee: 25000, item_count: 8, notes: 'پێشەکی دراوە' }
-    ];
-    setPOSStorage('pos_purchases', purchases);
-  }
-
   cachedPurchasesList = purchases;
   const today = new Date().toISOString().slice(0, 10);
   const pf = document.getElementById('purchDateFrom');
@@ -1786,6 +1778,23 @@ async function loadPurchaseInvoicesList() {
   if (pt && !pt.value) pt.value = today;
   window._purchDateFilterActive = false;
   renderPurchaseInvoicesTable();
+}
+
+function resetPurchaseDateFilter() {
+  const today = new Date().toISOString().slice(0, 10);
+  const pf = document.getElementById('purchDateFrom');
+  const pt = document.getElementById('purchDateTo');
+  if (pf) pf.value = today;
+  if (pt) pt.value = today;
+  renderPurchaseInvoicesTable(false);
+}
+
+function formatPurchaseDateYMD(raw) {
+  if (!raw) return '-';
+  const s = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? '-' : d.toISOString().slice(0, 10);
 }
 
 function renderPurchaseInvoicesTable(applyDateFilter) {
@@ -1800,16 +1809,23 @@ function renderPurchaseInvoicesTable(applyDateFilter) {
   const itemSearch = (document.getElementById('purchItemSearch')?.value || '').trim().toLowerCase();
   const dateFrom = window._purchDateFilterActive ? (document.getElementById('purchDateFrom')?.value || '') : '';
   const dateTo = window._purchDateFilterActive ? (document.getElementById('purchDateTo')?.value || '') : '';
-  const rate = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) || 150000;
+  const globalRate = (typeof getExchangeRate === 'function' ? getExchangeRate() : 150000) || 150000;
 
   const filtered = cachedPurchasesList.filter(p => {
+    const isCancelled = p.status === 'cancelled';
     const tot = Number(p.total_amount) || 0;
     const paid = Number(p.paid_amount) || 0;
     const due = Math.max(0, tot - paid);
     const isCredit = due > 0;
 
-    if (typeFilter === 'cash' && isCredit) return false;
-    if (typeFilter === 'credit' && !isCredit) return false;
+    if (typeFilter === 'cancelled') {
+      if (!isCancelled) return false;
+    } else if (typeFilter !== 'all_with_cancelled') {
+      if (isCancelled) return false;
+      if (typeFilter === 'cash' && isCredit) return false;
+      if (typeFilter === 'credit' && !isCredit) return false;
+    }
+
     if (supSearch && !String(p.supplier_name || '').toLowerCase().includes(supSearch)) return false;
 
     if (itemSearch) {
@@ -1821,78 +1837,385 @@ function renderPurchaseInvoicesTable(applyDateFilter) {
       if (!invNo.includes(itemSearch) && !notes.includes(itemSearch) && !itemsMatch) return false;
     }
 
-    const dStr = String(p.purchased_at || p.created_at || '').slice(0, 10);
-    if (dateFrom && dStr && dStr < dateFrom) return false;
-    if (dateTo && dStr && dStr > dateTo) return false;
+    const dStr = formatPurchaseDateYMD(p.purchase_date || p.purchased_at || p.created_at);
+    if (dateFrom && dStr !== '-' && dStr < dateFrom) return false;
+    if (dateTo && dStr !== '-' && dStr > dateTo) return false;
     return true;
   });
 
+  let activeCount = 0;
   let totPurch = 0;
   let totPaid = 0;
   let totDue = 0;
 
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--text-light)">هیچ وەسڵێک نەدۆزرایەوە</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="11">${typeof dsStateHtml === 'function' ? dsStateHtml({ type: 'empty', icon: 'file-text', title: 'هیچ وەسڵێک نەدۆزرایەوە', message: 'فلتەر یان گەڕان بگۆڕە' }) : 'هیچ وەسڵێک نەدۆزرایەوە'}</td></tr>`;
   } else {
     tbody.innerHTML = filtered.map((p, idx) => {
+      const isCancelled = p.status === 'cancelled';
       const tot = Number(p.total_amount) || 0;
       const paid = Number(p.paid_amount) || 0;
       const due = Math.max(0, tot - paid);
-      const totUsd = Number(p.total_usd || ((tot / rate) * 100));
-      const discount = Number(p.discount || 0);
-      const extraFee = Number(p.extra_fee || 0);
-      const dStr = String(p.purchased_at || p.created_at || '').slice(0, 10) || '-';
+      const invRate = Number(p.exchange_rate) > 0 ? Number(p.exchange_rate) : globalRate;
+      const totUsd = Number(p.total_usd || ((tot / invRate) * 100));
+      const dStr = formatPurchaseDateYMD(p.purchase_date || p.purchased_at || p.created_at);
 
-      totPurch += tot;
-      totPaid += paid;
-      totDue += due;
+      if (!isCancelled) {
+        activeCount += 1;
+        totPurch += tot;
+        totPaid += paid;
+        totDue += due;
+      }
 
-      const photoCell = p.photo
-        ? `<img src="${p.photo}" alt="وێنە" onclick="if(typeof openPhotoZoom==='function')openPhotoZoom('${p.photo}','#PUR-${p.id}')" style="width:36px;height:36px;object-fit:cover;border-radius:6px;cursor:zoom-in;border:1px solid var(--border)">`
-        : '<span style="color:var(--text-light)">—</span>';
+      const photoSrc = p.photo_path || p.photo || '';
+      const photoCell = photoSrc
+        ? `<img src="${escapeHtml(photoSrc)}" alt="وێنە" onclick="if(typeof openPhotoZoom==='function')openPhotoZoom('${escapeHtml(photoSrc)}','#PUR-${p.id}')" style="width:38px;height:38px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--ds-border)">`
+        : '<span style="color:var(--ds-muted)">—</span>';
+
+      const statusBadge = isCancelled
+        ? '<span class="badge badge-danger"><i data-lucide="x-circle"></i> هەڵوەشاوەتەوە</span>'
+        : (due <= 0
+          ? '<span class="badge badge-success"><i data-lucide="check-circle-2"></i> نەقد</span>'
+          : '<span class="badge badge-warning"><i data-lucide="clock"></i> قەرز</span>');
+
+      const supplierCell = p.supplier_id
+        ? `<strong>${escapeHtml(p.supplier_name || 'کۆمپانیا')}</strong>`
+        : `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+             <span style="color:var(--ds-muted)">بێ کۆمپانیا</span>
+             ${!isCancelled ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openAssignPurchaseSupplierModal(${p.id})"><i data-lucide="building-2"></i> <span>دیاریکردن</span></button>` : ''}
+           </div>`;
 
       return `
-        <tr>
-          <td>${idx + 1}</td>
-          <td><strong>${p.supplier_name || 'بێ کۆمپانیا'}</strong></td>
-          <td><strong>#PUR-${p.id}</strong></td>
+        <tr class="${isCancelled ? 'ds-row-cancelled' : ''}">
+          <td class="tabular-nums">${idx + 1}</td>
+          <td>${supplierCell}</td>
+          <td class="tabular-nums"><strong>#PUR-${p.id}</strong></td>
           <td style="text-align:center">${photoCell}</td>
-          <td>${dStr}</td>
-          <td>${due <= 0 ? '<span class="pos-badge success">نەقد</span>' : '<span class="pos-badge danger">قەرز</span>'}</td>
-          <td style="color:#2563eb;font-weight:700">${tot.toLocaleString()} د.ع</td>
-          <td style="color:#16a34a;font-weight:700">$${totUsd.toFixed(2)}</td>
-          <td>${discount.toLocaleString()} د.ع</td>
-          <td>${extraFee.toLocaleString()} د.ع</td>
-          <td>
-            <div style="display:flex;gap:4px;flex-wrap:wrap">
-              <button class="btn btn-primary btn-sm" onclick="printPurchaseInvoice(${p.id}, 'a4')" title="بینین و چاپی A4">👁️ A4</button>
-              <button class="btn btn-outline btn-sm" onclick="printPurchaseInvoice(${p.id}, 'thermal')" title="چاپی 80mm">🧾</button>
-            </div>
+          <td class="tabular-nums">${dStr}</td>
+          <td>${statusBadge}</td>
+          <td class="tabular-nums" style="color:var(--ds-primary);font-weight:700">${tot.toLocaleString()} د.ع</td>
+          <td class="tabular-nums" style="color:var(--ds-success);font-weight:700">${paid.toLocaleString()} د.ع</td>
+          <td class="tabular-nums" style="color:${due > 0 && !isCancelled ? 'var(--ds-danger)' : 'var(--ds-muted)'};font-weight:700">${due.toLocaleString()} د.ع</td>
+          <td class="tabular-nums">
+            <div style="font-weight:700;color:var(--ds-success)">$${totUsd.toFixed(2)}</div>
+            <small style="color:var(--ds-muted)">${Math.round(invRate).toLocaleString()}</small>
           </td>
           <td>
-            <button class="btn btn-danger btn-sm" onclick="deletePurchaseInvoice(${p.id})" title="سڕینەوە">🗑️</button>
+            <div class="btn-group">
+              ${!isCancelled && due > 0 ? `<button type="button" class="btn btn-success btn-sm" onclick="openPurchasePayModal(${p.id})" title="پارەدان بە کۆمپانیا"><i data-lucide="credit-card"></i> <span>پارەدان</span></button>` : ''}
+              ${!isCancelled ? `<button type="button" class="btn btn-secondary btn-icon btn-sm" onclick="openEditPurchaseModal(${p.id})" title="دەستکاری"><i data-lucide="edit-3"></i></button>` : ''}
+              <button type="button" class="btn btn-secondary btn-icon btn-sm" onclick="printPurchaseInvoice(${p.id}, 'a4')" title="چاپی A4"><i data-lucide="printer"></i></button>
+              <button type="button" class="btn btn-secondary btn-icon btn-sm" onclick="printPurchaseInvoice(${p.id}, 'thermal')" title="چاپی 80mm"><i data-lucide="receipt"></i></button>
+              ${!isCancelled ? `<button type="button" class="btn btn-danger btn-icon btn-sm" onclick="deletePurchaseInvoice(${p.id})" title="هەڵوەشاندنەوە / سڕینەوە"><i data-lucide="trash-2"></i></button>` : ''}
+            </div>
           </td>
         </tr>
       `;
     }).join('');
   }
 
-  if (document.getElementById('purchTotalCount')) document.getElementById('purchTotalCount').textContent = filtered.length;
+  if (document.getElementById('purchTotalCount')) document.getElementById('purchTotalCount').textContent = activeCount;
   if (document.getElementById('purchTotalAmount')) document.getElementById('purchTotalAmount').textContent = `${totPurch.toLocaleString()} د.ع`;
   if (document.getElementById('purchTotalPaid')) document.getElementById('purchTotalPaid').textContent = `${totPaid.toLocaleString()} د.ع`;
   if (document.getElementById('purchTotalRemaining')) document.getElementById('purchTotalRemaining').textContent = `${totDue.toLocaleString()} د.ع`;
 }
 
 async function deletePurchaseInvoice(id) {
-  if (!confirm(`دڵنیای لە سڕینەوەی وەسڵی #PUR-${id}؟`)) return;
+  if (!confirm(`ئایا دڵنیایت لە هەڵوەشاندنەوە و سڕینەوەی وەسڵی #PUR-${id}؟\n(مێژووی وەسڵەکە وەک هەڵوەشاوە دەپارێزرێت)`)) return;
   try {
-    await fetch(`/api/pos/purchases/${id}`, { method: 'DELETE' });
-  } catch (e) {}
-  cachedPurchasesList = cachedPurchasesList.filter(p => String(p.id) !== String(id));
-  setPOSStorage('pos_purchases', cachedPurchasesList);
-  setPOSStorage('purchases_list', cachedPurchasesList);
-  renderPurchaseInvoicesTable();
-  if (typeof showToast === 'function') showToast('وەسڵی کڕین سڕایەوە');
+    const res = await fetch(`/api/pos/purchases/${id}`, { method: 'DELETE' });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      showToast(json.message || 'ناتوانرێت وەسڵ هەڵبوەشێنرێتەوە', 'error');
+      return;
+    }
+    showToast(json.message || 'وەسڵی کڕین هەڵوەشایەوە', 'info');
+    await loadPurchaseInvoicesList();
+    if (typeof loadDashboard === 'function') loadDashboard();
+  } catch (e) {
+    showToast('هەڵە لە پەیوەندی بە سێرڤەر', 'error');
+  }
+}
+
+async function openPurchasePayModal(purchaseId) {
+  const p = cachedPurchasesList.find(x => String(x.id) === String(purchaseId));
+  if (!p) return;
+  if (!p.supplier_id) {
+    showToast('سەرەتا کۆمپانیا بۆ ئەم وەسڵە دیاری بکە', 'warning');
+    openAssignPurchaseSupplierModal(purchaseId);
+    return;
+  }
+  const tot = Number(p.total_amount) || 0;
+  const paid = Number(p.paid_amount) || 0;
+  const remaining = Math.max(0, tot - paid);
+
+  document.getElementById('payPurchaseId').value = purchaseId;
+  const amtInput = document.getElementById('payPurchaseAmount');
+  if (amtInput) {
+    amtInput.max = remaining;
+    amtInput.value = remaining;
+  }
+  const notesInput = document.getElementById('payPurchaseNotes');
+  if (notesInput) notesInput.value = '';
+  const summaryEl = document.getElementById('payPurchaseSummary');
+  if (summaryEl) {
+    summaryEl.innerHTML = `
+      <div class="ds-state-title">#PUR-${p.id} — ${escapeHtml(p.supplier_name || '')}</div>
+      <div class="ds-state-desc tabular-nums">کۆی وەسڵ: ${tot.toLocaleString()} د.ع • دراو: ${paid.toLocaleString()} د.ع • ماوە: <strong>${remaining.toLocaleString()} د.ع</strong></div>
+    `;
+  }
+  openModal('purchasePayModal');
+}
+
+async function submitPurchasePay(event) {
+  event.preventDefault();
+  const purchaseId = Number(document.getElementById('payPurchaseId').value);
+  const amount = Number(document.getElementById('payPurchaseAmount').value);
+  const notes = document.getElementById('payPurchaseNotes').value.trim();
+  const p = cachedPurchasesList.find(x => String(x.id) === String(purchaseId));
+  const remaining = p ? Math.max(0, Number(p.total_amount) - Number(p.paid_amount)) : 0;
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showToast('تکایە بڕێکی دروست بنووسە', 'error');
+    return;
+  }
+  if (p && amount > remaining) {
+    showToast(`بڕی پارەدان نابێت لە قەرزی ماوە (${remaining.toLocaleString()} د.ع) زیاتر بێت`, 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/pos/purchases/${purchaseId}/pay`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount, notes })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      showToast(json.message || 'هەڵە لە تۆمارکردنی پارەدان', 'error');
+      return;
+    }
+    showToast('✅ پارەدان بە کۆمپانیا تۆمارکرا', 'success');
+    closeModal('purchasePayModal');
+    await loadPurchaseInvoicesList();
+  } catch (e) {
+    showToast('هەڵە لە پەیوەندی بە سێرڤەر', 'error');
+  }
+}
+
+async function openAssignPurchaseSupplierModal(purchaseId) {
+  document.getElementById('assignPurchaseId').value = purchaseId;
+  const label = document.getElementById('assignPurchaseLabel');
+  if (label) label.textContent = `وەسڵی #PUR-${purchaseId}`;
+  const sel = document.getElementById('assignPurchaseSupplierSelect');
+  if (sel) {
+    try {
+      const res = await apiCall('/suppliers');
+      const list = (res && res.data) ? res.data : [];
+      sel.innerHTML = '<option value="">-- کۆمپانیا هەڵبژێرە --</option>' +
+        list.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    } catch (e) {
+      sel.innerHTML = '<option value="">-- کۆمپانیا هەڵبژێرە --</option>';
+    }
+  }
+  openModal('purchaseAssignSupplierModal');
+}
+
+async function submitAssignPurchaseSupplier(event) {
+  event.preventDefault();
+  const purchaseId = Number(document.getElementById('assignPurchaseId').value);
+  const supplierId = Number(document.getElementById('assignPurchaseSupplierSelect').value);
+  if (!supplierId) {
+    showToast('تکایە کۆمپانیایەک هەڵبژێرە', 'error');
+    return;
+  }
+  try {
+    const res = await fetch(`/api/pos/purchases/${purchaseId}/supplier`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ supplier_id: supplierId })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      showToast(json.message || 'هەڵە لە دیاریکردنی کۆمپانیا', 'error');
+      return;
+    }
+    showToast('✅ کۆمپانیا بۆ وەسڵەکە دیاریکرا', 'success');
+    closeModal('purchaseAssignSupplierModal');
+    await loadPurchaseInvoicesList();
+  } catch (e) {
+    showToast('هەڵە لە پەیوەندی بە سێرڤەر', 'error');
+  }
+}
+
+let _editPurchaseProducts = [];
+
+async function openEditPurchaseModal(purchaseId) {
+  try {
+    const [purRes, supRes, prodRes] = await Promise.all([
+      fetch(`/api/pos/purchases/${purchaseId}`).then(r => r.json()),
+      apiCall('/suppliers').catch(() => ({ data: [] })),
+      apiCall('/products?limit=1000').catch(() => ({ data: [] }))
+    ]);
+    if (!purRes || !purRes.success || !purRes.data) {
+      showToast(purRes?.message || 'هەڵە لە هێنانی زانیاری وەسڵ', 'error');
+      return;
+    }
+    const p = purRes.data;
+    _editPurchaseProducts = (prodRes && prodRes.data) ? prodRes.data : [];
+
+    document.getElementById('editPurchaseId').value = p.id;
+    document.getElementById('editPurchaseTitle').textContent = `دەستکاریکردنی وەسڵی #PUR-${p.id}`;
+    document.getElementById('editPurchaseRate').value = Number(p.exchange_rate) || 150000;
+    document.getElementById('editPurchasePaid').value = Number(p.paid_amount) || 0;
+    document.getElementById('editPurchaseDiscount').value = Number(p.discount) || 0;
+    document.getElementById('editPurchaseExtraFee').value = Number(p.extra_fee) || 0;
+    document.getElementById('editPurchaseNotes').value = p.notes || '';
+    document.getElementById('editPurchasePhotoPath').value = p.photo_path || '';
+
+    const prev = document.getElementById('editPurchasePhotoPreview');
+    const fileInp = document.getElementById('editPurchasePhotoInput');
+    if (fileInp) fileInp.value = '';
+    if (prev) {
+      if (p.photo_path) {
+        prev.src = p.photo_path;
+        prev.style.display = 'block';
+      } else {
+        prev.src = '';
+        prev.style.display = 'none';
+      }
+    }
+
+    const supSel = document.getElementById('editPurchaseSupplier');
+    const sups = (supRes && supRes.data) ? supRes.data : [];
+    if (supSel) {
+      supSel.innerHTML = '<option value="">بێ کۆمپانیا</option>' +
+        sups.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+      supSel.value = p.supplier_id ? String(p.supplier_id) : '';
+    }
+
+    const itemsWrap = document.getElementById('editPurchaseItems');
+    itemsWrap.innerHTML = '';
+    if (Array.isArray(p.items) && p.items.length) {
+      p.items.forEach(it => addEditPurchaseItemRow(it));
+    } else {
+      addEditPurchaseItemRow();
+    }
+    recalcEditPurchaseTotal();
+    openModal('purchaseEditModal');
+  } catch (e) {
+    showToast('هەڵە لە کردنەوەی دەستکاری وەسڵ', 'error');
+  }
+}
+
+function addEditPurchaseItemRow(item = {}) {
+  const wrap = document.getElementById('editPurchaseItems');
+  if (!wrap) return;
+  const row = document.createElement('div');
+  row.className = 'pos-line-row';
+  const opts = _editPurchaseProducts.map(pr =>
+    `<option value="${pr.id}" ${String(pr.id) === String(item.product_id) ? 'selected' : ''}>${escapeHtml(pr.name)} (${Number(pr.quantity || 0)})</option>`
+  ).join('');
+  row.innerHTML = `
+    <select class="edit-pur-prod" required onchange="recalcEditPurchaseTotal()"><option value="">-- کاڵا --</option>${opts}</select>
+    <input type="number" class="edit-pur-qty tabular-nums" min="1" step="1" value="${Number(item.quantity) || 1}" oninput="recalcEditPurchaseTotal()" placeholder="بڕ">
+    <input type="number" class="edit-pur-cost tabular-nums" min="0" step="1" value="${Number(item.unit_cost) || 0}" oninput="recalcEditPurchaseTotal()" placeholder="نرخی یەکە">
+    <button type="button" class="btn btn-danger btn-icon btn-sm" onclick="this.parentElement.remove();recalcEditPurchaseTotal()" title="سڕینەوە"><i data-lucide="trash-2"></i></button>
+  `;
+  wrap.appendChild(row);
+}
+
+function recalcEditPurchaseTotal() {
+  const rows = [...document.querySelectorAll('#editPurchaseItems .pos-line-row')];
+  let itemsSum = 0;
+  rows.forEach(r => {
+    const q = Number(r.querySelector('.edit-pur-qty')?.value) || 0;
+    const c = Number(r.querySelector('.edit-pur-cost')?.value) || 0;
+    itemsSum += q * c;
+  });
+  const disc = Number(document.getElementById('editPurchaseDiscount')?.value) || 0;
+  const extra = Number(document.getElementById('editPurchaseExtraFee')?.value) || 0;
+  const total = Math.max(0, itemsSum - disc + extra);
+  const disp = document.getElementById('editPurchaseTotalDisplay');
+  if (disp) disp.textContent = `کۆی گشتی: ${Math.round(total).toLocaleString()} د.ع`;
+  return total;
+}
+
+function previewEditPurchasePhoto(input) {
+  const preview = document.getElementById('editPurchasePhotoPreview');
+  const file = input && input.files && input.files[0];
+  if (!preview || !file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    preview.src = reader.result;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitEditPurchase(event) {
+  event.preventDefault();
+  const id = Number(document.getElementById('editPurchaseId').value);
+  const supplierId = document.getElementById('editPurchaseSupplier').value || null;
+  const exchangeRate = Number(document.getElementById('editPurchaseRate').value) || 150000;
+  const paidAmount = Number(document.getElementById('editPurchasePaid').value) || 0;
+  const discount = Number(document.getElementById('editPurchaseDiscount').value) || 0;
+  const extraFee = Number(document.getElementById('editPurchaseExtraFee').value) || 0;
+  const notes = document.getElementById('editPurchaseNotes').value.trim();
+
+  const items = [...document.querySelectorAll('#editPurchaseItems .pos-line-row')].map(r => ({
+    product_id: Number(r.querySelector('.edit-pur-prod')?.value),
+    quantity: Number(r.querySelector('.edit-pur-qty')?.value),
+    unit_cost: Number(r.querySelector('.edit-pur-cost')?.value)
+  }));
+
+  if (!items.length || items.some(it => !it.product_id || !Number.isInteger(it.quantity) || it.quantity <= 0 || it.unit_cost < 0)) {
+    showToast('تکایە کاڵا، بڕ و نرخی کڕین دروست بنووسە', 'error');
+    return;
+  }
+  const total = recalcEditPurchaseTotal();
+  if (paidAmount < 0 || paidAmount > total) {
+    showToast('پارەی دراو نابێت لە کۆی گشتی زیاتر بێت', 'error');
+    return;
+  }
+  if (paidAmount < total && !supplierId) {
+    showToast('بۆ کڕینی قەرز هەڵبژاردنی کۆمپانیا پێویستە', 'error');
+    return;
+  }
+
+  try {
+    let photoPath = document.getElementById('editPurchasePhotoPath').value || null;
+    const fileInp = document.getElementById('editPurchasePhotoInput');
+    if (fileInp && fileInp.files && fileInp.files[0] && typeof uploadPurchasePhotoFile === 'function') {
+      photoPath = await uploadPurchasePhotoFile(fileInp.files[0]);
+    }
+
+    const res = await fetch(`/api/pos/purchases/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        supplier_id: supplierId,
+        items,
+        paid_amount: paidAmount,
+        discount,
+        extra_fee: extraFee,
+        exchange_rate: exchangeRate,
+        photo_path: photoPath,
+        notes
+      })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      showToast(json.message || 'هەڵە لە نوێکردنەوەی وەسڵ', 'error');
+      return;
+    }
+    showToast('✅ وەسڵی کڕین نوێکرایەوە', 'success');
+    closeModal('purchaseEditModal');
+    await loadPurchaseInvoicesList();
+    if (typeof loadDashboard === 'function') loadDashboard();
+  } catch (e) {
+    showToast('هەڵە لە پەیوەندی بە سێرڤەر', 'error');
+  }
 }
 
 async function printPurchaseInvoice(id, mode = 'a4') {

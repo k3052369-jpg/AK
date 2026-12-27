@@ -295,6 +295,41 @@ async function recordSupplierPayment(event) {
   }
 }
 
+function previewPurchaseCreatePhoto(input) {
+  const preview = document.getElementById('purchasePhotoPreview');
+  const file = input && input.files && input.files[0];
+  if (!preview) return;
+  if (!file) {
+    preview.style.display = 'none';
+    preview.src = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    preview.src = reader.result;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function uploadPurchasePhotoFile(file) {
+  if (!file) return null;
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const res = await posApiCall('/pos/purchases/upload-photo', 'POST', {
+    dataUrl,
+    filename: file.name
+  });
+  if (res && res.success && res.data && res.data.path) {
+    return res.data.path;
+  }
+  return null;
+}
+
 async function recordPurchase(event) {
   event.preventDefault();
   const items = Array.from(document.querySelectorAll('#purchaseItems .pos-line-row')).map(row => ({
@@ -304,6 +339,7 @@ async function recordPurchase(event) {
   }));
   const total = items.reduce((sum, item) => sum + item.quantity * item.unit_cost, 0);
   const paidAmount = Number(document.getElementById('purchasePaidAmount').value);
+  const supplierId = document.getElementById('purchaseSupplier').value || null;
   if (!items.length || items.some(item => !item.product_id || !Number.isInteger(item.quantity) || item.quantity <= 0 || !Number.isFinite(item.unit_cost) || item.unit_cost < 0)) {
     showToast('تکایە کاڵا و بڕ و نرخی کڕین دروست بنووسە', 'error');
     return;
@@ -312,16 +348,29 @@ async function recordPurchase(event) {
     showToast('پارەدراو نابێت لە کۆی کڕین زیاتر بێت', 'error');
     return;
   }
+  if (paidAmount < total && !supplierId) {
+    showToast('بۆ کڕینی قەرز هەڵبژاردنی کۆمپانیا پێویستە', 'error');
+    return;
+  }
   try {
+    const photoInput = document.getElementById('purchasePhotoInput');
+    const photoFile = photoInput && photoInput.files && photoInput.files[0];
+    const photoPath = photoFile ? await uploadPurchasePhotoFile(photoFile) : null;
+    const exchangeRate = typeof getExchangeRate === 'function' ? getExchangeRate() : 150000;
+
     const result = await posApiCall('/pos/purchases', 'POST', {
-      supplier_id: document.getElementById('purchaseSupplier').value || null,
+      supplier_id: supplierId,
       items,
       paid_amount: paidAmount,
+      exchange_rate: exchangeRate,
+      photo_path: photoPath,
       notes: document.getElementById('purchaseNotes').value.trim()
     });
     if (!result.success) throw new Error(result.message || 'هەڵە لە تۆمارکردنی کڕین');
     showToast('کڕین تۆمارکرا و ستۆک نوێکرایەوە');
     document.getElementById('purchaseForm').reset();
+    const preview = document.getElementById('purchasePhotoPreview');
+    if (preview) { preview.style.display = 'none'; preview.src = ''; }
     document.getElementById('purchaseItems').innerHTML = '';
     addPurchaseItemRow();
     await loadPurchasesPage();

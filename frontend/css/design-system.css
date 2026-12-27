@@ -1579,6 +1579,25 @@ textarea::placeholder {
 .dashboard-tile-group.group-color-purple .dashboard-group-heading { color: #8B5CF6; }
 .dashboard-tile-group.group-color-teal .dashboard-group-heading { color: #14B8A6; }
 
+/* ==================== PURCHASE INVOICES EDIT & CANCELLED ==================== */
+.ds-row-cancelled {
+  opacity: 0.62;
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.ds-edit-purchase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .ds-edit-purchase-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 

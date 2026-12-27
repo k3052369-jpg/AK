@@ -1,7 +1,16 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const db = require('../database/connection');
 
 const router = express.Router();
+const PURCHASE_UPLOAD_DIR = path.join(__dirname, '..', 'uploads', 'purchase-invoices');
+
+function ensurePurchaseUploadDir() {
+  if (!fs.existsSync(PURCHASE_UPLOAD_DIR)) {
+    fs.mkdirSync(PURCHASE_UPLOAD_DIR, { recursive: true });
+  }
+}
 
 function isPositiveInteger(value) {
   return Number.isInteger(Number(value)) && Number(value) > 0;
@@ -169,17 +178,48 @@ router.post('/suppliers/:id/payments', async (req, res) => {
   }
 });
 
+router.post('/purchases/upload-photo', async (req, res) => {
+  try {
+    const dataUrl = String(req.body?.dataUrl || '');
+    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i);
+    if (!match) {
+      return res.status(400).json({ success: false, message: 'فۆرماتی وێنە دروست نییە' });
+    }
+    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+    const buffer = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+    if (buffer.length > 8 * 1024 * 1024) {
+      return res.status(400).json({ success: false, message: 'قەبارەی وێنە نابێت لە 8MB زیاتر بێت' });
+    }
+    ensurePurchaseUploadDir();
+    const fileName = `pur_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    fs.writeFileSync(path.join(PURCHASE_UPLOAD_DIR, fileName), buffer);
+    res.json({ success: true, data: { path: `/uploads/purchase-invoices/${fileName}` } });
+  } catch (err) {
+    console.error('Error uploading purchase photo:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هەڵگرتنی وێنەی وەسڵ' });
+  }
+});
+
 router.get('/purchases', async (req, res) => {
   try {
     const [rows] = await db.query(`
-      SELECT p.id, p.total_amount, p.paid_amount, p.notes, p.purchased_at,
+      SELECT p.id, p.supplier_id, p.total_amount, p.paid_amount,
+             COALESCE(p.discount, 0) AS discount,
+             COALESCE(p.extra_fee, 0) AS extra_fee,
+             COALESCE(p.exchange_rate, 150000) AS exchange_rate,
+             p.photo_path,
+             COALESCE(p.status, 'active') AS status,
+             p.cancelled_at,
+             p.notes,
+             DATE_FORMAT(p.purchased_at, '%Y-%m-%d') AS purchase_date,
+             p.purchased_at,
              s.name AS supplier_name, COUNT(pi.id) AS item_count
       FROM pos_purchases p
       LEFT JOIN suppliers s ON s.id = p.supplier_id
       LEFT JOIN pos_purchase_items pi ON pi.purchase_id = p.id
       GROUP BY p.id
-      ORDER BY p.purchased_at DESC
-      LIMIT 200
+      ORDER BY p.purchased_at DESC, p.id DESC
+      LIMIT 300
     `);
     res.json({ success: true, data: rows });
   } catch (err) {
@@ -195,7 +235,16 @@ router.get('/purchases/:id', async (req, res) => {
       return res.status(400).json({ success: false, message: 'ژمارەی پسوڵە دروست نییە' });
     }
     const [rows] = await db.query(`
-      SELECT p.id, p.supplier_id, p.total_amount, p.paid_amount, p.notes, p.purchased_at,
+      SELECT p.id, p.supplier_id, p.total_amount, p.paid_amount,
+             COALESCE(p.discount, 0) AS discount,
+             COALESCE(p.extra_fee, 0) AS extra_fee,
+             COALESCE(p.exchange_rate, 150000) AS exchange_rate,
+             p.photo_path,
+             COALESCE(p.status, 'active') AS status,
+             p.cancelled_at,
+             p.notes,
+             DATE_FORMAT(p.purchased_at, '%Y-%m-%d') AS purchase_date,
+             p.purchased_at,
              s.name AS supplier_name, s.phone AS supplier_phone
       FROM pos_purchases p
       LEFT JOIN suppliers s ON s.id = p.supplier_id
@@ -213,7 +262,14 @@ router.get('/purchases/:id', async (req, res) => {
       WHERE pi.purchase_id = ?
       ORDER BY pi.id ASC
     `, [id]);
-    res.json({ success: true, data: { ...rows[0], items } });
+    const [payments] = await db.query(`
+      SELECT id, supplier_id, purchase_id, amount, notes,
+             DATE_FORMAT(paid_at, '%Y-%m-%d') AS paid_date, paid_at
+      FROM supplier_payments
+      WHERE purchase_id = ?
+      ORDER BY paid_at DESC, id DESC
+    `, [id]);
+    res.json({ success: true, data: { ...rows[0], items, payments } });
   } catch (err) {
     console.error('Error fetching purchase details:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە هێنانی وردەکاری کڕین' });
@@ -224,6 +280,11 @@ router.post('/purchases', async (req, res) => {
   const items = Array.isArray(req.body.items) ? req.body.items : [];
   const supplierId = req.body.supplier_id ? Number(req.body.supplier_id) : null;
   const paidAmount = Number(req.body.paid_amount || 0);
+  const discount = Number(req.body.discount || 0);
+  const extraFee = Number(req.body.extra_fee || 0);
+  const exchangeRate = Number(req.body.exchange_rate) > 0 ? Number(req.body.exchange_rate) : 150000;
+  const photoPath = req.body.photo_path ? String(req.body.photo_path).trim().slice(0, 500) : null;
+
   if (!items.length || items.some(item =>
     !isPositiveInteger(item.product_id) ||
     !isPositiveInteger(item.quantity) ||
@@ -231,7 +292,7 @@ router.post('/purchases', async (req, res) => {
   )) {
     return res.status(400).json({ success: false, message: 'کاڵا، بڕ و نرخی کڕین دروست بنووسە' });
   }
-  if ((supplierId !== null && !isPositiveInteger(supplierId)) || !isValidAmount(paidAmount, true)) {
+  if ((supplierId !== null && !isPositiveInteger(supplierId)) || !isValidAmount(paidAmount, true) || !isValidAmount(discount, true) || !isValidAmount(extraFee, true)) {
     return res.status(400).json({ success: false, message: 'کۆمپانیا و بڕی پارەدانی دروست هەڵبژێرە' });
   }
 
@@ -247,7 +308,7 @@ router.post('/purchases', async (req, res) => {
       }
     }
 
-    let totalAmount = 0;
+    let itemsTotal = 0;
     const lockedProducts = [];
     for (const item of items) {
       const [products] = await connection.query(
@@ -261,17 +322,23 @@ router.post('/purchases', async (req, res) => {
       const quantity = Number(item.quantity);
       const unitCost = Number(item.unit_cost);
       const lineTotal = quantity * unitCost;
-      totalAmount += lineTotal;
+      itemsTotal += lineTotal;
       lockedProducts.push({ id: products[0].id, quantity, unitCost, lineTotal });
     }
+    const totalAmount = Math.max(0, itemsTotal - discount + extraFee);
     if (totalAmount <= 0 || paidAmount > totalAmount) {
       await connection.rollback();
       return res.status(400).json({ success: false, message: 'کۆی کڕین دروست نییە یان پارەدان لە کۆی کڕین زیاترە' });
     }
+    if (paidAmount < totalAmount && supplierId === null) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'بۆ کڕینی قەرز هەڵبژاردنی کۆمپانیا پێویستە' });
+    }
 
     const [purchase] = await connection.query(
-      'INSERT INTO pos_purchases (supplier_id, total_amount, paid_amount, notes) VALUES (?, ?, ?, ?)',
-      [supplierId, totalAmount, paidAmount, req.body.notes || null]
+      `INSERT INTO pos_purchases (supplier_id, total_amount, paid_amount, discount, extra_fee, exchange_rate, photo_path, status, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+      [supplierId, totalAmount, paidAmount, discount, extraFee, exchangeRate, photoPath, req.body.notes || null]
     );
     for (const item of lockedProducts) {
       await connection.query(`
@@ -297,6 +364,296 @@ router.post('/purchases', async (req, res) => {
     }
     console.error('Error recording purchase:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی کڕین' });
+  } finally {
+    if (connection) connection.release();
+  }
+});
+
+router.put('/purchases/:id', async (req, res) => {
+  const purchaseId = Number(req.params.id);
+  const items = Array.isArray(req.body.items) ? req.body.items : [];
+  const supplierId = req.body.supplier_id ? Number(req.body.supplier_id) : null;
+  const paidAmount = Number(req.body.paid_amount || 0);
+  const discount = Number(req.body.discount || 0);
+  const extraFee = Number(req.body.extra_fee || 0);
+  const exchangeRate = Number(req.body.exchange_rate) > 0 ? Number(req.body.exchange_rate) : 150000;
+  const photoPath = req.body.photo_path !== undefined
+    ? (req.body.photo_path ? String(req.body.photo_path).trim().slice(0, 500) : null)
+    : undefined;
+
+  if (!isPositiveInteger(purchaseId)) {
+    return res.status(400).json({ success: false, message: 'ژمارەی پسوڵە دروست نییە' });
+  }
+  if (!items.length || items.some(item =>
+    !isPositiveInteger(item.product_id) ||
+    !isPositiveInteger(item.quantity) ||
+    !isValidAmount(item.unit_cost, true)
+  )) {
+    return res.status(400).json({ success: false, message: 'کاڵا، بڕ و نرخی کڕین دروست بنووسە' });
+  }
+  if ((supplierId !== null && !isPositiveInteger(supplierId)) || !isValidAmount(paidAmount, true) || !isValidAmount(discount, true) || !isValidAmount(extraFee, true)) {
+    return res.status(400).json({ success: false, message: 'کۆمپانیا و بڕی پارەدانی دروست هەڵبژێرە' });
+  }
+
+  let connection;
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [existingRows] = await connection.query(
+      'SELECT * FROM pos_purchases WHERE id = ? FOR UPDATE',
+      [purchaseId]
+    );
+    if (!existingRows.length) {
+      await connection.rollback();
+      return res.status(404).json({ success: false, message: 'پسوڵەی کڕین نەدۆزرایەوە' });
+    }
+    const existing = existingRows[0];
+    if (existing.status === 'cancelled') {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'ناتوانرێت وەسڵی هەڵوەشاوە دەستکاری بکرێت' });
+    }
+
+    if (supplierId !== null) {
+      const [suppliers] = await connection.query('SELECT id FROM suppliers WHERE id = ?', [supplierId]);
+      if (!suppliers.length) {
+        await connection.rollback();
+        return res.status(404).json({ success: false, message: 'کۆمپانیا نەدۆزرایەوە' });
+      }
+    }
+
+    const [oldItems] = await connection.query(
+      'SELECT product_id, quantity FROM pos_purchase_items WHERE purchase_id = ?',
+      [purchaseId]
+    );
+
+    const deltaByProduct = {};
+    oldItems.forEach(oi => {
+      deltaByProduct[oi.product_id] = (deltaByProduct[oi.product_id] || 0) - Number(oi.quantity || 0);
+    });
+
+    let itemsTotal = 0;
+    const newItems = [];
+    for (const item of items) {
+      const pid = Number(item.product_id);
+      const qty = Number(item.quantity);
+      const unitCost = Number(item.unit_cost);
+      const lineTotal = qty * unitCost;
+      itemsTotal += lineTotal;
+      deltaByProduct[pid] = (deltaByProduct[pid] || 0) + qty;
+      newItems.push({ product_id: pid, quantity: qty, unit_cost: unitCost, total_cost: lineTotal });
+    }
+
+    const totalAmount = Math.max(0, itemsTotal - discount + extraFee);
+    if (totalAmount <= 0 || paidAmount > totalAmount) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'کۆی کڕین دروست نییە یان پارەدان لە کۆی کڕین زیاترە' });
+    }
+    if (paidAmount < totalAmount && supplierId === null) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'بۆ کڕینی قەرز هەڵبژاردنی کۆمپانیا پێویستە' });
+    }
+
+    const allPids = Object.keys(deltaByProduct).map(Number).filter(Boolean);
+    for (const pid of allPids) {
+      const [prods] = await connection.query('SELECT id, name, quantity FROM products WHERE id = ? FOR UPDATE', [pid]);
+      if (!prods.length) {
+        await connection.rollback();
+        return res.status(404).json({ success: false, message: 'یەکێک لە کاڵاکان نەدۆزرایەوە' });
+      }
+      const nextQty = Number(prods[0].quantity) + Number(deltaByProduct[pid]);
+      if (nextQty < 0) {
+        await connection.rollback();
+        return res.status(400).json({
+          success: false,
+          message: `ناتوانرێت دەستکاری بکرێت چونکە ستۆکی "${prods[0].name}" دەچێتە ژێر سفر`
+        });
+      }
+    }
+
+    for (const pid of allPids) {
+      const delta = Number(deltaByProduct[pid]);
+      if (delta !== 0) {
+        await connection.query('UPDATE products SET quantity = quantity + ? WHERE id = ?', [delta, pid]);
+      }
+    }
+    for (const ni of newItems) {
+      await connection.query('UPDATE products SET buy_price_iqd = ? WHERE id = ?', [ni.unit_cost, ni.product_id]);
+    }
+
+    await connection.query('DELETE FROM pos_purchase_items WHERE purchase_id = ?', [purchaseId]);
+    for (const ni of newItems) {
+      await connection.query(
+        'INSERT INTO pos_purchase_items (purchase_id, product_id, quantity, unit_cost, total_cost) VALUES (?, ?, ?, ?, ?)',
+        [purchaseId, ni.product_id, ni.quantity, ni.unit_cost, ni.total_cost]
+      );
+    }
+
+    const nextPhoto = photoPath !== undefined ? photoPath : existing.photo_path;
+    await connection.query(
+      `UPDATE pos_purchases
+       SET supplier_id = ?, total_amount = ?, paid_amount = ?, discount = ?, extra_fee = ?, exchange_rate = ?, photo_path = ?, notes = ?
+       WHERE id = ?`,
+      [supplierId, totalAmount, paidAmount, discount, extraFee, exchangeRate, nextPhoto, req.body.notes ?? existing.notes, purchaseId]
+    );
+
+    await connection.commit();
+    res.json({ success: true, message: 'وەسڵی کڕین نوێکرایەوە', data: { id: purchaseId, total_amount: totalAmount } });
+  } catch (err) {
+    if (connection) {
+      try { await connection.rollback(); } catch (e) {}
+    }
+    console.error('Error updating purchase:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە نوێکردنەوەی وەسڵی کڕین' });
+  } finally {
+    if (connection) connection.release();
+  }
+});
+
+router.patch('/purchases/:id/supplier', async (req, res) => {
+  const purchaseId = Number(req.params.id);
+  const supplierId = Number(req.body?.supplier_id);
+  if (!isPositiveInteger(purchaseId) || !isPositiveInteger(supplierId)) {
+    return res.status(400).json({ success: false, message: 'ژمارەی وەسڵ و کۆمپانیا دروست بنووسە' });
+  }
+  try {
+    const [suppliers] = await db.query('SELECT id, name FROM suppliers WHERE id = ?', [supplierId]);
+    if (!suppliers.length) {
+      return res.status(404).json({ success: false, message: 'کۆمپانیا نەدۆزرایەوە' });
+    }
+    const [rows] = await db.query('SELECT id, status FROM pos_purchases WHERE id = ?', [purchaseId]);
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'پسوڵەی کڕین نەدۆزرایەوە' });
+    }
+    await db.query('UPDATE pos_purchases SET supplier_id = ? WHERE id = ?', [supplierId, purchaseId]);
+    res.json({ success: true, message: 'کۆمپانیا بۆ وەسڵ دیاریکرا', data: { id: purchaseId, supplier_id: supplierId, supplier_name: suppliers[0].name } });
+  } catch (err) {
+    console.error('Error assigning supplier to purchase:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە دیاریکردنی کۆمپانیا' });
+  }
+});
+
+router.post('/purchases/:id/pay', async (req, res) => {
+  const purchaseId = Number(req.params.id);
+  const amount = Number(req.body?.amount);
+  const notes = req.body?.notes ? String(req.body.notes).trim().slice(0, 500) : null;
+  if (!isPositiveInteger(purchaseId) || !isValidAmount(amount)) {
+    return res.status(400).json({ success: false, message: 'بڕی پارەدان دروست نییە' });
+  }
+
+  let connection;
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [rows] = await connection.query('SELECT * FROM pos_purchases WHERE id = ? FOR UPDATE', [purchaseId]);
+    if (!rows.length) {
+      await connection.rollback();
+      return res.status(404).json({ success: false, message: 'پسوڵەی کڕین نەدۆزرایەوە' });
+    }
+    const purchase = rows[0];
+    if (purchase.status === 'cancelled') {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'ناتوانرێت پارە بدرێت بە وەسڵی هەڵوەشاوە' });
+    }
+    if (!purchase.supplier_id) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'سەرەتا کۆمپانیا بۆ ئەم وەسڵە دیاری بکە' });
+    }
+
+    const remaining = Math.max(0, Number(purchase.total_amount) - Number(purchase.paid_amount));
+    if (remaining <= 0) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'ئەم وەسڵە بە تەواوی پارەی دراوە' });
+    }
+    if (amount > remaining) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        message: `بڕی پارەدان (${amount.toLocaleString()}) لە قەرزی ماوە (${remaining.toLocaleString()}) زیاترە`
+      });
+    }
+
+    const [payRes] = await connection.query(
+      'INSERT INTO supplier_payments (supplier_id, purchase_id, amount, notes) VALUES (?, ?, ?, ?)',
+      [purchase.supplier_id, purchaseId, amount, notes || `پارەدانی وەسڵی #PUR-${purchaseId}`]
+    );
+    const newPaid = Number(purchase.paid_amount) + amount;
+    await connection.query('UPDATE pos_purchases SET paid_amount = ? WHERE id = ?', [newPaid, purchaseId]);
+
+    await connection.commit();
+    res.status(201).json({
+      success: true,
+      message: 'پارەدان بە سەرکەوتوویی تۆمارکرا',
+      data: { payment_id: payRes.insertId, paid_amount: newPaid, remaining: Math.max(0, Number(purchase.total_amount) - newPaid) }
+    });
+  } catch (err) {
+    if (connection) {
+      try { await connection.rollback(); } catch (e) {}
+    }
+    console.error('Error paying purchase invoice:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی پارەدان' });
+  } finally {
+    if (connection) connection.release();
+  }
+});
+
+router.delete('/purchases/:id', async (req, res) => {
+  const purchaseId = Number(req.params.id);
+  if (!isPositiveInteger(purchaseId)) {
+    return res.status(400).json({ success: false, message: 'ژمارەی پسوڵە دروست نییە' });
+  }
+
+  let connection;
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [rows] = await connection.query('SELECT * FROM pos_purchases WHERE id = ? FOR UPDATE', [purchaseId]);
+    if (!rows.length) {
+      await connection.rollback();
+      return res.status(404).json({ success: false, message: 'پسوڵەی کڕین نەدۆزرایەوە' });
+    }
+    const purchase = rows[0];
+    if (purchase.status === 'cancelled') {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: 'ئەم وەسڵە پێشتر هەڵوەشاوەتەوە' });
+    }
+
+    const [items] = await connection.query(
+      'SELECT product_id, quantity FROM pos_purchase_items WHERE purchase_id = ?',
+      [purchaseId]
+    );
+    for (const item of items) {
+      const [prods] = await connection.query('SELECT id, name, quantity FROM products WHERE id = ? FOR UPDATE', [item.product_id]);
+      if (prods.length) {
+        const nextQty = Number(prods[0].quantity) - Number(item.quantity);
+        if (nextQty < 0) {
+          await connection.rollback();
+          return res.status(400).json({
+            success: false,
+            message: `ناتوانرێت هەڵبوەشێنرێتەوە چونکە ستۆکی "${prods[0].name}" دەچێتە ژێر سفر`
+          });
+        }
+      }
+    }
+
+    for (const item of items) {
+      await connection.query('UPDATE products SET quantity = quantity - ? WHERE id = ?', [item.quantity, item.product_id]);
+    }
+    await connection.query(
+      "UPDATE pos_purchases SET status = 'cancelled', cancelled_at = NOW() WHERE id = ?",
+      [purchaseId]
+    );
+
+    await connection.commit();
+    res.json({ success: true, message: 'وەسڵی کڕین هەڵوەشایەوە و مێژووەکەی پارێزرا' });
+  } catch (err) {
+    if (connection) {
+      try { await connection.rollback(); } catch (e) {}
+    }
+    console.error('Error cancelling purchase:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هەڵوەشاندنەوەی وەسڵی کڕین' });
   } finally {
     if (connection) connection.release();
   }
@@ -426,7 +783,7 @@ router.get('/cash-summary', async (req, res) => {
       db.query(`SELECT COALESCE(SUM(s.total_price),0) AS total, COALESCE(SUM(s.paid_amount),0) AS received FROM sales s WHERE 1=1 ${salesFilter}`, salesParams),
       db.query(`SELECT COALESCE(SUM(cp.amount),0) AS total FROM customer_payments cp WHERE 1=1 ${paymentFilter}`, paymentParams),
       db.query(`SELECT COALESCE(SUM(sp.amount),0) AS total FROM supplier_payments sp WHERE 1=1 ${supplierPaymentFilter}`, supplierPaymentParams),
-      db.query(`SELECT COALESCE(SUM(p.paid_amount),0) AS total FROM pos_purchases p WHERE 1=1 ${purchaseFilter}`, purchaseParams),
+      db.query(`SELECT COALESCE(SUM(p.paid_amount),0) AS total FROM pos_purchases p WHERE COALESCE(p.status,'active') != 'cancelled' ${purchaseFilter}`, purchaseParams),
       db.query(`SELECT COALESCE(SUM(e.amount),0) AS total FROM pos_expenses e WHERE 1=1 ${expenseFilter}`, expenseParams),
       db.query(`SELECT COALESCE(SUM(r.refund_amount),0) AS total FROM sales_returns r WHERE 1=1 ${returnFilter}`, returnParams)
     ]);
@@ -490,7 +847,7 @@ router.get('/daily-closing', async (req, res) => {
         [targetDate]
       ),
       db.query(
-        `SELECT COALESCE(SUM(p.paid_amount), 0) AS total FROM pos_purchases p WHERE DATE(p.purchased_at) = ?`,
+        `SELECT COALESCE(SUM(p.paid_amount), 0) AS total FROM pos_purchases p WHERE COALESCE(p.status,'active') != 'cancelled' AND DATE(p.purchased_at) = ?`,
         [targetDate]
       ),
       db.query(
