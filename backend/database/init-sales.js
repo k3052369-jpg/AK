@@ -41,6 +41,7 @@ async function initSalesTable() {
     await ensureColumn(connection, 'sales', 'qr_code', 'VARCHAR(255) NULL');
     await ensureColumn(connection, 'sales', 'photo', 'LONGTEXT NULL');
     await ensureColumn(connection, 'sales', 'discount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+    await ensureColumn(connection, 'sales', 'buy_price_iqd', 'DECIMAL(15,2) NULL');
     await connection.query(`
       ALTER TABLE sales
       MODIFY COLUMN total_price DECIMAL(10,2) AS (GREATEST(0, (quantity * unit_price) - discount)) STORED

@@ -41,18 +41,92 @@ router.get('/expiring-products', async (req, res) => {
   }
   try {
     const [rows] = await db.query(`
-      SELECT p.id, p.name, p.barcode, p.quantity, p.expiry_date,
-             DATEDIFF(p.expiry_date, CURDATE()) AS days_remaining
+      SELECT p.id, p.name, p.barcode, p.part_number, p.location, p.quantity,
+             DATE_FORMAT(p.expiry_date, '%Y-%m-%d') AS expiry_date,
+             DATEDIFF(p.expiry_date, DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', '+03:00'))) AS days_remaining
       FROM products p
       WHERE p.is_active = 1
+        AND p.quantity > 0
         AND p.expiry_date IS NOT NULL
-        AND p.expiry_date <= DATE_ADD(CURDATE(), INTERVAL ${requestedDays} DAY)
+        AND (
+          p.expiry_date < DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', '+03:00'))
+          OR p.expiry_date <= DATE_ADD(DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', '+03:00')), INTERVAL ? DAY)
+        )
       ORDER BY p.expiry_date ASC, p.name ASC
-    `);
+    `, [requestedDays]);
     res.json({ success: true, data: rows });
   } catch (err) {
     console.error('Error fetching expiring products:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە هێنانی کاڵا بەسەرچووەکان' });
+  }
+});
+
+router.get('/expiring-products/history', async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT id, product_id, product_name, quantity,
+             DATE_FORMAT(expiry_date, '%Y-%m-%d') AS expiry_date,
+             reason, removed_by,
+             DATE_FORMAT(created_at, '%Y-%m-%d %H:%i') AS created_at
+      FROM expiry_removals
+      ORDER BY id DESC
+      LIMIT 200
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('Error fetching expiry removal history:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هێنانی مێژووی بەسەرچووەکان' });
+  }
+});
+
+router.post('/expiring-products/:id/remove', async (req, res) => {
+  const productId = Number(req.params.id);
+  const qty = Number(req.body?.quantity);
+  const reason = String(req.body?.reason || '').trim().slice(0, 500);
+  const removedBy = String(req.body?.removed_by || 'Admin').trim().slice(0, 150) || 'Admin';
+
+  if (!isPositiveInteger(productId) || !isPositiveInteger(qty)) {
+    return res.status(400).json({ success: false, message: 'کاڵا و بڕی دەرهێنان دروست بنووسە' });
+  }
+  if (!reason) {
+    return res.status(400).json({ success: false, message: 'تکایە هۆکاری دەرهێنان بنووسە' });
+  }
+
+  let connection;
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [rows] = await connection.query(
+      'SELECT id, name, quantity, DATE_FORMAT(expiry_date, "%Y-%m-%d") AS expiry_date FROM products WHERE id = ? AND is_active = 1 FOR UPDATE',
+      [productId]
+    );
+    if (!rows.length) {
+      await connection.rollback();
+      return res.status(404).json({ success: false, message: 'بەرهەم نەدۆزرایەوە' });
+    }
+    const prod = rows[0];
+    if (qty > Number(prod.quantity)) {
+      await connection.rollback();
+      return res.status(400).json({ success: false, message: `بڕی داواکراو لە ستۆکی ئێستا (${prod.quantity}) زیاترە` });
+    }
+
+    await connection.query('UPDATE products SET quantity = quantity - ? WHERE id = ?', [qty, productId]);
+    await connection.query(
+      'INSERT INTO expiry_removals (product_id, product_name, quantity, expiry_date, reason, removed_by) VALUES (?, ?, ?, ?, ?, ?)',
+      [productId, prod.name, qty, prod.expiry_date || null, reason, removedBy]
+    );
+
+    await connection.commit();
+    res.json({ success: true, message: 'کاڵای بەسەرچوو لە ستۆک دەرهێنرا و مێژوو تۆمارکرا' });
+  } catch (err) {
+    if (connection) {
+      try { await connection.rollback(); } catch (e) {}
+    }
+    console.error('Error removing expired product:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە دەرهێنانی کاڵای بەسەرچوو' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
@@ -261,6 +335,28 @@ router.post('/purchases/upload-photo', async (req, res) => {
   }
 });
 
+router.get('/purchase-items', async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT pi.id, pi.purchase_id, pi.product_id, pi.quantity, pi.unit_cost, pi.total_cost,
+             p.supplier_id, COALESCE(p.status, 'active') AS status,
+             p.purchased_at, DATE_FORMAT(p.purchased_at, '%Y-%m-%d') AS purchase_date,
+             COALESCE(p.exchange_rate, 150000) AS exchange_rate,
+             s.name AS supplier_name,
+             pr.name AS product_name, pr.part_number, pr.barcode
+      FROM pos_purchase_items pi
+      INNER JOIN pos_purchases p ON p.id = pi.purchase_id
+      LEFT JOIN suppliers s ON s.id = p.supplier_id
+      LEFT JOIN products pr ON pr.id = pi.product_id
+      ORDER BY p.purchased_at DESC, pi.id DESC
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('Error fetching purchase items:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هێنانی وردەکاری کڕینەکان' });
+  }
+});
+
 router.get('/purchases', async (req, res) => {
   try {
     const [rows] = await db.query(`
@@ -382,9 +478,10 @@ router.post('/purchases', async (req, res) => {
       }
       const quantity = Number(item.quantity);
       const unitCost = Number(item.unit_cost);
+      const expiryDate = item.expiry_date ? String(item.expiry_date).slice(0, 10) : null;
       const lineTotal = quantity * unitCost;
       itemsTotal += lineTotal;
-      lockedProducts.push({ id: products[0].id, quantity, unitCost, lineTotal });
+      lockedProducts.push({ id: products[0].id, quantity, unitCost, lineTotal, expiryDate });
     }
     const totalAmount = Math.max(0, itemsTotal - discount + extraFee);
     if (totalAmount <= 0 || paidAmount > totalAmount) {
@@ -403,14 +500,15 @@ router.post('/purchases', async (req, res) => {
     );
     for (const item of lockedProducts) {
       await connection.query(`
-        INSERT INTO pos_purchase_items (purchase_id, product_id, quantity, unit_cost, total_cost)
-        VALUES (?, ?, ?, ?, ?)
-      `, [purchase.insertId, item.id, item.quantity, item.unitCost, item.lineTotal]);
+        INSERT INTO pos_purchase_items (purchase_id, product_id, quantity, unit_cost, total_cost, expiry_date)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `, [purchase.insertId, item.id, item.quantity, item.unitCost, item.lineTotal, item.expiryDate]);
       await connection.query(`
         UPDATE products
-        SET quantity = quantity + ?, buy_price_iqd = ?
+        SET quantity = quantity + ?, buy_price_iqd = ?,
+            expiry_date = COALESCE(?, expiry_date)
         WHERE id = ?
-      `, [item.quantity, item.unitCost, item.id]);
+      `, [item.quantity, item.unitCost, item.expiryDate, item.id]);
     }
 
     await connection.commit();
@@ -1102,6 +1200,114 @@ router.post('/stocktaking/approve', async (req, res) => {
     res.status(500).json({ success: false, message: 'هەڵە لە پەسەندکردنی جەردکردن' });
   } finally {
     if (connection) connection.release();
+  }
+});
+
+router.get('/installments', async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT id, customer_name, item_name, total_price, down_payment, paid_amount, months, monthly_amount,
+             DATE_FORMAT(start_date, '%Y-%m-%d') AS start_date, notes, created_at
+      FROM installment_contracts
+      ORDER BY id DESC
+      LIMIT 300
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('Error fetching installments:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هێنانی گرێبەستەکانی قیست' });
+  }
+});
+
+router.post('/installments', async (req, res) => {
+  const customerName = String(req.body?.customer_name || '').trim();
+  const itemName = String(req.body?.item_name || '').trim();
+  const totalPrice = Number(req.body?.total_price);
+  const downPayment = Number(req.body?.down_payment || 0);
+  const paidAmount = Number(req.body?.paid_amount || 0);
+  const months = Number(req.body?.months || 6);
+  const startDate = req.body?.start_date ? String(req.body.start_date).slice(0, 10) : null;
+  const notes = req.body?.notes ? String(req.body.notes).trim().slice(0, 500) : null;
+
+  if (!customerName || !itemName) {
+    return res.status(400).json({ success: false, message: 'ناوی کڕیار و کاڵا پێویستە' });
+  }
+  if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
+    return res.status(400).json({ success: false, message: 'کۆی نرخ دەبێت لە سفر زیاتر بێت' });
+  }
+  if (!Number.isFinite(downPayment) || downPayment < 0 || !Number.isFinite(paidAmount) || paidAmount < 0) {
+    return res.status(400).json({ success: false, message: 'پێشەکی و پارەدان نابێت سالب (نێگەتیڤ) بن' });
+  }
+  if (downPayment > totalPrice) {
+    return res.status(400).json({ success: false, message: 'پێشەکی نابێت لە کۆی نرخ زیاتر بێت' });
+  }
+  if (downPayment + paidAmount > totalPrice) {
+    return res.status(400).json({ success: false, message: 'کۆی پێشەکی و پارەدان نابێت لە کۆی نرخ زیاتر بێت' });
+  }
+  if (!Number.isInteger(months) || months < 1) {
+    return res.status(400).json({ success: false, message: 'ژمارەی مانگەکان دروست نییە' });
+  }
+
+  const monthlyAmount = Math.round((totalPrice - downPayment) / months);
+  try {
+    const [result] = await db.query(
+      `INSERT INTO installment_contracts
+        (customer_name, item_name, total_price, down_payment, paid_amount, months, monthly_amount, start_date, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [customerName, itemName, totalPrice, downPayment, paidAmount, months, monthlyAmount, startDate, notes]
+    );
+    const [rows] = await db.query('SELECT * FROM installment_contracts WHERE id = ?', [result.insertId]);
+    res.status(201).json({ success: true, message: 'گرێبەستی قیست تۆمارکرا', data: rows[0] });
+  } catch (err) {
+    console.error('Error creating installment:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی گرێبەستی قیست' });
+  }
+});
+
+router.put('/installments/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  const customerName = String(req.body?.customer_name || '').trim();
+  const itemName = String(req.body?.item_name || '').trim();
+  const totalPrice = Number(req.body?.total_price);
+  const downPayment = Number(req.body?.down_payment || 0);
+  const paidAmount = Number(req.body?.paid_amount || 0);
+  const months = Number(req.body?.months || 6);
+  const startDate = req.body?.start_date ? String(req.body.start_date).slice(0, 10) : null;
+  const notes = req.body?.notes ? String(req.body.notes).trim().slice(0, 500) : null;
+
+  if (!isPositiveInteger(id) || !customerName || !itemName) {
+    return res.status(400).json({ success: false, message: 'زانیاری گرێبەست دروست نییە' });
+  }
+  if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
+    return res.status(400).json({ success: false, message: 'کۆی نرخ دەبێت لە سفر زیاتر بێت' });
+  }
+  if (!Number.isFinite(downPayment) || downPayment < 0 || !Number.isFinite(paidAmount) || paidAmount < 0) {
+    return res.status(400).json({ success: false, message: 'پێشەکی و پارەدان نابێت سالب (نێگەتیڤ) بن' });
+  }
+  if (downPayment > totalPrice) {
+    return res.status(400).json({ success: false, message: 'پێشەکی نابێت لە کۆی نرخ زیاتر بێت' });
+  }
+  if (downPayment + paidAmount > totalPrice) {
+    return res.status(400).json({ success: false, message: 'کۆی پێشەکی و پارەدان نابێت لە کۆی نرخ زیاتر بێت' });
+  }
+  if (!Number.isInteger(months) || months < 1) {
+    return res.status(400).json({ success: false, message: 'ژمارەی مانگەکان دروست نییە' });
+  }
+
+  const monthlyAmount = Math.round((totalPrice - downPayment) / months);
+  try {
+    await db.query(
+      `UPDATE installment_contracts
+       SET customer_name = ?, item_name = ?, total_price = ?, down_payment = ?, paid_amount = ?,
+           months = ?, monthly_amount = ?, start_date = ?, notes = ?
+       WHERE id = ?`,
+      [customerName, itemName, totalPrice, downPayment, paidAmount, months, monthlyAmount, startDate, notes, id]
+    );
+    const [rows] = await db.query('SELECT * FROM installment_contracts WHERE id = ?', [id]);
+    res.json({ success: true, message: 'گرێبەستی قیست نوێکرایەوە', data: rows[0] });
+  } catch (err) {
+    console.error('Error updating installment:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە نوێکردنەوەی گرێبەستی قیست' });
   }
 });
 

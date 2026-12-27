@@ -113,29 +113,166 @@ async function loadCustomers() {
   }
 }
 
+let _cachedExpiringProducts = [];
+
 async function loadExpiringProducts() {
   const days = Number(document.getElementById('expiryAlertDays')?.value || 30);
   try {
     const result = await posApiCall(`/pos/expiring-products?days=${days}`);
-    const body = document.getElementById('expiringProductsTableBody');
-    if (!body) return;
-    const items = result.data || [];
-    body.innerHTML = items.length ? items.map(product => {
-      const daysRemaining = Number(product.days_remaining);
-      const status = daysRemaining < 0
-        ? `بەسەرچووە (${formatNumber(Math.abs(daysRemaining))} ڕۆژ)`
-        : daysRemaining === 0 ? 'ئەمڕۆ بەسەر دەچێت' : `${formatNumber(daysRemaining)} ڕۆژ ماوە`;
-      return `<tr>
-        <td><strong>${posEscape(product.name)}</strong></td>
-        <td>${posEscape(product.barcode || '-')}</td>
-        <td>${formatNumber(product.quantity)}</td>
-        <td>${posEscape(posDateOnly(product.expiry_date))}</td>
-        <td class="${daysRemaining <= 0 ? 'pos-debt' : ''}">${status}</td>
-      </tr>`;
-    }).join('') : '<tr><td colspan="5" class="pos-empty">لەو ماوەیەدا کاڵای بەسەرچوو نییە</td></tr>';
+    _cachedExpiringProducts = result.data || [];
+    renderExpiringProductsTable();
   } catch (err) {
     showToast(err.message || 'هەڵە لە هێنانی کاڵا بەسەرچووەکان', 'error');
   }
+}
+
+function renderExpiringProductsTable() {
+  const body = document.getElementById('expiringProductsTableBody');
+  if (!body) return;
+
+  const q = (document.getElementById('expirySearchInput')?.value || '').trim().toLowerCase();
+  const items = q
+    ? _cachedExpiringProducts.filter(p =>
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.barcode || '').toLowerCase().includes(q) ||
+        String(p.part_number || '').toLowerCase().includes(q)
+      )
+    : _cachedExpiringProducts;
+
+  if (!items.length) {
+    body.innerHTML = '<tr><td colspan="6" class="pos-empty">لەو ماوەیەدا کاڵای بەسەرچوو نییە</td></tr>';
+    return;
+  }
+
+  body.innerHTML = items.map(product => {
+    const daysRemaining = Number(product.days_remaining);
+    const isExpired = daysRemaining < 0;
+    const statusText = isExpired
+      ? `بەسەرچووە (${formatNumber(Math.abs(daysRemaining))} ڕۆژ)`
+      : (daysRemaining === 0 ? 'ئەمڕۆ بەسەر دەچێت' : `${formatNumber(daysRemaining)} ڕۆژ ماوە`);
+    const badgeClass = isExpired ? 'badge-danger' : 'badge-warning';
+
+    return `<tr>
+      <td><strong>${posEscape(product.name)}</strong></td>
+      <td class="tabular-nums">${posEscape(product.barcode || '-')}</td>
+      <td class="tabular-nums" style="font-weight:700">${formatNumber(product.quantity)}</td>
+      <td class="tabular-nums">${posEscape(posDateOnly(product.expiry_date))}</td>
+      <td><span class="badge ${badgeClass}">${posEscape(statusText)}</span></td>
+      <td>
+        <button type="button" class="btn btn-danger btn-sm" onclick="openRemoveExpiredModal(${Number(product.id)})">
+          <i data-lucide="trash-2"></i> <span>دەرهێنان لە ستۆک</span>
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openRemoveExpiredModal(productId) {
+  const p = _cachedExpiringProducts.find(x => Number(x.id) === Number(productId));
+  if (!p) return;
+  document.getElementById('expiryRemoveProdId').value = p.id;
+  document.getElementById('expiryRemoveProdName').textContent = `${p.name} (ستۆک: ${Number(p.quantity || 0)} • بەسەرچوون: ${posDateOnly(p.expiry_date)})`;
+  const qtyEl = document.getElementById('expiryRemoveQty');
+  if (qtyEl) {
+    qtyEl.max = Number(p.quantity) || 1;
+    qtyEl.value = Number(p.quantity) || 1;
+  }
+  document.getElementById('expiryRemoveReason').value = 'بەسەرچوونی ماوە';
+  openModal('expiryRemoveModal');
+}
+
+async function submitRemoveExpiredProduct(event) {
+  event.preventDefault();
+  const id = Number(document.getElementById('expiryRemoveProdId').value);
+  const quantity = Number(document.getElementById('expiryRemoveQty').value);
+  const reason = document.getElementById('expiryRemoveReason').value.trim();
+  if (!id || !quantity || quantity <= 0 || !reason) {
+    showToast('تکایە بڕ و هۆکار بنووسە', 'error');
+    return;
+  }
+  if (!confirm(`ئایا دڵنیایت لە دەرهێنانی ${quantity} دانە لە ستۆک؟`)) return;
+
+  let removedBy = 'Admin';
+  try {
+    const u = JSON.parse(localStorage.getItem('autopart_auth_user') || '{}');
+    removedBy = u.fullName || u.username || 'Admin';
+  } catch (e) {}
+
+  try {
+    const res = await posApiCall(`/pos/expiring-products/${id}/remove`, 'POST', {
+      quantity,
+      reason,
+      removed_by: removedBy
+    });
+    if (!res.success) throw new Error(res.message || 'هەڵە لە دەرهێنان');
+    showToast('✅ کاڵای بەسەرچوو لە ستۆک دەرهێنرا', 'success');
+    closeModal('expiryRemoveModal');
+    await loadExpiringProducts();
+    if (typeof loadDashboard === 'function') loadDashboard();
+  } catch (err) {
+    showToast(err.message || 'هەڵە لە دەرهێنان', 'error');
+  }
+}
+
+async function openExpiryHistoryModal() {
+  const tbody = document.getElementById('expiryHistoryBody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px">باردەکرێت...</td></tr>';
+  openModal('expiryHistoryModal');
+  try {
+    const res = await posApiCall('/pos/expiring-products/history');
+    const rows = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+    if (!tbody) return;
+    tbody.innerHTML = rows.length
+      ? rows.map(r => `
+        <tr>
+          <td class="tabular-nums">${posEscape(r.created_at || '-')}</td>
+          <td>${posEscape(r.removed_by || 'Admin')}</td>
+          <td><strong>${posEscape(r.product_name || '')}</strong></td>
+          <td class="tabular-nums">${Number(r.quantity) || 0}</td>
+          <td class="tabular-nums">${posEscape(r.expiry_date || '-')}</td>
+          <td>${posEscape(r.reason || '-')}</td>
+        </tr>
+      `).join('')
+      : '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--ds-muted)">هیچ مێژوویەک نییە</td></tr>';
+  } catch (e) {
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--ds-danger)">هەڵە لە هێنانی مێژوو</td></tr>';
+  }
+}
+
+function printExpiringProducts() {
+  const days = document.getElementById('expiryAlertDays')?.value || 30;
+  const q = (document.getElementById('expirySearchInput')?.value || '').trim().toLowerCase();
+  const items = q
+    ? _cachedExpiringProducts.filter(p => String(p.name || '').toLowerCase().includes(q) || String(p.barcode || '').toLowerCase().includes(q))
+    : _cachedExpiringProducts;
+  if (!items.length) {
+    showToast('هیچ داتایەک نییە بۆ چاپکردن', 'warning');
+    return;
+  }
+  const rowsHtml = items.map((p, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${posEscape(p.name)}</td>
+      <td>${posEscape(p.barcode || '-')}</td>
+      <td>${Number(p.quantity) || 0}</td>
+      <td>${posEscape(posDateOnly(p.expiry_date))}</td>
+      <td>${Number(p.days_remaining) < 0 ? `بەسەرچووە (${Math.abs(Number(p.days_remaining))} ڕۆژ)` : `${Number(p.days_remaining)} ڕۆژ ماوە`}</td>
+    </tr>
+  `).join('');
+  const html = `
+    <div class="a4-invoice" dir="rtl">
+      <div class="a4-invoice-header">
+        <div class="a4-invoice-company">Auto Part</div>
+        <div class="a4-invoice-title">ڕاپۆرتی کاڵای بەسەرچوو و نزیک (${days} ڕۆژ)</div>
+      </div>
+      <table class="a4-invoice-table">
+        <thead><tr><th>#</th><th>کاڵا</th><th>بارکۆد</th><th>بڕ</th><th>بەرواری بەسەرچوون</th><th>دۆخ</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+  if (typeof printA4HtmlBlock === 'function') printA4HtmlBlock(html);
+  else window.print();
 }
 
 async function createCustomer(event) {
@@ -232,6 +369,7 @@ async function addPurchaseItemRow() {
     </div>
     <div class="form-group"><label>بڕ</label><input class="purchase-quantity" type="number" min="1" value="1" required inputmode="numeric"></div>
     <div class="form-group"><label>نرخی کڕینی یەکە (IQD)</label><input class="purchase-unit-cost" type="number" min="0" step="0.01" value="0" required inputmode="decimal"></div>
+    <div class="form-group"><label>بەرواری بەسەرچوون (ئارەزوومەندانە)</label><input class="purchase-expiry-date" type="date"></div>
     <button class="btn btn-danger btn-sm pos-remove-line" type="button" aria-label="سڕینەوەی ئەم کاڵایە" onclick="this.closest('.pos-line-row').remove()">✕</button>`;
   container.appendChild(row);
 }
@@ -335,7 +473,8 @@ async function recordPurchase(event) {
   const items = Array.from(document.querySelectorAll('#purchaseItems .pos-line-row')).map(row => ({
     product_id: Number(row.querySelector('.purchase-product').value),
     quantity: Number(row.querySelector('.purchase-quantity').value),
-    unit_cost: Number(row.querySelector('.purchase-unit-cost').value)
+    unit_cost: Number(row.querySelector('.purchase-unit-cost').value),
+    expiry_date: row.querySelector('.purchase-expiry-date')?.value || null
   }));
   const total = items.reduce((sum, item) => sum + item.quantity * item.unit_cost, 0);
   const paidAmount = Number(document.getElementById('purchasePaidAmount').value);

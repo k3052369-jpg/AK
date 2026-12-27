@@ -17,8 +17,10 @@ router.get('/', async (req, res) => {
     } = req.query;
 
     let query = `
-      SELECT s.id, s.quantity, s.unit_price, s.discount, s.total_price, s.paid_amount,
+      SELECT s.id, s.product_id, s.quantity, s.unit_price, s.discount, s.total_price, s.paid_amount,
              s.customer_id,
+             s.buy_price_iqd AS saved_buy_price_iqd,
+             COALESCE(s.buy_price_iqd, p.buy_price_iqd, 0) AS buy_price_iqd,
              s.stock_name, s.qr_code, s.photo,
              s.sale_date, s.customer_name, s.notes,
              p.name  AS product_name,
@@ -172,7 +174,7 @@ router.post('/', async (req, res) => {
 
     // Check stock
     const [productRows] = await conn.query(
-      'SELECT id, name, quantity FROM products WHERE id = ? AND is_active = 1 FOR UPDATE',
+      'SELECT id, name, quantity, COALESCE(buy_price_iqd, 0) AS buy_price_iqd FROM products WHERE id = ? AND is_active = 1 FOR UPDATE',
       [productId]
     );
 
@@ -192,10 +194,12 @@ router.post('/', async (req, res) => {
       });
     }
 
-    // Insert sale record
+    const snapshotBuyPrice = Number(product.buy_price_iqd) || 0;
+
+    // Insert sale record with buy_price_iqd snapshot
     const [result] = await conn.query(`
-      INSERT INTO sales (product_id, stock_name, qr_code, photo, quantity, unit_price, discount, customer_id, paid_amount, customer_name, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO sales (product_id, stock_name, qr_code, photo, quantity, unit_price, buy_price_iqd, discount, customer_id, paid_amount, customer_name, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       productId,
       cleanStockName || product.name,
@@ -203,6 +207,7 @@ router.post('/', async (req, res) => {
       cleanPhoto,
       saleQuantity,
       saleUnitPrice,
+      snapshotBuyPrice,
       saleDiscount,
       customerId,
       salePaid,

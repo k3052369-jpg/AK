@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap">
   <link rel="stylesheet" href="css/style.css?v=13">
-  <link rel="stylesheet" href="css/design-system.css?v=8">
+  <link rel="stylesheet" href="css/design-system.css?v=9">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -910,22 +910,34 @@
 
       <!-- POS modules -->
       <div id="page-expiry" class="page-section" style="display:none;">
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">⏳ کاڵای بەسەرچوو و نزیک لە بەسەرچوون</div>
-            <label class="pos-date-filters">ماوەی ئاگاداری
-              <select id="expiryAlertDays" onchange="loadExpiringProducts()">
-                <option value="7">٧ ڕۆژ</option>
+        <div class="pos-module-section">
+          <div class="pos-module-header">
+            <div class="pos-module-title"><i data-lucide="calendar-x"></i> <span>کاڵای بەسەرچوو و نزیک لە بەسەرچوون</span></div>
+            <div class="pos-module-actions">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openExpiryHistoryModal()"><i data-lucide="history"></i> <span>مێژووی دەرهێنان</span></button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printExpiringProducts()"><i data-lucide="printer"></i> <span>چاپکردن</span></button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadExpiringProducts()"><i data-lucide="refresh-cw"></i> <span>نوێکردنەوە</span></button>
+            </div>
+          </div>
+          <div class="pos-filter-bar">
+            <div class="pos-filter-group" style="flex:1;min-width:200px">
+              <label>گەڕان بە ناو یان بارکۆد:</label>
+              <input type="text" id="expirySearchInput" class="pos-filter-input" style="width:100%" placeholder="ناوی کاڵا یان بارکۆد..." oninput="renderExpiringProductsTable()">
+            </div>
+            <div class="pos-filter-group">
+              <label>ماوەی ئاگاداری (ڕۆژ):</label>
+              <select id="expiryAlertDays" class="pos-filter-input" onchange="loadExpiringProducts()">
                 <option value="30" selected>٣٠ ڕۆژ</option>
+                <option value="60">٦٠ ڕۆژ</option>
                 <option value="90">٩٠ ڕۆژ</option>
                 <option value="180">١٨٠ ڕۆژ</option>
               </select>
-            </label>
+            </div>
           </div>
-          <div class="table-container">
-            <table>
-              <thead><tr><th>کاڵا</th><th>بارکۆد</th><th>بڕ</th><th>بەرواری بەسەرچوون</th><th>ماوە</th></tr></thead>
-              <tbody id="expiringProductsTableBody"><tr><td colspan="5">داتاکان باردەکرێن...</td></tr></tbody>
+          <div class="table-container pos-table-wrap">
+            <table class="pos-table">
+              <thead><tr><th>کاڵا</th><th>بارکۆد</th><th>بڕ</th><th>بەرواری بەسەرچوون</th><th>دۆخ / ماوە</th><th>کردار</th></tr></thead>
+              <tbody id="expiringProductsTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1557,21 +1569,29 @@
       <div id="page-installment-dash" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>📒 داشبۆردی سیستەمی قیست (Installments)</span></div>
+            <div class="pos-module-title"><i data-lucide="calendar-clock"></i> <span>داشبۆردی سیستەمی قیست (Installments)</span></div>
             <div class="pos-module-actions">
-              <button class="btn btn-primary btn-sm" onclick="openAddInstallmentModal()">➕ گرێبەستی قیستی نوێ</button>
+              <button class="btn btn-secondary btn-sm" onclick="loadInstallmentDashboard()"><i data-lucide="refresh-cw"></i> <span>نوێکردنەوە</span></button>
+              <button class="btn btn-primary btn-sm" onclick="openAddInstallmentModal()"><i data-lucide="plus"></i> <span>گرێبەستی قیستی نوێ</span></button>
             </div>
           </div>
           <div class="pos-stats-strip">
-            <div class="pos-stat-box"><div class="stat-label">کۆی گرێبەستەکانی قیست</div><div class="stat-num" id="instTotalContracts">4</div></div>
-            <div class="pos-stat-box green"><div class="stat-label">کۆی بەهای قیستەکان</div><div class="stat-num" id="instTotalValue">24,500,000 د.ع</div></div>
-            <div class="pos-stat-box orange"><div class="stat-label">پارەی وەرگیراوی قیست</div><div class="stat-num" id="instTotalCollected">16,200,000 د.ع</div></div>
-            <div class="pos-stat-box red"><div class="stat-label">ماوە بۆ وەرگرتن</div><div class="stat-num" id="instTotalPending">8,300,000 د.ع</div></div>
+            <div class="pos-stat-box"><div class="stat-label">کۆی گرێبەستەکانی قیست</div><div class="stat-num tabular-nums" id="instTotalContracts">0</div></div>
+            <div class="pos-stat-box green"><div class="stat-label">کۆی بەهای قیستەکان</div><div class="stat-num tabular-nums" id="instTotalValue">0 د.ع</div></div>
+            <div class="pos-stat-box orange"><div class="stat-label">پارەی وەرگیراوی قیست</div><div class="stat-num tabular-nums" id="instTotalCollected">0 د.ع</div></div>
+            <div class="pos-stat-box red"><div class="stat-label">ماوە بۆ وەرگرتن</div><div class="stat-num tabular-nums" id="instTotalPending">0 د.ع</div></div>
           </div>
-          <div class="pos-table-wrap">
+          <div id="instInvalidAlertBox" class="ds-state ds-state-error" style="display:none;align-items:stretch;text-align:start;padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ds-danger)">
+              <i data-lucide="alert-triangle"></i>
+              <span>گرێبەستی نادروست دۆزرایەوە (تکایە دەستکارییان بکە):</span>
+            </div>
+            <div id="instInvalidList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+          </div>
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>ناوی کڕیار</th><th>کاڵا</th><th>کۆی نرخ</th><th>پێشەکی</th><th>مانگانە</th><th>ڕێژەی پارەدان</th><th>ماوە</th><th>کردار</th></tr></thead>
-              <tbody id="installmentContractsTableBody"><tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead><tr><th>ناوی کڕیار</th><th>کاڵا</th><th>کۆی نرخ</th><th>پێشەکی</th><th>پارەدانەکان</th><th>مانگانە</th><th>ڕێژەی پارەدان</th><th>ماوە</th><th>کردار</th></tr></thead>
+              <tbody id="installmentContractsTableBody"><tr><td colspan="9" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1581,13 +1601,32 @@
       <div id="page-installment-report" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>📈 ڕاپۆرتی گشتی قیستەکان</span></div>
-            <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپی ڕاپۆرتی قیست</button></div>
+            <div class="pos-module-title"><i data-lucide="trending-up"></i> <span>ڕاپۆرتی گشتی قیستەکان</span></div>
+            <div class="pos-module-actions">
+              <button class="btn btn-secondary btn-sm" onclick="loadInstallmentReport()"><i data-lucide="refresh-cw"></i> <span>نوێکردنەوە</span></button>
+              <button class="btn btn-primary btn-sm" onclick="printInstallmentReport()"><i data-lucide="printer"></i> <span>چاپی ڕاپۆرتی قیست</span></button>
+            </div>
           </div>
-          <div class="pos-table-wrap">
+          <div class="pos-filter-bar">
+            <div class="pos-filter-group">
+              <label>دۆخی گرێبەست:</label>
+              <select id="instReportStatusFilter" class="pos-filter-input" onchange="renderInstallmentReportTable()">
+                <option value="all">هەمووی</option>
+                <option value="active">چالاکە</option>
+                <option value="overdue">دواکەوتووە</option>
+                <option value="finished">تەواوبووە</option>
+              </select>
+            </div>
+            <div class="pos-filter-group" style="flex:1;min-width:200px">
+              <label>گەڕان بە ناوی کڕیار یان کاڵا:</label>
+              <input type="text" id="instReportSearch" class="pos-filter-input" style="width:100%" placeholder="ناوی کڕیار یان کاڵا..." oninput="renderInstallmentReportTable()">
+            </div>
+          </div>
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>کڕیار</th><th>کۆی گرێبەست</th><th>وەرگیراو</th><th>ماوە</th><th>قیستی داهاتوو</th><th>دۆخ</th></tr></thead>
-              <tbody id="installmentReportTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead><tr><th>کڕیار</th><th>کۆی گرێبەست</th><th>وەرگیراو</th><th>ماوە</th><th>قیستی داهاتوو</th><th>بەرواری قیستی داهاتوو</th><th>دۆخ</th></tr></thead>
+              <tbody id="installmentReportTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
+              <tfoot id="installmentReportTableFoot"></tfoot>
             </table>
           </div>
         </div>
@@ -1597,32 +1636,33 @@
       <div id="page-safe" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>🏦 قاسەی سەرەکی و سندوقی پارە (Safe & Cash Drawer)</span></div>
+            <div class="pos-module-title"><i data-lucide="vault"></i> <span>قاسەی سەرەکی و سندوقی پارە (Safe & Cash Drawer)</span></div>
             <div class="pos-module-actions">
-              <button class="btn btn-primary btn-sm" onclick="openSafeTransferModal('in')">➕ داخڵکردنی کاش بۆ قاسە</button>
-              <button class="btn btn-outline btn-sm" onclick="openSafeTransferModal('out')">➖ ڕاکێشانی کاش لە قاسە</button>
+              <button class="btn btn-secondary btn-sm" onclick="loadSafePage()"><i data-lucide="refresh-cw"></i> <span>نوێکردنەوە</span></button>
+              <button class="btn btn-primary btn-sm" onclick="openSafeTransferModal('in')"><i data-lucide="plus"></i> <span>داخڵکردنی کاش بۆ قاسە</span></button>
+              <button class="btn btn-danger btn-sm" onclick="openSafeTransferModal('out')"><i data-lucide="minus"></i> <span>ڕاکێشانی کاش لە قاسە</span></button>
             </div>
           </div>
           <div class="safe-balance-cards">
             <div class="safe-balance-card iqd">
-              <div style="font-weight:700;color:#1e40af">کۆی پارەی ناو قاسە بە دینار (IQD)</div>
-              <span class="val" id="safeViewBalanceIqd" style="color:#1e3a8a">0 د.ع</span>
+              <div class="safe-card-heading">کۆی پارەی ناو قاسە بە دینار (IQD)</div>
+              <span class="val tabular-nums" id="safeViewBalanceIqd">0 د.ع</span>
             </div>
             <div class="safe-balance-card usd">
-              <div style="font-weight:700;color:#166534">کۆی پارەی ناو قاسە بە دۆلار (USD)</div>
-              <span class="val" id="safeViewBalanceUsd" style="color:#15803d">$ 0.00</span>
+              <div class="safe-card-heading">کۆی پارەی ناو قاسە بە دۆلار (USD)</div>
+              <span class="val tabular-nums" id="safeViewBalanceUsd">$ 0.00</span>
             </div>
           </div>
           <div class="pos-stats-strip">
-            <div class="pos-stat-box green"><div class="stat-label">داهاتی ئەمڕۆ (فرۆشتن + قەرز)</div><div class="stat-num" id="safeTodayInflow">0 د.ع</div></div>
-            <div class="pos-stat-box red"><div class="stat-label">دەرچوونی ئەمڕۆ (مەسروف + کۆمپانیا)</div><div class="stat-num" id="safeTodayOutflow">0 د.ع</div></div>
-            <div class="pos-stat-box"><div class="stat-label">سافی ڕۆژانە</div><div class="stat-num" id="safeTodayNet">0 د.ع</div></div>
+            <div class="pos-stat-box green"><div class="stat-label">داهاتی ئەمڕۆ (فرۆشتن + قەرز + قیست)</div><div class="stat-num tabular-nums" id="safeTodayInflow">0 د.ع</div></div>
+            <div class="pos-stat-box red"><div class="stat-label">دەرچوونی ئەمڕۆ (مەسروف + کۆمپانیا)</div><div class="stat-num tabular-nums" id="safeTodayOutflow">0 د.ع</div></div>
+            <div class="pos-stat-box"><div class="stat-label">سافی ڕۆژانە</div><div class="stat-num tabular-nums" id="safeTodayNet">0 د.ع</div></div>
           </div>
-          <h4 style="margin:16px 0 10px 0;color:#334155">📜 بزوتنەوەی پارەی ناو قاسە</h4>
-          <div class="pos-table-wrap">
+          <h4 class="ds-card-subtitle" style="margin-top:6px"><i data-lucide="history"></i> <span>بزوتنەوەی پارەی ناو قاسە</span></h4>
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
               <thead><tr><th>بەروار و کات</th><th>جۆری کردار</th><th>بڕی دینار</th><th>بڕی دۆلار</th><th>دەستکاریکەر</th><th>تێبینی</th></tr></thead>
-              <tbody id="safeLedgerTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <tbody id="safeLedgerTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1632,21 +1672,56 @@
       <div id="page-profits" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>📊 قازانجەکان (داهات، تێچوو و قازانجی سافی)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-outline btn-sm" onclick="loadProfitsReport()">🔄 نوێکردنەوە</button></div>
+            <div class="pos-module-title"><i data-lucide="bar-chart-3"></i> <span>قازانجەکان (داهات، تێچوو و قازانجی سافی)</span></div>
+            <div class="pos-module-actions">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportProfitsToExcel()"><i data-lucide="file-spreadsheet"></i> <span>هەناردە بۆ Excel</span></button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printProfitsReport()"><i data-lucide="printer"></i> <span>چاپکردن</span></button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadProfitsReport()"><i data-lucide="refresh-cw"></i> <span>نوێکردنەوە</span></button>
+            </div>
           </div>
+
+          <div class="pos-filter-bar">
+            <div class="pos-filter-group">
+              <label>ماوەی خێرا:</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="ds-chip" onclick="setProfitsPreset('all')">هەمووی</button>
+                <button type="button" class="ds-chip" onclick="setProfitsPreset('today')">ئەمڕۆ</button>
+                <button type="button" class="ds-chip" onclick="setProfitsPreset('month')">ئەم مانگە</button>
+                <button type="button" class="ds-chip" onclick="setProfitsPreset('year')">ئەمساڵ</button>
+              </div>
+            </div>
+            <div class="pos-filter-group">
+              <label>لە:</label>
+              <input type="date" id="profitsDateFrom" class="pos-filter-input" onchange="renderProfitsReport()">
+            </div>
+            <div class="pos-filter-group">
+              <label>بۆ:</label>
+              <input type="date" id="profitsDateTo" class="pos-filter-input" onchange="renderProfitsReport()">
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setProfitsPreset('all')">پاککردنەوەی بەروار</button>
+          </div>
+
           <div class="pos-stats-strip">
-            <div class="pos-stat-box"><div class="stat-label">کۆی فرۆشراو (داهات)</div><div class="stat-num" id="profTotalRevenue">0 د.ع</div></div>
-            <div class="pos-stat-box"><div class="stat-label">تێچووی کڕینی کاڵا</div><div class="stat-num" id="profTotalCost">0 د.ع</div></div>
-            <div class="pos-stat-box green"><div class="stat-label">قازانجی گشتی کاڵا</div><div class="stat-num" id="profGrossProfit">0 د.ع</div></div>
-            <div class="pos-stat-box red"><div class="stat-label">کۆی مەسروفات</div><div class="stat-num" id="profTotalExpenses">0 د.ع</div></div>
-            <div class="pos-stat-box green"><div class="stat-label">قازانجی سافی (سود)</div><div class="stat-num" id="profNetProfit" style="font-size:22px;color:#16a34a">0 د.ع</div></div>
+            <div class="pos-stat-box"><div class="stat-label">کۆی فرۆشراو (داهات)</div><div class="stat-num tabular-nums" id="profTotalRevenue">0 د.ع</div></div>
+            <div class="pos-stat-box"><div class="stat-label">تێچووی کڕینی کاڵا</div><div class="stat-num tabular-nums" id="profTotalCost">0 د.ع</div></div>
+            <div class="pos-stat-box green"><div class="stat-label">قازانجی گشتی کاڵا</div><div class="stat-num tabular-nums" id="profGrossProfit">0 د.ع</div></div>
+            <div class="pos-stat-box red"><div class="stat-label">کۆی مەسروفات</div><div class="stat-num tabular-nums" id="profTotalExpenses">0 د.ع</div></div>
+            <div class="pos-stat-box" id="profNetProfitBox"><div class="stat-label" id="profNetProfitLabel">قازانجی سافی (سود)</div><div class="stat-num tabular-nums" id="profNetProfit" style="font-size:22px;">0 د.ع</div></div>
           </div>
-          <h4 style="margin:16px 0 10px 0;color:#334155">📦 قازانجی سەرجەم بەرهەمە فرۆشراوەکان</h4>
-          <div class="pos-table-wrap">
+
+          <div id="profSuspiciousBox" class="ds-state ds-state-error" style="display:none;align-items:stretch;text-align:start;padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ds-warning)">
+              <i data-lucide="alert-triangle"></i>
+              <span>ئاگاداری نرخی کڕینی گوماناوی (فرۆشتنە کۆنەکان خۆکارانە ناگۆڕدرێن):</span>
+            </div>
+            <div id="profSuspiciousList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+          </div>
+
+          <h4 class="ds-card-subtitle"><i data-lucide="package"></i> <span>قازانجی سەرجەم بەرهەمە فرۆشراوەکان</span></h4>
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>ناوی بەرهەم</th><th>دانەی فرۆشراو</th><th>نرخی کڕین</th><th>نرخی فرۆشتن</th><th>قازانجی یەک دانە</th><th>کۆی قازانج</th><th>ڕێژەی قازانج %</th></tr></thead>
-              <tbody id="profitsProductTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead><tr><th>ناوی بەرهەم</th><th>دانەی فرۆشراو</th><th>تێکڕای نرخی کڕین</th><th>تێکڕای نرخی فرۆشتن</th><th>قازانجی یەک دانە</th><th>کۆی قازانج</th><th>ڕێژەی قازانج %</th><th>کردار</th></tr></thead>
+              <tbody id="profitsProductTableBody"><tr><td colspan="8" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1656,16 +1731,48 @@
       <div id="page-low-stock" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><span>📉 کاڵا کەمبووەکان و تەواوبووەکان لە مەخزەن</span></div>
+            <div class="pos-module-title"><i data-lucide="trending-down"></i> <span>کاڵا کەمبووەکان و تەواوبووەکان لە مەخزەن</span></div>
             <div class="pos-module-actions">
-              <button class="btn btn-primary btn-sm" onclick="switchPage('purchases')">📥 کڕین و زیادکردنی ستۆک</button>
-              <button class="btn btn-outline btn-sm" onclick="loadLowStockItems()">🔄 نوێکردنەوە</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openLowStockSupplierOrderModal()"><i data-lucide="clipboard-list"></i> <span>لیستی داواکاری کڕین (بەپێی کۆمپانیا)</span></button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadLowStockItems()"><i data-lucide="refresh-cw"></i> <span>نوێکردنەوە</span></button>
             </div>
           </div>
-          <div class="pos-table-wrap">
+
+          <div class="pos-stats-strip">
+            <div class="pos-stat-box" style="cursor:pointer" onclick="setLowStockStatusFilter('all')"><div class="stat-label">هەمووی</div><div class="stat-num tabular-nums" id="lowStockCountAll">0</div></div>
+            <div class="pos-stat-box red" style="cursor:pointer" onclick="setLowStockStatusFilter('out')"><div class="stat-label">تەواوبووە (0)</div><div class="stat-num tabular-nums" id="lowStockCountOut">0</div></div>
+            <div class="pos-stat-box orange" style="cursor:pointer" onclick="setLowStockStatusFilter('low')"><div class="stat-label">لە کەمیدایە</div><div class="stat-num tabular-nums" id="lowStockCountLow">0</div></div>
+          </div>
+
+          <div class="pos-filter-bar">
+            <div class="pos-filter-group" style="flex:1;min-width:190px">
+              <label>گەڕان:</label>
+              <input type="text" id="lowStockSearchInput" class="pos-filter-input" style="width:100%" placeholder="ناو، کۆدی پارچە یان کۆمپانیا..." oninput="renderLowStockTable()">
+            </div>
+            <div class="pos-filter-group">
+              <label>جۆر:</label>
+              <select id="lowStockCategoryFilter" class="pos-filter-input" onchange="renderLowStockTable()">
+                <option value="all">هەموو جۆرەکان</option>
+              </select>
+            </div>
+            <div class="pos-filter-group">
+              <label>دۆخ:</label>
+              <select id="lowStockStatusFilter" class="pos-filter-input" onchange="renderLowStockTable()">
+                <option value="all">هەمووی</option>
+                <option value="out">تەواوبووە</option>
+                <option value="low">لە کەمیدایە</option>
+              </select>
+            </div>
+            <label class="ds-shelf-select-all">
+              <input type="checkbox" onchange="toggleSelectAllLowStock(this.checked)">
+              <span>دیاریکردنی هەموو</span>
+            </label>
+          </div>
+
+          <div class="table-container pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>ناوی بەرهەم</th><th>جۆر</th><th>کۆدی پارچە</th><th>شوێنی ڕەفە</th><th>ستۆکی ئێستا</th><th>کەمترین ستۆک</th><th>دۆخ</th><th>کردار</th></tr></thead>
-              <tbody id="lowStockTableBody"><tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <thead><tr><th style="width:36px"></th><th>ناوی بەرهەم</th><th>جۆر</th><th>کۆدی پارچە</th><th>ستۆکی ئێستا / کەمترین</th><th>دوایین کۆمپانیا</th><th>دوایین نرخی کڕین</th><th>پێشنیاری داواکاری</th><th>دۆخ</th><th>کردار</th></tr></thead>
+              <tbody id="lowStockTableBody"><tr><td colspan="10" style="text-align:center;padding:20px;">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1677,18 +1784,23 @@
           <div class="pos-module-header">
             <div class="pos-module-title"><span>🥧 جۆردی فرۆشراوەکان (کۆی گشتی دانە و نرخی فرۆشراو)</span></div>
             <div class="pos-module-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('today')">📅 ئەمڕۆ</button>
-              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('week')">🗓️ ئەم هەفتەیە</button>
-              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('last-week')">🗓️ هەفتەی پێشوو</button>
-              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('month')">🗓️ ئەم مانگە</button>
-              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" onclick="setSalesAuditRange('year')">🗓️ ئەم ساڵە</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" data-range="today" onclick="setSalesAuditRange('today')">📅 ئەمڕۆ</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" data-range="week" onclick="setSalesAuditRange('week')">🗓️ ئەم هەفتەیە</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" data-range="last-week" onclick="setSalesAuditRange('last-week')">🗓️ هەفتەی پێشوو</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" data-range="month" onclick="setSalesAuditRange('month')">🗓️ ئەم مانگە</button>
+              <button type="button" class="btn btn-outline btn-sm sales-audit-quick-btn" data-range="year" onclick="setSalesAuditRange('year')">🗓️ ئەم ساڵە</button>
               <label for="salesAuditDateFrom" style="font-size:12px">لە بەرواری</label>
-              <input type="date" id="salesAuditDateFrom" class="pos-filter-input" onchange="loadSalesAudit()">
+              <input type="date" id="salesAuditDateFrom" class="pos-filter-input" onchange="onSalesAuditDateChange()">
               <label for="salesAuditDateTo" style="font-size:12px">بۆ بەرواری</label>
-              <input type="date" id="salesAuditDateTo" class="pos-filter-input" onchange="loadSalesAudit()">
+              <input type="date" id="salesAuditDateTo" class="pos-filter-input" onchange="onSalesAuditDateChange()">
+              <input type="text" id="salesAuditSearch" class="pos-filter-input" placeholder="گەڕان بە ناو یان کۆد..." oninput="applySalesAuditFilters()" style="min-width:180px">
+              <select id="salesAuditCategoryFilter" class="pos-filter-input" onchange="applySalesAuditFilters()">
+                <option value="">هەموو پۆلەکان</option>
+              </select>
               <button type="button" class="btn btn-outline btn-sm" onclick="clearSalesAuditRange()">✖ پاککردنەوە</button>
-              <button class="btn btn-outline btn-sm" onclick="loadSalesAudit()">🔄 نوێکردنەوە</button>
-              <button class="btn btn-primary btn-sm" onclick="printSalesAuditReport()">🖨️ چاپکردنی جەردی فرۆشتن</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadSalesAudit()">🔄 نوێکردنەوە</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportSalesAuditToExcel()">📥 هەناردە بۆ Excel</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="printSalesAuditReport()">🖨️ چاپکردنی جەردی فرۆشتن</button>
             </div>
           </div>
           <div class="pos-stats-strip">
@@ -1703,7 +1815,7 @@
               <tbody id="salesAuditTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
             </table>
           </div>
-          <div class="sales-audit-chart-card">
+          <div class="sales-audit-chart-card" id="salesAuditChartCard">
             <div class="sales-audit-chart-header">
               <strong id="salesAuditChartTitle">📊 چارتی دانەی فرۆشراوی بەرهەمەکان</strong>
               <div class="sales-audit-chart-types">
@@ -1731,7 +1843,57 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>🏛️ کەشف حساب پارە (کاش و جوڵەی دراو)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپی کەشف حسابی پارە</button></div>
+            <div class="pos-module-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadCashStatement()">🔄 نوێکردنەوە</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="printCashStatementReport()">🖨️ چاپی کەشف حسابی پارە</button>
+            </div>
+          </div>
+          <div class="pos-stats-row" style="margin-bottom:14px">
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">باڵانسی سەرەتا (Opening)</span>
+              <span class="pos-stat-val" id="cashStmtOpeningIqd" style="color:#cbd5e1">0 د.ع</span>
+              <span class="pos-stat-sub" id="cashStmtOpeningUsd" style="color:#94a3b8">$ 0.00</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">کۆی هاتوو (+)</span>
+              <span class="pos-stat-val" id="cashStmtInIqd" style="color:#4ade80">+0 د.ع</span>
+              <span class="pos-stat-sub" id="cashStmtInUsd" style="color:#86efac">+$ 0.00</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">کۆی دەرچوو (-)</span>
+              <span class="pos-stat-val" id="cashStmtOutIqd" style="color:#f87171">-0 د.ع</span>
+              <span class="pos-stat-sub" id="cashStmtOutUsd" style="color:#fca5a5">-$ 0.00</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">باڵانسی کۆتایی (Closing)</span>
+              <span class="pos-stat-val" id="cashStmtClosingIqd" style="color:#38bdf8">0 د.ع</span>
+              <span class="pos-stat-sub" id="cashStmtClosingUsd" style="color:#fbbf24">$ 0.00</span>
+            </div>
+          </div>
+          <div class="pos-filter-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+            <div class="pos-filter-group"><label for="cashStmtDateFrom">لە بەرواری:</label><input type="date" id="cashStmtDateFrom" class="pos-filter-input" onchange="applyCashStatementFilters()"></div>
+            <div class="pos-filter-group"><label for="cashStmtDateTo">بۆ بەرواری:</label><input type="date" id="cashStmtDateTo" class="pos-filter-input" onchange="applyCashStatementFilters()"></div>
+            <div class="pos-filter-group"><label for="cashStmtTypeFilter">جۆری جوڵە:</label>
+              <select id="cashStmtTypeFilter" class="pos-filter-input" onchange="applyCashStatementFilters()">
+                <option value="">هەموو جۆرەکان</option>
+                <option value="sale">فرۆشتن (+)</option>
+                <option value="cust_pay">وەرگرتنەوەی قەرز (+)</option>
+                <option value="inst">پارەدانی قیست (+)</option>
+                <option value="transfer_in">داخڵکردنی کاش (+)</option>
+                <option value="transfer_out">ڕاکێشانی کاش (-)</option>
+                <option value="exp">مەسروفات (-)</option>
+                <option value="purch">کڕینی کاڵا (-)</option>
+                <option value="sup_pay">پارەدانی کۆمپانیا (-)</option>
+              </select>
+            </div>
+            <div class="pos-filter-group"><label for="cashStmtCurrencyFilter">دراو:</label>
+              <select id="cashStmtCurrencyFilter" class="pos-filter-input" onchange="applyCashStatementFilters()">
+                <option value="">هەردوو دراو (IQD + USD)</option>
+                <option value="IQD">دینار (IQD)</option>
+                <option value="USD">دۆلار ($)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearCashStatementFilters()">✖ پاککردنەوە</button>
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
@@ -1747,13 +1909,51 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>👤 کەشف حساب کریار (Customer Statement)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپی کەشف حسابی کڕیار</button></div>
+            <div class="pos-module-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" id="stmtReceivePayBtn" class="btn btn-success btn-sm" onclick="openStmtReceivePaymentModal()" disabled>💵 وەرگرتنی پارە</button>
+              <button type="button" id="stmtWhatsAppBtn" class="btn btn-outline btn-sm" onclick="sendCustomerStatementWhatsApp()" disabled>📲 ناردن بە واتسئەپ</button>
+              <button type="button" id="stmtPrintBtn" class="btn btn-primary btn-sm" onclick="printCustomerStatementReport()" disabled>🖨️ چاپی کەشف حسابی کڕیار</button>
+            </div>
           </div>
-          <div class="pos-filter-bar">
-            <div class="pos-filter-group"><label>کڕیار هەڵبژێرە:</label><select id="stmtCustomerSelect" class="pos-filter-input" style="min-width:240px" onchange="loadCustomerStatement()"><option value="">-- کڕیار هەڵبژێرە --</option></select></div>
-            <div id="stmtCustomerInfoWrap" style="margin-right:auto;display:flex;gap:14px;align-items:center">
+          <div class="pos-filter-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="pos-filter-group">
+              <label for="stmtCustomerSearch">گەڕان:</label>
+              <input type="text" id="stmtCustomerSearch" class="pos-filter-input" placeholder="ناو یان مۆبایل..." oninput="filterCustomerStatementDropdown()" style="min-width:180px">
+            </div>
+            <div class="pos-filter-group">
+              <label for="stmtCustomerSelect">کڕیار هەڵبژێرە:</label>
+              <select id="stmtCustomerSelect" class="pos-filter-input" style="min-width:240px" onchange="loadCustomerStatement()"><option value="">-- کڕیار هەڵبژێرە --</option></select>
+            </div>
+            <div class="pos-filter-group">
+              <label for="stmtDateFrom">لە بەرواری:</label>
+              <input type="date" id="stmtDateFrom" class="pos-filter-input" onchange="applyCustomerStatementFilters()">
+            </div>
+            <div class="pos-filter-group">
+              <label for="stmtDateTo">بۆ بەرواری:</label>
+              <input type="date" id="stmtDateTo" class="pos-filter-input" onchange="applyCustomerStatementFilters()">
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearCustomerStatementDateFilter()">✖ پاککردنەوە</button>
+            <div id="stmtCustomerInfoWrap" style="margin-right:auto;display:none;gap:14px;align-items:center">
               <div>ژ.مۆبایل: <strong id="stmtCustPhone">-</strong></div>
-              <div>قەرزی ئێستا: <strong id="stmtCustBalance" style="color:#dc2626;font-size:16px">0 د.ع</strong></div>
+              <div>قەرزی ئێستا: <strong id="stmtCustBalance" style="color:#f87171;font-size:16px">0 د.ع</strong></div>
+            </div>
+          </div>
+          <div class="pos-stats-row" id="stmtSummaryRow" style="display:none;margin:12px 0">
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">باڵانسی سەرەتا (Opening)</span>
+              <span class="pos-stat-val" id="stmtOpeningBal" style="color:#cbd5e1">0 د.ع</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">کۆی پسوڵە / قەرز (+)</span>
+              <span class="pos-stat-val" id="stmtTotalDebit" style="color:#60a5fa">+0 د.ع</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">کۆی پارەی دراو / گەڕاوە (-)</span>
+              <span class="pos-stat-val" id="stmtTotalCredit" style="color:#4ade80">-0 د.ع</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">باڵانسی کۆتایی (Closing)</span>
+              <span class="pos-stat-val" id="stmtClosingBal" style="color:#f87171">0 د.ع</span>
             </div>
           </div>
           <div class="pos-statement-print-header">
@@ -1762,7 +1962,7 @@
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>بەروار</th><th>جۆری پسوڵە</th><th>وەسف</th><th>کۆی پسوڵە (+)</th><th>پارەی دراو (-)</th><th>باڵانسی قەرز</th></tr></thead>
+              <thead><tr><th>بەروار</th><th>جۆری جوڵە</th><th>وەسف</th><th>کۆی پسوڵە (+)</th><th>پارەی دراو (-)</th><th>باڵانسی قەرز</th></tr></thead>
               <tbody id="customerStatementTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">تکایە کڕیارێک هەڵبژێرە</td></tr></tbody>
             </table>
           </div>
@@ -1774,15 +1974,60 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>🛒 کەشف حساب کرین (حیساباتی کڕین لەگەڵ کۆمپانیاکان)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپی کەشف حساب</button></div>
+            <div class="pos-module-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" id="stmtSupPayBtn" class="btn btn-success btn-sm" onclick="openStmtPaySupplierModal()" disabled>💵 پارەدان بە کۆمپانیا</button>
+              <button type="button" id="stmtSupPrintBtn" class="btn btn-primary btn-sm" onclick="printPurchaseStatementReport()" disabled>🖨️ چاپی کەشف حساب</button>
+            </div>
           </div>
-          <div class="pos-filter-bar">
-            <div class="pos-filter-group"><label>کۆمپانیا هەڵبژێرە:</label><select id="stmtSupplierSelect" class="pos-filter-input" style="min-width:240px" onchange="loadSupplierStatement()"><option value="">-- کۆمپانیا هەڵبژێرە --</option></select></div>
+          <div class="pos-filter-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="pos-filter-group">
+              <label for="stmtSupplierSearch">گەڕان:</label>
+              <input type="text" id="stmtSupplierSearch" class="pos-filter-input" placeholder="ناوی کۆمپانیا یان مۆبایل..." oninput="filterPurchaseStatementDropdown()" style="min-width:180px">
+            </div>
+            <div class="pos-filter-group">
+              <label for="stmtSupplierSelect">کۆمپانیا هەڵبژێرە:</label>
+              <select id="stmtSupplierSelect" class="pos-filter-input" style="min-width:240px" onchange="loadSupplierStatement()"><option value="">-- کۆمپانیا هەڵبژێرە --</option></select>
+            </div>
+            <div class="pos-filter-group">
+              <label for="stmtSupDateFrom">لە بەرواری:</label>
+              <input type="date" id="stmtSupDateFrom" class="pos-filter-input" onchange="applyPurchaseStatementFilters()">
+            </div>
+            <div class="pos-filter-group">
+              <label for="stmtSupDateTo">بۆ بەرواری:</label>
+              <input type="date" id="stmtSupDateTo" class="pos-filter-input" onchange="applyPurchaseStatementFilters()">
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearPurchaseStatementDateFilter()">✖ پاککردنەوە</button>
+            <div id="stmtSupInfoWrap" style="margin-right:auto;display:none;gap:14px;align-items:center">
+              <div>ژ.مۆبایل: <strong id="stmtSupPhone">-</strong></div>
+              <div>قەرزی ئێستا: <strong id="stmtSupBalance" style="color:#f87171;font-size:16px">0 د.ع</strong></div>
+            </div>
+          </div>
+          <div class="pos-stats-row" id="stmtSupSummaryRow" style="display:none;margin:12px 0">
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">باڵانسی سەرەتا (Opening)</span>
+              <span class="pos-stat-val" id="stmtSupOpeningIqd" style="color:#cbd5e1">0 د.ع</span>
+              <span class="pos-stat-sub" id="stmtSupOpeningUsd" style="color:#94a3b8">$ 0.00</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">کۆی کڕین (+)</span>
+              <span class="pos-stat-val" id="stmtSupInIqd" style="color:#60a5fa">+0 د.ع</span>
+              <span class="pos-stat-sub" id="stmtSupInUsd" style="color:#93c5fd">+$ 0.00</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">کۆی پارەدان / گەڕاوە (-)</span>
+              <span class="pos-stat-val" id="stmtSupOutIqd" style="color:#4ade80">-0 د.ع</span>
+              <span class="pos-stat-sub" id="stmtSupOutUsd" style="color:#86efac">-$ 0.00</span>
+            </div>
+            <div class="pos-stat-box">
+              <span class="pos-stat-label">باڵانسی کۆتایی (Closing)</span>
+              <span class="pos-stat-val" id="stmtSupClosingIqd" style="color:#f87171">0 د.ع</span>
+              <span class="pos-stat-sub" id="stmtSupClosingUsd" style="color:#fbbf24">$ 0.00</span>
+            </div>
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
-              <thead><tr><th>بەروار</th><th>وەسف</th><th>بڕی کڕدراو (+)</th><th>پارەی دراو بە کۆمپانیا (-)</th><th>قەرزی ماوە</th></tr></thead>
-              <tbody id="supplierStatementTableBody"><tr><td colspan="5" style="text-align:center;padding:20px;color:#64748b">تکایە کۆمپانیایەک هەڵبژێرە</td></tr></tbody>
+              <thead><tr><th>بەروار</th><th>جۆری جوڵە</th><th>وەسف</th><th>بڕی کڕدراو (+)</th><th>پارەی دراو (-)</th><th>قەرزی ماوە</th></tr></thead>
+              <tbody id="supplierStatementTableBody"><tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b">تکایە کۆمپانیایەک هەڵبژێرە</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1793,12 +2038,38 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>📊 جەردی کڕدراوەکان (کۆی گشتی کاڵای کڕدراو)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپی جەردی کڕین</button></div>
+            <div class="pos-module-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadPurchaseAudit()">🔄 نوێکردنەوە</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportPurchaseAuditToExcel()">📥 هەناردە بۆ Excel</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="printPurchaseAuditReport()">🖨️ چاپی جەردی کڕین</button>
+            </div>
+          </div>
+          <div class="pos-filter-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+            <div class="pos-filter-group">
+              <label for="purchaseAuditDateFrom">لە بەرواری:</label>
+              <input type="date" id="purchaseAuditDateFrom" class="pos-filter-input" onchange="applyPurchaseAuditFilters()">
+            </div>
+            <div class="pos-filter-group">
+              <label for="purchaseAuditDateTo">بۆ بەرواری:</label>
+              <input type="date" id="purchaseAuditDateTo" class="pos-filter-input" onchange="applyPurchaseAuditFilters()">
+            </div>
+            <div class="pos-filter-group">
+              <label for="purchaseAuditSupplierFilter">کۆمپانیا:</label>
+              <select id="purchaseAuditSupplierFilter" class="pos-filter-input" onchange="applyPurchaseAuditFilters()">
+                <option value="">هەموو کۆمپانیاکان</option>
+              </select>
+            </div>
+            <div class="pos-filter-group">
+              <label for="purchaseAuditSearch">گەڕان:</label>
+              <input type="text" id="purchaseAuditSearch" class="pos-filter-input" placeholder="ناوی بەرهەم یان کۆد..." oninput="applyPurchaseAuditFilters()" style="min-width:180px">
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearPurchaseAuditFilters()">✖ پاککردنەوە</button>
           </div>
           <div class="pos-table-wrap">
             <table class="pos-table">
               <thead><tr><th>ناوی بەرهەم</th><th>کۆدی پارچە</th><th>کۆی دانەی کڕدراو</th><th>کۆی تێچووی کڕین (IQD)</th><th>تێکڕای نرخی کڕین</th></tr></thead>
               <tbody id="purchaseAuditTableBody"><tr><td colspan="5" style="text-align:center;padding:20px;color:#64748b">داتاکان باردەکرێن...</td></tr></tbody>
+              <tfoot id="purchaseAuditTableFoot"></tfoot>
             </table>
           </div>
         </div>
@@ -1809,15 +2080,29 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><span>💰 ڕاپۆرتی گشتی دارایی و داهات (Financial Statement)</span></div>
-            <div class="pos-module-actions"><button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ چاپی ڕاپۆرت</button></div>
+            <div class="pos-module-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadMoneyReport()">🔄 نوێکردنەوە</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="printMoneyReport()">🖨️ چاپی ڕاپۆرت</button>
+            </div>
+          </div>
+          <div class="pos-filter-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+            <div class="pos-filter-group">
+              <label for="moneyReportDateFrom">لە بەرواری:</label>
+              <input type="date" id="moneyReportDateFrom" class="pos-filter-input" onchange="renderMoneyReport()">
+            </div>
+            <div class="pos-filter-group">
+              <label for="moneyReportDateTo">بۆ بەرواری:</label>
+              <input type="date" id="moneyReportDateTo" class="pos-filter-input" onchange="renderMoneyReport()">
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearMoneyReportFilters()">✖ پاککردنەوە</button>
           </div>
           <div style="max-width:650px;margin:0 auto;background:var(--bg);padding:20px;border-radius:10px;border:1px solid var(--border)">
             <h3 style="text-align:center;margin:0 0 16px 0;color:var(--primary)">پوختەی دارایی Auto Part</h3>
-            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0"><span>کۆی گشتی داهاتی فرۆشتن:</span><strong id="finReportSales" style="color:#16a34a">0 د.ع</strong></div>
-            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0"><span>تێچووی کڕینی کاڵای فرۆشراو (COGS):</span><strong id="finReportCost" style="color:#dc2626">0 د.ع</strong></div>
-            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0"><span>قازانجی بەر لە مەسروف (Gross Profit):</span><strong id="finReportGross" style="color:#2563eb">0 د.ع</strong></div>
-            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e8f0"><span>کۆی مەسروفاتی دوکان:</span><strong id="finReportExpenses" style="color:#dc2626">0 د.ع</strong></div>
-            <div style="display:flex;justify-content:space-between;padding:14px 0;border-top:2px solid #cbd5e1;font-size:18px"><span style="font-weight:800">قازانجی سافی کۆتایی (Net Income):</span><strong id="finReportNet" style="color:#16a34a;font-size:20px">0 د.ع</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)"><span>کۆی گشتی داهاتی فرۆشتن (دوای گەڕانەوە):</span><strong id="finReportSales" class="tabular-nums" style="color:#4ade80">0 د.ع</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)"><span>تێچووی کڕینی کاڵای فرۆشراو (COGS):</span><strong id="finReportCost" class="tabular-nums" style="color:#f87171">0 د.ع</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)"><span>قازانجی بەر لە مەسروف (Gross Profit):</span><strong id="finReportGross" class="tabular-nums" style="color:#60a5fa">0 د.ع</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)"><span>کۆی مەسروفاتی دوکان:</span><strong id="finReportExpenses" class="tabular-nums" style="color:#f87171">0 د.ع</strong></div>
+            <div style="display:flex;justify-content:space-between;padding:14px 0;border-top:2px solid var(--border);font-size:18px"><span id="finReportNetLabel" style="font-weight:800">قازانجی سافی کۆتایی (Net Income):</span><strong id="finReportNet" class="tabular-nums" style="color:#4ade80;font-size:20px">0 د.ع</strong></div>
           </div>
         </div>
       </div>
@@ -2565,8 +2850,8 @@
   <script src="js/vendor/xlsx.full.min.js"></script>
   <script src="js/app.js?v=9"></script>
   <script src="js/sales.js?v=4"></script>
-  <script src="js/pos.js?v=5"></script>
-  <script src="js/pos-launcher.js?v=19"></script>
+  <script src="js/pos.js?v=6"></script>
+  <script src="js/pos-launcher.js?v=31"></script>
   <script src="js/pos-sell.js?v=5"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>
@@ -2752,6 +3037,69 @@
     </div>
   </div>
 
+  <!-- Modal: Purchase Statement Pay Company -->
+  <div class="modal-overlay" id="stmtSupPayModal" onclick="if(event.target===this)closeModal('stmtSupPayModal')">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header">
+        <h3>💵 پارەدان بە کۆمپانیا</h3>
+        <button class="modal-close" onclick="closeModal('stmtSupPayModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:12px;font-size:14px">
+          کۆمپانیا: <strong id="stmtSupPayName">-</strong> |
+          قەرزی ماوە: <strong id="stmtSupPayDue" style="color:#f87171">0 د.ع</strong>
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label for="stmtSupPayCurrency">دراوی پارەدان:</label>
+          <select id="stmtSupPayCurrency" class="pos-filter-input" style="width:100%">
+            <option value="IQD">دینار (IQD)</option>
+            <option value="USD">دۆلار (USD)</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label for="stmtSupPayAmount">بڕی پارەی دراو:</label>
+          <input type="number" id="stmtSupPayAmount" class="pos-filter-input" style="width:100%;font-size:16px;font-weight:700" min="0.01" step="any" placeholder="بڕی پارە...">
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label for="stmtSupPayNotes">تێبینی:</label>
+          <input type="text" id="stmtSupPayNotes" class="pos-filter-input" style="width:100%" placeholder="دانەوەی قەرزی کۆمپانیا...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('stmtSupPayModal')">داخستن</button>
+        <button type="button" class="btn btn-success" onclick="submitStmtPaySupplier()">💾 تۆمارکردن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Customer Statement Receive Payment -->
+  <div class="modal-overlay" id="stmtReceivePaymentModal" onclick="if(event.target===this)closeModal('stmtReceivePaymentModal')">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header">
+        <h3>💵 وەرگرتنی پارە لە کڕیار</h3>
+        <button class="modal-close" onclick="closeModal('stmtReceivePaymentModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:12px;font-size:14px">
+          کڕیار: <strong id="stmtPayCustName">-</strong> |
+          قەرزی ماوە: <strong id="stmtPayCustDebt" style="color:#f87171">0 د.ع</strong>
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label for="stmtPayAmountIqd">بڕی پارەی وەرگیراو (دینار):</label>
+          <input type="number" id="stmtPayAmountIqd" class="pos-filter-input" style="width:100%;font-size:16px;font-weight:700" min="1" placeholder="بڕی پارە...">
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label for="stmtPayNotes">تێبینی:</label>
+          <input type="text" id="stmtPayNotes" class="pos-filter-input" style="width:100%" placeholder="دانەوەی قەرز...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('stmtReceivePaymentModal')">داخستن</button>
+        <button type="button" class="btn btn-success" onclick="submitStmtReceivePayment()">💾 تۆمارکردن</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Safe Cash In / Out -->
   <div class="modal-overlay" id="posSafeTransferModal" onclick="if(event.target===this)closeModal('posSafeTransferModal')">
     <div class="modal" style="max-width:440px">
@@ -2817,26 +3165,29 @@
     </div>
   </div>
 
-  <!-- Modal: Add Installment Contract -->
+  <!-- Modal: Add / Edit Installment Contract -->
   <div class="modal-overlay" id="posAddInstallmentModal" onclick="if(event.target===this)closeModal('posAddInstallmentModal')">
     <div class="modal" style="max-width:480px">
       <div class="modal-header">
-        <h3>➕ زیادکردنی گرێبەستی قیست</h3>
-        <button class="modal-close" onclick="closeModal('posAddInstallmentModal')">✕</button>
+        <h3 id="instModalTitle"><i data-lucide="plus-circle"></i> <span>زیادکردنی گرێبەستی قیست</span></h3>
+        <button class="modal-close" onclick="closeModal('posAddInstallmentModal')">&times;</button>
       </div>
       <div class="modal-body">
+        <input type="hidden" id="instEditId" value="">
         <div class="form-group" style="margin-bottom:10px"><label>ناوی کڕیار *</label><input type="text" id="instCustName" class="pos-filter-input" style="width:100%" placeholder="ناوی کڕیار..."></div>
-        <div class="form-group" style="margin-bottom:10px"><label>ژمارەی مۆبایل *</label><input type="text" id="instCustPhone" class="pos-filter-input" style="width:100%" placeholder="0750..."></div>
+        <div class="form-group" style="margin-bottom:10px"><label>ژمارەی مۆبایل</label><input type="text" id="instCustPhone" class="pos-filter-input" style="width:100%" placeholder="0750..."></div>
         <div class="form-group" style="margin-bottom:10px"><label>کاڵا / پارچە *</label><input type="text" id="instItemName" class="pos-filter-input" style="width:100%" placeholder="ناونیشانی کاڵاکە..."></div>
-        <div class="form-group" style="margin-bottom:10px"><label>کۆی گشتی نرخ (IQD) *</label><input type="number" id="instTotalPrice" class="pos-filter-input" style="width:100%" placeholder="بۆ نموونە: 1500000" oninput="calcMonthlyInstallment()"></div>
-        <div class="form-group" style="margin-bottom:10px"><label>پێشەکی (Down Payment)</label><input type="number" id="instDownPayment" class="pos-filter-input" style="width:100%" value="300000" oninput="calcMonthlyInstallment()"></div>
-        <div class="form-group" style="margin-bottom:10px"><label>ژمارەی مانگەکان (قیستەکان)</label><input type="number" id="instMonths" class="pos-filter-input" style="width:100%" value="6" min="1" max="60" oninput="calcMonthlyInstallment()"></div>
-        <div class="form-group" style="margin-bottom:10px"><label>بڕی قیستی مانگانە:</label><strong id="instMonthlyPreview" style="display:block;font-size:18px;color:#2563eb">200,000 د.ع</strong></div>
+        <div class="form-group" style="margin-bottom:10px"><label>کۆی گشتی نرخ (IQD) *</label><input type="number" id="instTotalPrice" class="pos-filter-input tabular-nums" style="width:100%" min="1" placeholder="بۆ نموونە: 1500000" oninput="calcMonthlyInstallment()"></div>
+        <div class="form-group" style="margin-bottom:10px"><label>پێشەکی (Down Payment)</label><input type="number" id="instDownPayment" class="pos-filter-input tabular-nums" style="width:100%" min="0" value="300000" oninput="calcMonthlyInstallment()"></div>
+        <div class="form-group" style="margin-bottom:10px"><label>پارەی وەرگیراوی قیستەکان (Payments)</label><input type="number" id="instPaidAmount" class="pos-filter-input tabular-nums" style="width:100%" min="0" value="0" oninput="calcMonthlyInstallment()"></div>
+        <div class="form-group" style="margin-bottom:10px"><label>ژمارەی مانگەکان (قیستەکان)</label><input type="number" id="instMonths" class="pos-filter-input tabular-nums" style="width:100%" value="6" min="1" max="60" oninput="calcMonthlyInstallment()"></div>
+        <div class="form-group" style="margin-bottom:10px"><label>بڕی قیستی مانگانە:</label><strong id="instMonthlyPreview" class="tabular-nums" style="display:block;font-size:18px;color:var(--ds-primary)">200,000 د.ع</strong></div>
+        <div id="instFormError" style="display:none;color:var(--ds-danger);font-weight:700;font-size:13px;margin-bottom:8px;"></div>
         <div class="form-group" style="margin-bottom:10px"><label>بەرواری یەکەم قیست</label><input type="date" id="instStartDate" class="pos-filter-input" style="width:100%"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeModal('posAddInstallmentModal')">پاشگەزبوونەوە</button>
-        <button class="btn btn-primary" onclick="submitInstallmentContract()">💾 پەسەندکردنی گرێبەست</button>
+        <button class="btn btn-secondary" onclick="closeModal('posAddInstallmentModal')">پاشگەزبوونەوە</button>
+        <button class="btn btn-primary" onclick="submitInstallmentContract()"><i data-lucide="save"></i> <span>پەسەندکردنی گرێبەست</span></button>
       </div>
     </div>
   </div>
@@ -3263,6 +3614,113 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeModal('stocktakingHistoryModal')">داخستن</button>
+      </div>
+    </div>
+  </div>
+  <!-- Installment Customer Payment History Modal -->
+  <div class="modal-overlay" id="instPaymentHistoryModal" dir="rtl">
+    <div class="modal">
+      <div class="modal-header">
+        <h2><i data-lucide="history"></i> <span id="instHistoryModalTitle">مێژووی پارەدانی قیست</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('instPaymentHistoryModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="instHistorySummary" class="ds-state" style="padding:12px;margin-bottom:12px;"></div>
+        <div class="table-container pos-table-wrap" style="max-height:320px">
+          <table class="pos-table">
+            <thead><tr><th>بەروار</th><th>جۆری پارەدان</th><th>بڕ (دینار)</th></tr></thead>
+            <tbody id="instHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('instPaymentHistoryModal')">داخستن</button>
+      </div>
+    </div>
+  </div>
+  <!-- Fix Product Buy Price Modal -->
+  <div class="modal-overlay" id="fixProductBuyPriceModal" dir="rtl">
+    <div class="modal">
+      <div class="modal-header">
+        <h2><i data-lucide="edit-3"></i> <span>چاککردنی نرخی کڕینی کاڵا</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('fixProductBuyPriceModal')">&times;</button>
+      </div>
+      <form onsubmit="submitFixProductBuyPrice(event)">
+        <div class="modal-body">
+          <input type="hidden" id="fixBuyProdId">
+          <p id="fixBuyProdName" style="font-weight:800;margin-bottom:10px"></p>
+          <div class="form-group">
+            <label for="fixBuyProdPrice">نرخی کڕینی دروست (IQD) *</label>
+            <input type="number" id="fixBuyProdPrice" class="tabular-nums" min="0" step="1" required style="width:100%">
+          </div>
+          <small style="display:block;margin-top:8px;color:var(--ds-muted)">تێبینی: ئەم گۆڕانکارییە تەنها بۆ فرۆشتنە نوێکانە و قازانجی فرۆشتنە کۆنەکان تێکناچێت.</small>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> <span>پاشەکەوتکردن</span></button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('fixProductBuyPriceModal')">پاشگەزبوونەوە</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Remove Expired Product From Stock Modal -->
+  <div class="modal-overlay" id="expiryRemoveModal" dir="rtl">
+    <div class="modal">
+      <div class="modal-header">
+        <h2><i data-lucide="trash-2"></i> <span>دەرهێنانی کاڵای بەسەرچوو لە ستۆک</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('expiryRemoveModal')">&times;</button>
+      </div>
+      <form onsubmit="submitRemoveExpiredProduct(event)">
+        <div class="modal-body">
+          <input type="hidden" id="expiryRemoveProdId">
+          <p id="expiryRemoveProdName" style="font-weight:800;margin-bottom:10px"></p>
+          <div class="form-group" style="margin-bottom:10px">
+            <label for="expiryRemoveQty">بڕی دەرهێنان *</label>
+            <input type="number" id="expiryRemoveQty" class="tabular-nums" min="1" step="1" required style="width:100%">
+          </div>
+          <div class="form-group">
+            <label for="expiryRemoveReason">هۆکار *</label>
+            <input type="text" id="expiryRemoveReason" required value="بەسەرچوونی ماوە" placeholder="هۆکاری دەرهێنان..." style="width:100%">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> <span>دەرهێنان لە ستۆک</span></button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('expiryRemoveModal')">پاشگەزبوونەوە</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Expiry Removal History Modal -->
+  <div class="modal-overlay" id="expiryHistoryModal" dir="rtl">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2><i data-lucide="history"></i> <span>مێژووی دەرهێنانی کاڵای بەسەرچوو</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('expiryHistoryModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-container pos-table-wrap" style="max-height:400px">
+          <table class="pos-table">
+            <thead><tr><th>بەروار</th><th>بەکارهێنەر</th><th>کاڵا</th><th>بڕ</th><th>بەرواری بەسەرچوون</th><th>هۆکار</th></tr></thead>
+            <tbody id="expiryHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('expiryHistoryModal')">داخستن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Low Stock Supplier Order List Modal -->
+  <div class="modal-overlay" id="lowStockOrderModal" dir="rtl">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2><i data-lucide="clipboard-list"></i> <span>لیستی داواکاری کڕین بەپێی کۆمپانیا</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('lowStockOrderModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="lowStockOrderContainer" style="display:flex;flex-direction:column;gap:14px;max-height:460px;overflow-y:auto;"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('lowStockOrderModal')">داخستن</button>
       </div>
     </div>
   </div>

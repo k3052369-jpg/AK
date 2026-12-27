@@ -1625,6 +1625,62 @@ textarea::placeholder {
   animation: dsSpin 0.7s linear infinite;
 }
 
+/* ==================== SAFE & CASH DRAWER BRIGHT CONTRAST ==================== */
+.safe-balance-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .safe-balance-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.safe-balance-card {
+  background: var(--ds-raised) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-card) !important;
+  padding: 16px 18px;
+}
+
+.safe-balance-card.iqd {
+  border-inline-start: 4px solid var(--ds-primary) !important;
+}
+
+.safe-balance-card.usd {
+  border-inline-start: 4px solid var(--ds-success) !important;
+}
+
+.safe-balance-card .safe-card-heading {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ds-text) !important;
+  margin-bottom: 6px;
+}
+
+.safe-balance-card.iqd .val {
+  font-size: 26px;
+  font-weight: 900;
+  color: #60A5FA !important;
+}
+
+body:not(.dark-mode):not([data-theme="dark"]) .safe-balance-card.iqd .val {
+  color: #2563EB !important;
+}
+
+.safe-balance-card.usd .val {
+  font-size: 26px;
+  font-weight: 900;
+  color: #4ADE80 !important;
+}
+
+body:not(.dark-mode):not([data-theme="dark"]) .safe-balance-card.usd .val {
+  color: #16A34A !important;
+}
+
+
 
 
 

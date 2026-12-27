@@ -146,6 +146,35 @@ async function initPosTables() {
         INDEX idx_stocktaking_history_date (created_at)
       ) ENGINE=InnoDB
     `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS installment_contracts (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        customer_name VARCHAR(150) NOT NULL,
+        item_name VARCHAR(255) NOT NULL,
+        total_price DECIMAL(15,2) NOT NULL,
+        down_payment DECIMAL(15,2) NOT NULL DEFAULT 0,
+        paid_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+        months INT NOT NULL DEFAULT 6,
+        monthly_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+        start_date DATE NULL,
+        notes VARCHAR(500) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB
+    `);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS expiry_removals (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        product_id INT NOT NULL,
+        product_name VARCHAR(255) NOT NULL,
+        quantity INT NOT NULL,
+        expiry_date DATE NULL,
+        reason VARCHAR(500) NULL,
+        removed_by VARCHAR(150) NOT NULL DEFAULT 'Admin',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_expiry_removals_product (product_id),
+        INDEX idx_expiry_removals_date (created_at)
+      ) ENGINE=InnoDB
+    `);
 
     await ensureColumn(connection, 'sales', 'customer_id', 'INT NULL');
     const addedPaidAmount = await ensureColumn(connection, 'sales', 'paid_amount', 'DECIMAL(15,2) NOT NULL DEFAULT 0');
@@ -169,6 +198,7 @@ async function initPosTables() {
     await ensureColumn(connection, 'pos_purchases', 'status', "VARCHAR(20) NOT NULL DEFAULT 'active'");
     await ensureColumn(connection, 'pos_purchases', 'cancelled_at', 'TIMESTAMP NULL');
     await ensureColumn(connection, 'supplier_payments', 'purchase_id', 'INT NULL');
+    await ensureColumn(connection, 'pos_purchase_items', 'expiry_date', 'DATE NULL');
     if (addedPaidAmount) {
       await connection.query('UPDATE sales SET paid_amount = total_price');
     }
