@@ -13,6 +13,34 @@ async function ensureColumn(connection, table, column, definition) {
   return false;
 }
 
+async function ensureForeignKey(connection, table, constraintName, column, refTable, refColumn = 'id', onDelete = 'RESTRICT') {
+  try {
+    const [existing] = await connection.query(
+      `SELECT COUNT(*) AS count FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND REFERENCED_TABLE_NAME = ?`,
+      [table, column, refTable]
+    );
+    if (Number(existing[0].count) > 0) return false;
+
+    const [idx] = await connection.query(
+      `SELECT COUNT(*) AS count FROM INFORMATION_SCHEMA.STATISTICS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+      [table, column]
+    );
+    if (!Number(idx[0].count)) {
+      await connection.query(`ALTER TABLE \`${table}\` ADD INDEX \`idx_${table}_${column}\` (\`${column}\`)`);
+    }
+
+    await connection.query(
+      `ALTER TABLE \`${table}\` ADD CONSTRAINT \`${constraintName}\` FOREIGN KEY (\`${column}\`) REFERENCES \`${refTable}\`(\`${refColumn}\`) ON DELETE ${onDelete} ON UPDATE CASCADE`
+    );
+    return true;
+  } catch (err) {
+    console.warn(`⚠️ FK ${constraintName} (${table}.${column} -> ${refTable}.${refColumn}) skipped:`, err.message);
+    return false;
+  }
+}
+
 async function initPosTables() {
   let connection;
   try {
@@ -199,6 +227,48 @@ async function initPosTables() {
     await ensureColumn(connection, 'pos_purchases', 'cancelled_at', 'TIMESTAMP NULL');
     await ensureColumn(connection, 'supplier_payments', 'purchase_id', 'INT NULL');
     await ensureColumn(connection, 'pos_purchase_items', 'expiry_date', 'DATE NULL');
+    await ensureColumn(connection, 'sales_returns', 'product_id', 'INT NULL');
+    await ensureColumn(connection, 'installment_contracts', 'customer_id', 'INT NULL');
+    await ensureColumn(connection, 'installment_contracts', 'product_id', 'INT NULL');
+    await ensureColumn(connection, 'installment_contracts', 'sale_id', 'INT NULL');
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS cash_movements (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        movement_type ENUM('sale','customer_payment','installment','deposit','withdrawal','expense','purchase','supplier_payment','refund') NOT NULL,
+        direction ENUM('in','out') NOT NULL,
+        amount_iqd DECIMAL(15,2) NOT NULL DEFAULT 0,
+        amount_usd DECIMAL(15,2) NOT NULL DEFAULT 0,
+        sale_id INT NULL,
+        purchase_id INT NULL,
+        customer_id INT NULL,
+        supplier_id INT NULL,
+        installment_id INT NULL,
+        expense_id INT NULL,
+        notes VARCHAR(500) NULL,
+        created_by VARCHAR(150) NOT NULL DEFAULT 'Admin',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        FOREIGN KEY (purchase_id) REFERENCES pos_purchases(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        FOREIGN KEY (installment_id) REFERENCES installment_contracts(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        FOREIGN KEY (expense_id) REFERENCES pos_expenses(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        INDEX idx_cash_movements_date (created_at),
+        INDEX idx_cash_movements_type (movement_type)
+      ) ENGINE=InnoDB
+    `);
+
+    await ensureForeignKey(connection, 'pos_purchases', 'fk_pos_purchases_supplier', 'supplier_id', 'suppliers', 'id', 'RESTRICT');
+    await ensureForeignKey(connection, 'sales', 'fk_sales_customer', 'customer_id', 'customers', 'id', 'SET NULL');
+    await ensureForeignKey(connection, 'sales_returns', 'fk_sales_returns_product', 'product_id', 'products', 'id', 'SET NULL');
+    await ensureForeignKey(connection, 'supplier_payments', 'fk_supplier_payments_purchase', 'purchase_id', 'pos_purchases', 'id', 'SET NULL');
+    await ensureForeignKey(connection, 'installment_contracts', 'fk_inst_customer', 'customer_id', 'customers', 'id', 'SET NULL');
+    await ensureForeignKey(connection, 'installment_contracts', 'fk_inst_product', 'product_id', 'products', 'id', 'SET NULL');
+    await ensureForeignKey(connection, 'installment_contracts', 'fk_inst_sale', 'sale_id', 'sales', 'id', 'SET NULL');
+    await ensureForeignKey(connection, 'stocktaking_history', 'fk_stocktaking_product', 'product_id', 'products', 'id', 'RESTRICT');
+    await ensureForeignKey(connection, 'expiry_removals', 'fk_expiry_removals_product', 'product_id', 'products', 'id', 'RESTRICT');
+
     if (addedPaidAmount) {
       await connection.query('UPDATE sales SET paid_amount = total_price');
     }

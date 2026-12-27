@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function initSafePosLauncher() {
   const dInput = document.getElementById('safeExpenseDate');
   if (dInput && !dInput.value) {
-    dInput.value = new Date().toISOString().slice(0, 10);
+    dInput.value = getBaghdadTodayYMD();
   }
   initSalesAuditDates();
   initPosCardMorphListener();
@@ -1101,16 +1101,6 @@ async function loadSalesInvoices() {
     cachedInvoicesList = getPOSStorage('sales', []);
   }
 
-  // If still empty, populate realistic sales sample
-  if (cachedInvoicesList.length === 0) {
-    cachedInvoicesList = [
-      { id: 101, sale_date: new Date().toISOString(), customer_name: 'ئاکۆ عومەر', product_name: 'پەدی بریکی پێشەوە تۆیۆتا', quantity: 2, unit_price: 55000, total_price: 110000, paid_amount: 110000, notes: 'کاش' },
-      { id: 102, sale_date: new Date(Date.now() - 86400000).toISOString(), customer_name: 'سەردار محمد', product_name: 'فلتەری هەوا کۆرۆڵا', quantity: 4, unit_price: 11000, total_price: 44000, paid_amount: 20000, notes: 'قەرزدار' },
-      { id: 103, sale_date: new Date(Date.now() - 172800000).toISOString(), customer_name: 'ڕێباز عەلی', product_name: 'پلاکی مەکینە بۆش', quantity: 4, unit_price: 15000, total_price: 60000, paid_amount: 60000, notes: 'کاش' }
-    ];
-    setPOSStorage('sales', cachedInvoicesList);
-  }
-
   renderSalesInvoicesTable(cachedInvoicesList);
 }
 
@@ -1801,7 +1791,7 @@ async function loadPurchaseInvoicesList() {
 }
 
 function resetPurchaseDateFilter() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getBaghdadTodayYMD();
   const pf = document.getElementById('purchDateFrom');
   const pt = document.getElementById('purchDateTo');
   if (pf) pf.value = today;
@@ -1811,10 +1801,7 @@ function resetPurchaseDateFilter() {
 
 function formatPurchaseDateYMD(raw) {
   if (!raw) return '-';
-  const s = String(raw).trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? '-' : d.toISOString().slice(0, 10);
+  return toBaghdadYMD(raw) || '-';
 }
 
 function renderPurchaseInvoicesTable(applyDateFilter) {
@@ -2274,7 +2261,7 @@ async function loadCompanyDebts() {
   try {
     const result = await posApiCall('/pos/suppliers');
     cachedCompanyDebts = result.data || [];
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getBaghdadTodayYMD();
     const df = document.getElementById('compDebtDateFrom');
     const dt = document.getElementById('compDebtDateTo');
     if (df && !df.value) df.value = today;
@@ -2537,7 +2524,7 @@ function printSingleCompanyDebt(id) {
       <div class="a4-invoice-meta">
         <div><strong>ناوی کۆمپانیا:</strong> ${posEscape(s.name)}</div>
         <div><strong>مۆبایل:</strong> ${posEscape(s.phone || '-')}</div>
-        <div><strong>بەرواری چاپ:</strong> ${new Date().toISOString().slice(0, 10)}</div>
+        <div><strong>بەرواری چاپ:</strong> ${getBaghdadTodayYMD()}</div>
       </div>
       <table class="a4-invoice-table">
         <thead>
@@ -2623,19 +2610,8 @@ async function submitSupplierPayment() {
 let cachedDebtorsList = [];
 
 function getStoredDebtors() {
-  const defaults = [
-    { id: 1, name: 'سەردار محمد', phone: '07501234567', address: 'هەولێر - تەیراوە', section: 'گشتی', guarantor: 'کاروان', debt: 24000 },
-    { id: 2, name: 'شوان کاروان قادر', phone: '07709876543', address: 'سلێمانی - ڕزگاری', section: 'جوملە', guarantor: 'ئاکۆ', debt: 350000 },
-    { id: 3, name: 'محمد علی احمد', phone: '07505554433', address: 'هەولێر - بەختیاری', section: 'تاک', guarantor: '', debt: 150000 },
-    { id: 4, name: 'هێمن عمر سەعید', phone: '07514443322', address: 'دهۆک - سەنتەر', section: 'گەراج و وەستا', guarantor: 'ئومێد', debt: 485000 },
-    { id: 5, name: 'وەستا ڕزگار', phone: '07702221100', address: 'هەولێر - سەناعەی باکوور', section: 'گەراج و وەستا', guarantor: 'کەمال', debt: 0 }
-  ];
   const stored = getPOSStorage('debtors_records', null);
-  if (!Array.isArray(stored) || stored.length === 0) {
-    setPOSStorage('debtors_records', defaults);
-    return defaults;
-  }
-  return stored;
+  return Array.isArray(stored) ? stored : [];
 }
 
 function loadDebtorsList() {
@@ -2847,15 +2823,11 @@ function printSingleDebtor(id) {
 // =============================================================
 function initDebtCollectionPage() {
   const select = document.getElementById('debtCollectCustomer');
-  const debtors = getPOSStorage('debtors_records', [
-    { id: 1, name: 'سەردار محمد', debt: 24000 },
-    { id: 2, name: 'شوان کاروان قادر', debt: 350000 },
-    { id: 3, name: 'محمد علی احمد', debt: 150000 }
-  ]);
+  const debtors = getStoredDebtors();
 
   if (select) {
     select.innerHTML = '<option value="">-- کڕیارێک هەڵبژێرە --</option>' +
-      debtors.map(d => `<option value="${d.id}" data-debt="${d.debt}">${d.name} (قەرز: ${d.debt.toLocaleString()} د.ع)</option>`).join('');
+      debtors.map(d => `<option value="${d.id}" data-debt="${Number(d.debt) || 0}">${escapeHtml(d.name)} (قەرز: ${(Number(d.debt) || 0).toLocaleString()} د.ع)</option>`).join('');
   }
 
   renderDebtCollectHistory();
@@ -2904,18 +2876,26 @@ function saveDebtCollection() {
     setPOSStorage('debtors_records', debtors);
   }
 
-  // Save history
-  const history = getPOSStorage('debt_collections', []);
-  history.unshift({
+  // Save history (both debt_collections and customer_payments so Safe & Cash Statement match)
+  const payEntry = {
     id: Date.now(),
     date: new Date().toISOString(),
+    paid_at: new Date().toISOString(),
     customer_id: id,
     customer_name: custName,
     amount: amt,
+    amount_iqd: amt,
+    amount_usd: 0,
     method,
     notes
-  });
+  };
+  const history = getPOSStorage('debt_collections', []);
+  history.unshift(payEntry);
   setPOSStorage('debt_collections', history);
+
+  const custPays = getPOSStorage('customer_payments', []);
+  custPays.unshift(payEntry);
+  setPOSStorage('customer_payments', custPays);
 
   showToast('✅ پارەی قەرز وەرگیرا و لە باڵانسی کڕیار کەمکرایەوە', 'success');
   if (document.getElementById('debtCollectAmountIqd')) document.getElementById('debtCollectAmountIqd').value = '';
@@ -2974,22 +2954,44 @@ function diffDaysFromBaghdadToday(dueYmd, todayYmd = getBaghdadTodayYMD()) {
   return Math.round((dueMs - todayMs) / 86400000);
 }
 
-function loadInstallmentAlerts() {
+async function loadInstallmentAlerts() {
   const tbody = document.getElementById('installmentAlertsTableBody');
   if (!tbody) return;
 
   const todayYmd = getBaghdadTodayYMD();
-  const defaults = [
-    { id: 1, customer: 'شوان کاروان قادر', phone: '07709876543', amount: 200000, date: addDaysToYMD(todayYmd, -5) },
-    { id: 2, customer: 'هێمن عمر سەعید', phone: '07514443322', amount: 175000, date: todayYmd },
-    { id: 3, customer: 'محمد علی احمد', phone: '07505554433', amount: 150000, date: addDaysToYMD(todayYmd, 3) },
-    { id: 4, customer: 'بەرهەم جەمیل', phone: '07501112233', amount: 100000, date: addDaysToYMD(todayYmd, 10) }
-  ];
+  let contracts = [];
+  try {
+    const res = await fetch('/api/pos/installments').then(r => r.json());
+    if (res && res.success && Array.isArray(res.data)) contracts = res.data;
+  } catch (e) {}
+  if (!contracts.length) {
+    contracts = getPOSStorage('installment_contracts', []);
+  }
 
-  let alerts = getPOSStorage('installment_alerts', null);
-  if (!Array.isArray(alerts) || alerts.length === 0) {
-    alerts = defaults;
-    setPOSStorage('installment_alerts', alerts);
+  const alerts = (contracts || [])
+    .map(c => {
+      const total = Number(c.total_price ?? c.total) || 0;
+      const down = Number(c.down_payment ?? c.down) || 0;
+      const paid = Number(c.paid_amount ?? c.paid) || 0;
+      const remaining = Math.max(0, total - down - paid);
+      if (total <= 0 || down < 0 || paid < 0 || down > total || remaining <= 0) return null;
+      const monthly = Number(c.monthly_amount) || Math.round((total - down) / Math.max(1, Number(c.months) || 6));
+      const startYmd = toBaghdadYMD(c.start_date || c.created_at) || todayYmd;
+      const paidInstallments = monthly > 0 ? Math.floor(paid / monthly) : 0;
+      const dueDate = addMonthsToYMD ? addMonthsToYMD(startYmd, paidInstallments + 1) : startYmd;
+      return {
+        id: c.id,
+        customer: c.customer_name || c.customer || '—',
+        phone: c.customer_phone || c.phone || '—',
+        amount: Math.min(remaining, monthly || remaining),
+        date: dueDate
+      };
+    })
+    .filter(Boolean);
+
+  if (!alerts.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#94a3b8">هیچ ئاگادارییەکی قیست نییە</td></tr>';
+    return;
   }
 
   const enriched = alerts.map(a => {
@@ -3742,11 +3744,12 @@ function summarizeSafeMovements(movements, todayYmd = getBaghdadTodayYMD()) {
 }
 
 async function fetchAllSafeMovements() {
-  const [salesRes, expRes, instRes, purchRes] = await Promise.all([
-    fetch('/api/sales?limit=500').then(r => r.json()).catch(() => null),
+  const [salesRes, expRes, instRes, purchRes, cashRes] = await Promise.all([
+    fetch('/api/sales?limit=1000').then(r => r.json()).catch(() => null),
     fetch('/api/pos/expenses').then(r => r.json()).catch(() => null),
     fetch('/api/pos/installments').then(r => r.json()).catch(() => null),
-    fetch('/api/pos/purchases').then(r => r.json()).catch(() => null)
+    fetch('/api/pos/purchases').then(r => r.json()).catch(() => null),
+    fetch('/api/pos/cash-movements').then(r => r.json()).catch(() => null)
   ]);
 
   const sales = (salesRes && salesRes.success && Array.isArray(salesRes.data))
@@ -3764,7 +3767,22 @@ async function fetchAllSafeMovements() {
 
   const customerPayments = getPOSStorage('customer_payments', []);
   const supplierPayments = getPOSStorage('supplier_payments', []);
-  const transfers = getPOSStorage('safe_transfers', []);
+  const transfers = [...getPOSStorage('safe_transfers', [])];
+  if (cashRes && cashRes.success && Array.isArray(cashRes.data)) {
+    cashRes.data.forEach(cm => {
+      if (cm.movement_type === 'deposit' || cm.movement_type === 'withdrawal') {
+        transfers.push({
+          id: `db_${cm.id}`,
+          type: cm.direction === 'in' ? 'in' : 'out',
+          amount_iqd: Number(cm.amount_iqd) || 0,
+          amount_usd: Number(cm.amount_usd) || 0,
+          date: cm.created_at,
+          user: cm.created_by || 'Admin',
+          notes: cm.notes
+        });
+      }
+    });
+  }
 
   return buildSafeMovements({
     sales,
@@ -6382,6 +6400,49 @@ let _stocktakingProducts = [];
 let _stocktakingDraft = {}; // { [productId]: { counted_qty, baseline_sys_qty, reason } }
 let _activeStocktakingShelf = '';
 
+function printStocktakingReport() {
+  const products = _stocktakingProducts.length ? _stocktakingProducts : getPOSStorage('products', []);
+  if (!products.length) {
+    showToast('هیچ کاڵایەک نییە بۆ چاپکردن', 'error');
+    return;
+  }
+  const rowsHtml = products.map((p, i) => {
+    const entry = _stocktakingDraft[String(p.id)];
+    const sysQty = Number(p.quantity) || 0;
+    const counted = entry ? entry.counted_qty : '';
+    const diff = entry ? (Number(entry.counted_qty) - sysQty) : '';
+    return `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${escapeHtml(p.name || '')}</td>
+        <td>${escapeHtml(p.part_number || p.barcode || '-')}</td>
+        <td>${escapeHtml(p.shelf_code || '-')}</td>
+        <td>${sysQty}</td>
+        <td>${counted === '' ? '—' : counted}</td>
+        <td>${diff === '' ? '—' : (diff > 0 ? `+${diff}` : diff)}</td>
+      </tr>
+    `;
+  }).join('');
+  const html = `
+    <div class="a4-invoice" dir="rtl">
+      <div class="a4-invoice-header">
+        <div class="a4-invoice-company">Auto Part</div>
+        <div class="a4-invoice-title">فۆڕمی جەردکردنی مەخزەن (Stocktaking)</div>
+      </div>
+      <div class="a4-invoice-meta">
+        <div><strong>بەرواری چاپ:</strong> ${getBaghdadTodayYMD()}</div>
+        <div><strong>کۆی کاڵاکان:</strong> ${products.length}</div>
+      </div>
+      <table class="a4-invoice-table">
+        <thead><tr><th>#</th><th>ناوی کاڵا</th><th>کۆد</th><th>ڕەفە</th><th>سیستەم</th><th>ژمارەی ڕاستی</th><th>جیاوازی</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+  if (typeof printA4HtmlBlock === 'function') printA4HtmlBlock(html);
+  else window.print();
+}
+
 function loadStocktakingDraft() {
   try {
     const raw = localStorage.getItem(STOCKTAKING_DRAFT_KEY);
@@ -7088,7 +7149,7 @@ function deleteSafeExpense(id) {
 }
 
 function resetSafeExpenseFilters() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getBaghdadTodayYMD();
   if (document.getElementById('safeExpenseFilterFrom')) document.getElementById('safeExpenseFilterFrom').value = today;
   if (document.getElementById('safeExpenseFilterTo')) document.getElementById('safeExpenseFilterTo').value = today;
   if (document.getElementById('safeExpenseFilterCategory')) document.getElementById('safeExpenseFilterCategory').value = 'هەمووی';
@@ -7106,7 +7167,7 @@ function printSafeExpensesReport() {
 let lastDailyClosingData = null;
 
 function openDailyClosingReport(dateStr) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getBaghdadTodayYMD();
   const dateInput = document.getElementById('dailyClosingDate');
   if (dateInput) dateInput.value = dateStr || dateInput.value || today;
   const iqdInput = document.getElementById('dcActualIqd');

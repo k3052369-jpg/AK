@@ -21,6 +21,32 @@ function isValidAmount(value, allowZero = false) {
   return Number.isFinite(amount) && (allowZero ? amount >= 0 : amount > 0);
 }
 
+async function recordCashMovement(connection, {
+  movementType,
+  direction,
+  amountIqd = 0,
+  amountUsd = 0,
+  saleId = null,
+  purchaseId = null,
+  customerId = null,
+  supplierId = null,
+  installmentId = null,
+  expenseId = null,
+  notes = null,
+  createdBy = 'Admin'
+}) {
+  const iqd = Math.max(0, Number(amountIqd) || 0);
+  const usd = Math.max(0, Number(amountUsd) || 0);
+  if (iqd <= 0 && usd <= 0) return null;
+  const [res] = await connection.query(
+    `INSERT INTO cash_movements
+      (movement_type, direction, amount_iqd, amount_usd, sale_id, purchase_id, customer_id, supplier_id, installment_id, expense_id, notes, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [movementType, direction, iqd, usd, saleId, purchaseId, customerId, supplierId, installmentId, expenseId, notes ? String(notes).slice(0, 500) : null, String(createdBy || 'Admin').slice(0, 150)]
+  );
+  return res.insertId;
+}
+
 function dateFilters(fromDate, toDate, column, params) {
   let filter = '';
   if (fromDate) {
@@ -178,24 +204,55 @@ router.post('/customers', async (req, res) => {
 });
 
 router.post('/customers/:id/payments', async (req, res) => {
+  const customerId = Number(req.params.id);
+  const amount = Number(req.body.amount);
+  const notes = req.body.notes ? String(req.body.notes).trim().slice(0, 500) : null;
+  if (!isPositiveInteger(customerId) || !isValidAmount(amount)) {
+    return res.status(400).json({ success: false, message: 'کڕیار و بڕی پارە دروست بنووسە' });
+  }
+
+  let connection;
   try {
-    const customerId = Number(req.params.id);
-    const amount = Number(req.body.amount);
-    if (!isPositiveInteger(customerId) || !isValidAmount(amount)) {
-      return res.status(400).json({ success: false, message: 'کڕیار و بڕی پارە دروست بنووسە' });
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [customers] = await connection.query('SELECT id, name FROM customers WHERE id = ? FOR UPDATE', [customerId]);
+    if (!customers.length) {
+      await connection.rollback();
+      return res.status(404).json({ success: false, message: 'کڕیار نەدۆزرایەوە' });
     }
 
-    const [customers] = await db.query('SELECT id FROM customers WHERE id = ?', [customerId]);
-    if (!customers.length) return res.status(404).json({ success: false, message: 'کڕیار نەدۆزرایەوە' });
-
-    const [result] = await db.query(
-      'INSERT INTO customer_payments (customer_id, amount, notes) VALUES (?, ?, ?)',
-      [customerId, amount, req.body.notes || null]
+    const [dups] = await connection.query(
+      `SELECT id FROM customer_payments
+       WHERE customer_id = ? AND amount = ? AND paid_at >= (NOW() - INTERVAL 5 SECOND)
+       LIMIT 1`,
+      [customerId, amount]
     );
+    if (dups.length) {
+      await connection.rollback();
+      return res.status(409).json({ success: false, message: 'ئەم پارەدانە تازە تۆمارکراوە (دووبارە نەبێتەوە)' });
+    }
+
+    const [result] = await connection.query(
+      'INSERT INTO customer_payments (customer_id, amount, notes) VALUES (?, ?, ?)',
+      [customerId, amount, notes]
+    );
+    await recordCashMovement(connection, {
+      movementType: 'customer_payment',
+      direction: 'in',
+      amountIqd: amount,
+      customerId,
+      notes: notes || `وەرگرتنەوەی قەرز - ${customers[0].name}`,
+      createdBy: req.user?.username || 'Admin'
+    });
+    await connection.commit();
     res.status(201).json({ success: true, data: { id: result.insertId } });
   } catch (err) {
+    if (connection) { try { await connection.rollback(); } catch (e) {} }
     console.error('Error recording customer payment:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی پارەدانی کڕیار' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
@@ -297,6 +354,14 @@ router.post('/suppliers/:id/payments', async (req, res) => {
       'INSERT INTO supplier_payments (supplier_id, amount, notes) VALUES (?, ?, ?)',
       [supplierId, amount, req.body.notes || null]
     );
+    await recordCashMovement(connection, {
+      movementType: 'supplier_payment',
+      direction: 'out',
+      amountIqd: amount,
+      supplierId,
+      notes: req.body.notes || 'دانەوەی قەرز بە کۆمپانیا',
+      createdBy: req.user?.username || 'Admin'
+    });
     await connection.commit();
     res.status(201).json({
       success: true,
@@ -831,22 +896,50 @@ router.get('/expenses', async (req, res) => {
 });
 
 router.post('/expenses', async (req, res) => {
+  const category = String(req.body.category || '').trim();
+  const description = String(req.body.description || '').trim();
+  const amount = Number(req.body.amount);
+  const notes = req.body.notes ? String(req.body.notes).trim().slice(0, 500) : null;
+  if (!category || !description || !isValidAmount(amount)) {
+    return res.status(400).json({ success: false, message: 'جۆر، وەسف و بڕی خەرجی پێویستن و دەبێت لە سفر زیاتر بن' });
+  }
+
+  let connection;
   try {
-    const category = String(req.body.category || '').trim();
-    const description = String(req.body.description || '').trim();
-    const amount = Number(req.body.amount);
-    if (!category || !description || !isValidAmount(amount)) {
-      return res.status(400).json({ success: false, message: 'جۆر، وەسف و بڕی خەرجی پێویستن' });
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [dups] = await connection.query(
+      `SELECT id FROM pos_expenses
+       WHERE category = ? AND description = ? AND amount = ? AND spent_at >= (NOW() - INTERVAL 5 SECOND)
+       LIMIT 1`,
+      [category, description, amount]
+    );
+    if (dups.length) {
+      await connection.rollback();
+      return res.status(409).json({ success: false, message: 'ئەم خەرجیە تازە تۆمارکراوە (دووبارە نەبێتەوە)' });
     }
 
-    const [result] = await db.query(
+    const [result] = await connection.query(
       'INSERT INTO pos_expenses (category, description, amount, notes) VALUES (?, ?, ?, ?)',
-      [category, description, amount, req.body.notes || null]
+      [category, description, amount, notes]
     );
+    await recordCashMovement(connection, {
+      movementType: 'expense',
+      direction: 'out',
+      amountIqd: amount,
+      expenseId: result.insertId,
+      notes: `${category} — ${description}`,
+      createdBy: req.user?.username || 'Admin'
+    });
+    await connection.commit();
     res.status(201).json({ success: true, data: { id: result.insertId } });
   } catch (err) {
+    if (connection) { try { await connection.rollback(); } catch (e) {} }
     console.error('Error recording expense:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی خەرجی' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
@@ -899,13 +992,21 @@ router.post('/returns', async (req, res) => {
 
     const refundAmount = quantity * Number(sales[0].unit_price);
     const [result] = await connection.query(`
-      INSERT INTO sales_returns (sale_id, quantity, refund_amount, notes)
-      VALUES (?, ?, ?, ?)
-    `, [saleId, quantity, refundAmount, req.body.notes || null]);
+      INSERT INTO sales_returns (sale_id, product_id, quantity, refund_amount, notes)
+      VALUES (?, ?, ?, ?, ?)
+    `, [saleId, sales[0].product_id, quantity, refundAmount, req.body.notes || null]);
     await connection.query(
       'UPDATE products SET quantity = quantity + ? WHERE id = ?',
       [quantity, sales[0].product_id]
     );
+    await recordCashMovement(connection, {
+      movementType: 'refund',
+      direction: 'out',
+      amountIqd: refundAmount,
+      saleId,
+      notes: req.body.notes || `گەڕانەوەی فرۆشتن #${saleId}`,
+      createdBy: req.user?.username || 'Admin'
+    });
     await connection.commit();
     res.status(201).json({ success: true, data: { id: result.insertId, refund_amount: refundAmount } });
   } catch (err) {
@@ -1249,18 +1350,123 @@ router.post('/installments', async (req, res) => {
   }
 
   const monthlyAmount = Math.round((totalPrice - downPayment) / months);
+  const customerId = isPositiveInteger(Number(req.body?.customer_id)) ? Number(req.body.customer_id) : null;
+  const productId = isPositiveInteger(Number(req.body?.product_id)) ? Number(req.body.product_id) : null;
+  const saleId = isPositiveInteger(Number(req.body?.sale_id)) ? Number(req.body.sale_id) : null;
+
+  let connection;
   try {
-    const [result] = await db.query(
-      `INSERT INTO installment_contracts
-        (customer_name, item_name, total_price, down_payment, paid_amount, months, monthly_amount, start_date, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [customerName, itemName, totalPrice, downPayment, paidAmount, months, monthlyAmount, startDate, notes]
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [dups] = await connection.query(
+      `SELECT id FROM installment_contracts
+       WHERE customer_name = ? AND item_name = ? AND total_price = ? AND created_at >= (NOW() - INTERVAL 5 SECOND)
+       LIMIT 1`,
+      [customerName, itemName, totalPrice]
     );
-    const [rows] = await db.query('SELECT * FROM installment_contracts WHERE id = ?', [result.insertId]);
+    if (dups.length) {
+      await connection.rollback();
+      return res.status(409).json({ success: false, message: 'ئەم گرێبەستە تازە تۆمارکراوە (دووبارە نەبێتەوە)' });
+    }
+
+    const [result] = await connection.query(
+      `INSERT INTO installment_contracts
+        (customer_id, product_id, sale_id, customer_name, item_name, total_price, down_payment, paid_amount, months, monthly_amount, start_date, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [customerId, productId, saleId, customerName, itemName, totalPrice, downPayment, paidAmount, months, monthlyAmount, startDate, notes]
+    );
+    if (downPayment + paidAmount > 0) {
+      await recordCashMovement(connection, {
+        movementType: 'installment',
+        direction: 'in',
+        amountIqd: downPayment + paidAmount,
+        customerId,
+        saleId,
+        installmentId: result.insertId,
+        notes: `${customerName} — ${itemName}`,
+        createdBy: req.user?.username || 'Admin'
+      });
+    }
+    const [rows] = await connection.query('SELECT * FROM installment_contracts WHERE id = ?', [result.insertId]);
+    await connection.commit();
     res.status(201).json({ success: true, message: 'گرێبەستی قیست تۆمارکرا', data: rows[0] });
   } catch (err) {
+    if (connection) { try { await connection.rollback(); } catch (e) {} }
     console.error('Error creating installment:', err);
     res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی گرێبەستی قیست' });
+  } finally {
+    if (connection) connection.release();
+  }
+});
+
+router.get('/cash-movements', async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      `SELECT id, movement_type, direction, amount_iqd, amount_usd, sale_id, purchase_id, customer_id, supplier_id, installment_id, expense_id, notes, created_by, created_at
+       FROM cash_movements
+       ORDER BY created_at DESC, id DESC
+       LIMIT 1000`
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('Error fetching cash movements:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە هێنانی جوڵەکانی قاسە' });
+  }
+});
+
+router.post('/cash-movements', async (req, res) => {
+  const direction = req.body?.direction === 'out' ? 'out' : 'in';
+  const movementType = direction === 'in' ? 'deposit' : 'withdrawal';
+  const amountIqd = Number(req.body?.amount_iqd || 0);
+  const amountUsd = Number(req.body?.amount_usd || 0);
+  const notes = req.body?.notes ? String(req.body.notes).trim().slice(0, 500) : null;
+
+  if (!Number.isFinite(amountIqd) || amountIqd < 0 || !Number.isFinite(amountUsd) || amountUsd < 0 || (amountIqd <= 0 && amountUsd <= 0)) {
+    return res.status(400).json({ success: false, message: 'بڕی پارەی دروست بنووسە (نابێت سالب یان سفر بێت)' });
+  }
+
+  let connection;
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    if (direction === 'out') {
+      const [balRows] = await connection.query(
+        `SELECT
+          COALESCE(SUM(CASE WHEN direction='in' THEN amount_iqd ELSE -amount_iqd END), 0) AS bal_iqd,
+          COALESCE(SUM(CASE WHEN direction='in' THEN amount_usd ELSE -amount_usd END), 0) AS bal_usd
+         FROM cash_movements FOR UPDATE`
+      );
+      const balIqd = Number(balRows[0]?.bal_iqd || 0);
+      const balUsd = Number(balRows[0]?.bal_usd || 0);
+      if (amountIqd > balIqd) {
+        await connection.rollback();
+        return res.status(400).json({ success: false, message: `ڕاکێشانی دینار (${amountIqd.toLocaleString()}) لە باڵانسی قاسە (${balIqd.toLocaleString()}) زیاترە` });
+      }
+      if (amountUsd > balUsd) {
+        await connection.rollback();
+        return res.status(400).json({ success: false, message: `ڕاکێشانی دۆلار ($${amountUsd.toFixed(2)}) لە باڵانسی قاسە ($${balUsd.toFixed(2)}) زیاترە` });
+      }
+    }
+
+    const id = await recordCashMovement(connection, {
+      movementType,
+      direction,
+      amountIqd,
+      amountUsd,
+      notes: notes || (direction === 'in' ? 'داخڵکردنی کاش' : 'ڕاکێشانی کاش'),
+      createdBy: req.user?.username || 'Admin'
+    });
+    const [rows] = await connection.query('SELECT * FROM cash_movements WHERE id = ?', [id]);
+    await connection.commit();
+    res.status(201).json({ success: true, data: rows[0] });
+  } catch (err) {
+    if (connection) { try { await connection.rollback(); } catch (e) {} }
+    console.error('Error recording cash movement:', err);
+    res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی جوڵەی قاسە' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 

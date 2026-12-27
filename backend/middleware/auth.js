@@ -25,4 +25,25 @@ function authMiddleware(req, res, next) {
   }
 }
 
+function requireRole(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'دەسەڵاتی چوونەژوورەوەت نییە، تکایە سەرەتا بچۆ ژوورەوە'
+      });
+    }
+    const role = String(req.user.role || '').toLowerCase();
+    const normalized = allowedRoles.map(r => String(r).toLowerCase());
+    if (normalized.length && !normalized.includes(role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'ڕێگەت پێنەدراوە بۆ ئەنجامدانی ئەم کردارە'
+      });
+    }
+    next();
+  };
+}
+
+authMiddleware.requireRole = requireRole;
 module.exports = authMiddleware;
