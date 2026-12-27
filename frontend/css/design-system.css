@@ -1499,6 +1499,87 @@ textarea::placeholder {
   }
 }
 
+/* ==================== CHANGEABLE GROUP HEADINGS IN EDIT MODE ==================== */
+.dashboard-group-heading {
+  flex-wrap: wrap;
+}
+
+.group-edit-controls {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+}
+
+.dashboard-groups-wrap.is-edit-mode .group-edit-controls {
+  display: inline-flex;
+}
+
+.group-title-edit-input {
+  min-height: 32px !important;
+  height: 32px;
+  padding: 2px 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 700;
+  width: 155px;
+}
+
+.group-move-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-raised);
+  color: var(--ds-text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.group-move-btn:hover {
+  border-color: var(--ds-primary);
+  color: var(--ds-primary);
+}
+
+.group-edit-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.group-color-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--ds-border);
+  cursor: pointer;
+  padding: 0;
+}
+
+.group-color-dot.pos-color-blue { background: #3B82F6; }
+.group-color-dot.pos-color-navy { background: #1E40AF; }
+.group-color-dot.pos-color-green { background: #22C55E; }
+.group-color-dot.pos-color-orange { background: #F59E0B; }
+.group-color-dot.pos-color-red { background: #EF4444; }
+.group-color-dot.pos-color-brown { background: #64748B; }
+.group-color-dot.pos-color-purple { background: #8B5CF6; }
+.group-color-dot.pos-color-teal { background: #14B8A6; }
+
+.group-color-dot.active {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 2px var(--ds-text);
+}
+
+.dashboard-tile-group.group-color-blue .dashboard-group-heading { color: #3B82F6; }
+.dashboard-tile-group.group-color-navy .dashboard-group-heading { color: #2563EB; }
+.dashboard-tile-group.group-color-green .dashboard-group-heading { color: #22C55E; }
+.dashboard-tile-group.group-color-orange .dashboard-group-heading { color: #F59E0B; }
+.dashboard-tile-group.group-color-red .dashboard-group-heading { color: #EF4444; }
+.dashboard-tile-group.group-color-brown .dashboard-group-heading { color: #64748B; }
+.dashboard-tile-group.group-color-purple .dashboard-group-heading { color: #8B5CF6; }
+.dashboard-tile-group.group-color-teal .dashboard-group-heading { color: #14B8A6; }
+
+
 
 
 

@@ -3831,6 +3831,7 @@ const DASHBOARD_SIZE_OPTIONS = [
 ];
 
 let _dashboardDefaultTiles = null;
+let _dashboardDefaultGroups = null;
 let _dashboardEditMode = false;
 let _tileDragState = null;
 
@@ -3881,8 +3882,72 @@ function ensureDashboardDefaults() {
     });
   }
 
+  if (!_dashboardDefaultGroups) {
+    const sections = [...document.querySelectorAll('.dashboard-tile-group')];
+    _dashboardDefaultGroups = sections.map(sec => {
+      const id = sec.dataset.group || 'sales';
+      const titleSpan = sec.querySelector('.dashboard-group-heading > span');
+      const title = titleSpan ? titleSpan.textContent.trim() : id;
+      const defaultColorMap = { sales: 'blue', stock: 'green', debts: 'orange', reports: 'purple', system: 'brown' };
+      const color = sec.dataset.groupColor || defaultColorMap[id] || 'blue';
+      sec.dataset.defaultGroupTitle = title;
+      sec.dataset.defaultGroupColor = color;
+      return { id, title, color };
+    });
+  }
+
   if (!container.dataset.customizerBound) {
     container.dataset.customizerBound = '1';
+
+    // Inject edit controls into each group heading
+    document.querySelectorAll('.dashboard-tile-group').forEach(sec => {
+      const heading = sec.querySelector('.dashboard-group-heading');
+      if (!heading || heading.querySelector('.group-edit-controls')) return;
+      const controls = document.createElement('div');
+      controls.className = 'group-edit-controls';
+      controls.innerHTML = `
+        <input type="text" class="group-title-edit-input" value="${escapeHtml(sec.dataset.defaultGroupTitle || '')}" title="ناوی بەش بگۆڕە">
+        <button type="button" class="group-move-btn" data-dir="-1" title="بردنە سەرەوە">▲</button>
+        <button type="button" class="group-move-btn" data-dir="1" title="بردنە خوارەوە">▼</button>
+        <div class="group-edit-colors">
+          ${DASHBOARD_COLOR_OPTIONS.map(c => `<button type="button" class="group-color-dot pos-color-${c.id}" data-color="${c.id}" title="${c.label}"></button>`).join('')}
+        </div>
+      `;
+
+      const titleInput = controls.querySelector('.group-title-edit-input');
+      titleInput.addEventListener('input', () => {
+        const span = heading.querySelector(':scope > span');
+        if (span) span.textContent = titleInput.value.trim() || sec.dataset.defaultGroupTitle || '';
+        saveDashboardLayout();
+      });
+
+      controls.querySelectorAll('.group-move-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const wrap = sec.parentElement;
+          if (!wrap) return;
+          const dir = Number(btn.dataset.dir);
+          if (dir < 0 && sec.previousElementSibling) {
+            wrap.insertBefore(sec, sec.previousElementSibling);
+          } else if (dir > 0 && sec.nextElementSibling) {
+            wrap.insertBefore(sec.nextElementSibling, sec);
+          }
+          saveDashboardLayout();
+        });
+      });
+
+      controls.querySelectorAll('.group-color-dot').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setGroupColor(sec, btn.dataset.color);
+          saveDashboardLayout();
+        });
+      });
+
+      heading.appendChild(controls);
+    });
 
     // In edit mode, block module navigation when clicking cards (but allow edit-overlay buttons)
     container.addEventListener('click', (e) => {
@@ -4044,6 +4109,16 @@ function attachTilePointerDrag(card) {
   card.addEventListener('pointercancel', endDrag);
 }
 
+function setGroupColor(sec, color) {
+  DASHBOARD_COLOR_OPTIONS.forEach(c => sec.classList.remove(`group-color-${c.id}`));
+  const valid = DASHBOARD_COLOR_OPTIONS.some(c => c.id === color) ? color : (sec.dataset.defaultGroupColor || 'blue');
+  sec.classList.add(`group-color-${valid}`);
+  sec.dataset.groupColor = valid;
+  sec.querySelectorAll('.group-color-dot').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.color === valid);
+  });
+}
+
 function saveDashboardLayout() {
   const cards = [...document.querySelectorAll('.safe-pos-grid > .safe-pos-card')];
   if (!cards.length) return;
@@ -4054,8 +4129,13 @@ function saveDashboardLayout() {
     color: card.dataset.tileColor || extractTileColor(card),
     hidden: card.dataset.tileHidden === '1'
   }));
+  const groups = [...document.querySelectorAll('.dashboard-tile-group')].map(sec => ({
+    id: sec.dataset.group,
+    title: sec.querySelector('.dashboard-group-heading > span')?.textContent.trim() || sec.dataset.defaultGroupTitle || '',
+    color: sec.dataset.groupColor || sec.dataset.defaultGroupColor || 'blue'
+  }));
   try {
-    localStorage.setItem(getDashboardLayoutStorageKey(), JSON.stringify({ items }));
+    localStorage.setItem(getDashboardLayoutStorageKey(), JSON.stringify({ items, groups }));
   } catch (e) {
     // Ignore storage quota errors
   }
@@ -4064,6 +4144,12 @@ function saveDashboardLayout() {
 function applyDashboardLayout() {
   const firstGrid = ensureDashboardDefaults();
   if (!firstGrid || !_dashboardDefaultTiles) return;
+
+  const groupsWrap = document.querySelector('.dashboard-groups-wrap');
+  const groupById = {};
+  document.querySelectorAll('.dashboard-tile-group').forEach(sec => {
+    if (sec.dataset.group) groupById[sec.dataset.group] = sec;
+  });
 
   const gridByGroup = {};
   document.querySelectorAll('.safe-pos-grid').forEach(g => {
@@ -4081,6 +4167,44 @@ function applyDashboardLayout() {
     if (raw) saved = JSON.parse(raw);
   } catch (e) {
     saved = null;
+  }
+
+  // Apply group order, title, and color
+  const savedGroups = saved && Array.isArray(saved.groups) ? saved.groups : null;
+  if (groupsWrap && _dashboardDefaultGroups) {
+    if (savedGroups && savedGroups.length > 0) {
+      const seenGroups = new Set();
+      savedGroups.forEach(g => {
+        const sec = groupById[g.id];
+        if (!sec) return;
+        seenGroups.add(g.id);
+        groupsWrap.appendChild(sec);
+        const span = sec.querySelector('.dashboard-group-heading > span');
+        const input = sec.querySelector('.group-title-edit-input');
+        const nextTitle = g.title || sec.dataset.defaultGroupTitle || '';
+        if (span) span.textContent = nextTitle;
+        if (input) input.value = nextTitle;
+        setGroupColor(sec, g.color || sec.dataset.defaultGroupColor);
+      });
+      _dashboardDefaultGroups.forEach(def => {
+        if (!seenGroups.has(def.id) && groupById[def.id]) {
+          const sec = groupById[def.id];
+          groupsWrap.appendChild(sec);
+          setGroupColor(sec, def.color);
+        }
+      });
+    } else {
+      _dashboardDefaultGroups.forEach(def => {
+        const sec = groupById[def.id];
+        if (!sec) return;
+        groupsWrap.appendChild(sec);
+        const span = sec.querySelector('.dashboard-group-heading > span');
+        const input = sec.querySelector('.group-title-edit-input');
+        if (span) span.textContent = def.title;
+        if (input) input.value = def.title;
+        setGroupColor(sec, def.color);
+      });
+    }
   }
 
   const savedItems = saved && Array.isArray(saved.items) ? saved.items : null;
@@ -4144,6 +4268,8 @@ function toggleDashboardEditMode(forceState) {
 
   _dashboardEditMode = typeof forceState === 'boolean' ? forceState : !_dashboardEditMode;
   document.querySelectorAll('.safe-pos-grid').forEach(g => g.classList.toggle('is-edit-mode', _dashboardEditMode));
+  const groupsWrap = document.querySelector('.dashboard-groups-wrap');
+  if (groupsWrap) groupsWrap.classList.toggle('is-edit-mode', _dashboardEditMode);
 
   const btn = document.getElementById('toggleDashboardEditBtn');
   const banner = document.getElementById('dashboardEditBanner');
