@@ -2145,26 +2145,35 @@
         </div>
       </div>
 
-      <!-- 26. پەڕەی بەشی تایبەت (Dynamic Custom Section) -->
+      <!-- 26. پەڕەی بەشی تایبەت (Dynamic Flexible Room) -->
       <div id="page-custom-section" class="page-section" style="display:none;">
         <div class="pos-module-section">
           <div class="pos-module-header">
-            <div class="pos-module-title"><i data-lucide="layers"></i> <span id="customSectionPageTitle">بەشی تایبەت</span></div>
-            <div class="pos-module-actions" style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" id="customSectionAddBtn" class="btn btn-success btn-sm" onclick="openCustomRecordModal(null)">➕ زیادکردنی نوێ</button>
+            <div class="pos-module-title"><i data-lucide="layers"></i> <span id="customSectionPageTitle">ژووری تایبەت</span></div>
+            <div class="pos-module-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn btn-success btn-sm" onclick="openCustomRecordModal(null)">➕ زیادکردنی نوێ</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="editCurrentCustomRoom()">⚙️ ڕێکخستنی ژوور</button>
+              <button type="button" class="btn btn-primary btn-sm room-view-btn" data-room-view="table" onclick="setCustomRoomViewMode('table')">📋 خشتە</button>
+              <button type="button" class="btn btn-outline btn-sm room-view-btn" data-room-view="cards" onclick="setCustomRoomViewMode('cards')">🗂️ کارت</button>
+              <select id="customRoomSizeSelect" class="pos-filter-input" onchange="setCustomRoomCardSize(this.value)" title="قەبارەی کارت">
+                <option value="small">بچووک</option>
+                <option value="medium" selected>مامناوەند</option>
+                <option value="big">گەورە</option>
+              </select>
               <button type="button" class="btn btn-outline btn-sm" onclick="exportCustomSectionToExcel()">📥 Excel</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="printCustomSectionReport()">🖨️ چاپ</button>
             </div>
           </div>
           <div class="pos-filter-bar" style="margin-bottom:12px">
-            <input type="text" id="customSectionSearch" class="pos-filter-input" placeholder="گەڕان لە ناو تۆمارەکان..." oninput="renderCustomSectionTable()" style="min-width:240px">
+            <input type="text" id="customSectionSearch" class="pos-filter-input" placeholder="گەڕان لە ناو تۆمارەکان..." oninput="renderCustomSectionView()" style="min-width:240px">
           </div>
-          <div class="pos-table-wrap">
+          <div class="pos-table-wrap" id="customSectionTableWrap">
             <table class="pos-table">
               <thead id="customSectionTableHead"></thead>
               <tbody id="customSectionTableBody"></tbody>
             </table>
           </div>
+          <div id="customSectionCardsWrap" style="display:none;gap:14px"></div>
         </div>
       </div>
 
@@ -2913,7 +2922,7 @@
   <script src="js/sales.js?v=4"></script>
   <script src="js/pos.js?v=6"></script>
   <script src="js/pos-launcher.js?v=34"></script>
-  <script src="js/section-builder.js?v=3"></script>
+  <script src="js/section-builder.js?v=4"></script>
   <script src="js/pos-sell.js?v=5"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>
@@ -3109,9 +3118,15 @@
       <div class="modal-body" style="max-height:70vh;overflow-y:auto">
         <input type="hidden" id="sbSecId">
         <input type="hidden" id="sbSecIcon" value="layers">
-        <div class="form-group" style="margin-bottom:12px">
-          <label for="sbSecName">ناوی بەش:</label>
-          <input type="text" id="sbSecName" class="pos-filter-input" style="width:100%" placeholder="بۆ نموونە: سەردانی کڕیاران">
+        <div style="display:grid;grid-template-columns:1fr 180px;gap:10px;margin-bottom:12px">
+          <div class="form-group">
+            <label for="sbSecName">ناوی ژوور / بەش:</label>
+            <input type="text" id="sbSecName" class="pos-filter-input" style="width:100%" placeholder="بۆ نموونە: سەردانی کڕیاران">
+          </div>
+          <div class="form-group">
+            <label for="sbSecColor">ڕەنگ:</label>
+            <select id="sbSecColor" class="pos-filter-input" style="width:100%"></select>
+          </div>
         </div>
         <div class="form-group" style="margin-bottom:14px">
           <label>ئایکۆن:</label>

@@ -1,12 +1,21 @@
 /**
- * Simple Section Builder (دروستکەری بەش)
- * Flow: New section -> name + icon -> Add fields (text, number, date, dropdown) -> Save
+ * Flexible Room & Section Builder (دروستکەری بەش / ژوور)
+ * Works with MySQL backend (/api/sections) AND automatic localStorage fallback.
+ * Anything in a room (name, icon, color, shape/view, size, fields, records) can be changed in UI.
  */
 
 const SB_ICONS = [
   'layers', 'folder', 'package', 'wrench', 'car', 'truck', 'users', 'building-2',
   'receipt', 'wallet', 'banknote', 'calendar', 'clipboard-list', 'file-text',
   'shield-check', 'tag', 'star', 'settings', 'archive', 'phone'
+];
+
+const SB_COLORS = [
+  { key: 'blue', label: 'شین' },
+  { key: 'green', label: 'سەوز' },
+  { key: 'orange', label: 'پرتەقاڵی' },
+  { key: 'purple', label: 'مۆر' },
+  { key: 'red', label: 'سوور' }
 ];
 
 const SB_FIELD_TYPES = [
@@ -16,10 +25,42 @@ const SB_FIELD_TYPES = [
   { key: 'dropdown', label: 'لیست (Dropdown)' }
 ];
 
+const SB_LOCAL_SECTIONS_KEY = 'autopart_sb_sections_v1';
+const SB_LOCAL_RECORDS_KEY = 'autopart_sb_records_v1';
+
 let _sbAdminState = { sections: [], fields: [] };
 let _sbActiveSections = [];
 let _sbModalFields = [];
-let _sbCurrentCustom = { section: null, fields: [], records: [], canEdit: true };
+let _sbCurrentCustom = { section: null, fields: [], records: [], viewMode: 'table', cardSize: 'medium' };
+
+function readSbLocalSections() {
+  try {
+    const raw = localStorage.getItem(SB_LOCAL_SECTIONS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) { return []; }
+}
+
+function writeSbLocalSections(list) {
+  try { localStorage.setItem(SB_LOCAL_SECTIONS_KEY, JSON.stringify(list || [])); } catch (e) {}
+}
+
+function readSbLocalRecords(sectionKey) {
+  try {
+    const raw = localStorage.getItem(SB_LOCAL_RECORDS_KEY);
+    const all = raw ? JSON.parse(raw) : {};
+    return Array.isArray(all[sectionKey]) ? all[sectionKey] : [];
+  } catch (e) { return []; }
+}
+
+function writeSbLocalRecords(sectionKey, records) {
+  try {
+    const raw = localStorage.getItem(SB_LOCAL_RECORDS_KEY);
+    const all = raw ? JSON.parse(raw) : {};
+    all[sectionKey] = records || [];
+    localStorage.setItem(SB_LOCAL_RECORDS_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
 
 function isCurrentUserAdmin() {
   try {
@@ -51,15 +92,18 @@ function updateSectionBuilderSettingsVisibility() {
 async function applySectionBuilderToDashboard() {
   updateSectionBuilderSettingsVisibility();
   const token = localStorage.getItem('autopart_auth_token') || localStorage.getItem('token') || '';
-  if (!token) return;
-
-  try {
-    const res = await apiCall('/sections/active');
-    if (res && res.success && Array.isArray(res.data)) {
-      _sbActiveSections = res.data;
-    }
-  } catch (e) {
-    return;
+  let loadedFromApi = false;
+  if (token) {
+    try {
+      const res = await apiCall('/sections/active');
+      if (res && res.success && Array.isArray(res.data)) {
+        _sbActiveSections = res.data;
+        loadedFromApi = true;
+      }
+    } catch (e) {}
+  }
+  if (!loadedFromApi) {
+    _sbActiveSections = readSbLocalSections();
   }
 
   const customGrid = document.getElementById('customSectionsGrid');
@@ -67,13 +111,13 @@ async function applySectionBuilderToDashboard() {
   if (!customGrid) return;
 
   customGrid.innerHTML = '';
-  const customSections = _sbActiveSections.filter(s => !s.is_builtin && !s.is_archived && Boolean(s.is_visible) && s.can_view !== false);
+  const customSections = _sbActiveSections.filter(s => !s.is_builtin && !s.is_archived && s.is_visible !== 0 && s.can_view !== false);
   if (customGroup) customGroup.style.display = customSections.length ? '' : 'none';
 
   customSections.forEach(sec => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'safe-pos-card pos-color-blue';
+    btn.className = `safe-pos-card pos-color-${sec.color || 'blue'}`;
     btn.dataset.customSection = sec.section_key;
     btn.setAttribute('title', sec.name);
     btn.onclick = () => openCustomSectionPage(sec.section_key);
@@ -104,13 +148,22 @@ async function loadSectionBuilderPage() {
     showToast('تەنها ئەدمین دەسەڵاتی ئەم بەشەی هەیە', 'error');
     return;
   }
+  let loadedFromApi = false;
   try {
     const res = await apiCall('/sections/admin');
     if (res && res.success && res.data) {
       _sbAdminState = res.data;
+      loadedFromApi = true;
     }
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە هێنانی داتای دروستکەری بەش', 'error');
+  } catch (e) {}
+
+  if (!loadedFromApi) {
+    const localSecs = readSbLocalSections();
+    const flatFields = [];
+    localSecs.forEach(s => {
+      (s.fields || []).forEach(f => flatFields.push({ ...f, section_id: s.id }));
+    });
+    _sbAdminState = { sections: localSecs, fields: flatFields };
   }
   renderSectionBuilderSections();
 }
@@ -122,10 +175,12 @@ function renderSectionBuilderSections() {
 
   const customSections = (_sbAdminState.sections || []).filter(s => !s.is_builtin && !s.is_archived);
   if (!customSections.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">هیچ بەشێکی تایبەت نییە؛ کلیک لە "➕ بەشی نوێ" بکە</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">هیچ ژوورێکی تایبەت نییە؛ کلیک لە "➕ ژووری نوێ" بکە</td></tr>';
   } else {
     tbody.innerHTML = customSections.map(s => {
-      const fCount = (_sbAdminState.fields || []).filter(f => Number(f.section_id) === Number(s.id) && !f.is_archived).length;
+      const fCount = Array.isArray(s.fields)
+        ? s.fields.length
+        : (_sbAdminState.fields || []).filter(f => Number(f.section_id) === Number(s.id) && !f.is_archived).length;
       return `
         <tr>
           <td><i data-lucide="${escapeHtml(s.icon || 'layers')}"></i></td>
@@ -133,8 +188,8 @@ function renderSectionBuilderSections() {
           <td class="tabular-nums">${fCount} خانە</td>
           <td style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="btn btn-primary btn-sm" onclick="openCustomSectionPage('${escapeHtml(s.section_key)}')">📂 کردنەوە</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="openSbSectionModalById(${s.id})">✏️ دەستکاری</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="archiveSbSection(${s.id})">🗑️ سڕینەوە</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openSbSectionModalById('${escapeHtml(s.id)}')">✏️ دەستکاری</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="archiveSbSection('${escapeHtml(s.id)}')">🗑️ سڕینەوە</button>
           </td>
         </tr>
       `;
@@ -147,24 +202,31 @@ function renderSectionBuilderSections() {
       ? archived.map(s => `
           <tr>
             <td><strong>${escapeHtml(s.name)}</strong></td>
-            <td><button type="button" class="btn btn-success btn-sm" onclick="restoreSbSection(${s.id})">♻️ گەڕاندنەوە</button></td>
+            <td><button type="button" class="btn btn-success btn-sm" onclick="restoreSbSection('${escapeHtml(s.id)}')">♻️ گەڕاندنەوە</button></td>
           </tr>
         `).join('')
-      : '<tr><td colspan="2" style="text-align:center;color:#94a3b8">هیچ بەشێکی ئەرشیفکراو نییە</td></tr>';
+      : '<tr><td colspan="2" style="text-align:center;color:#94a3b8">هیچ ژوورێکی ئەرشیفکراو نییە</td></tr>';
   }
 
   if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
 }
 
 function openSbSectionModalById(sectionId) {
-  const sec = (_sbAdminState.sections || []).find(s => Number(s.id) === Number(sectionId));
+  const sec = (_sbAdminState.sections || []).find(s => String(s.id) === String(sectionId))
+    || _sbActiveSections.find(s => String(s.id) === String(sectionId));
   openSbSectionModal(sec || null);
 }
 
 function openSbSectionModal(sec = null) {
-  document.getElementById('sbSecModalTitle').textContent = sec ? '✏️ دەستکاریکردنی بەش' : '➕ بەشی نوێ';
+  document.getElementById('sbSecModalTitle').textContent = sec ? '✏️ دەستکاریکردنی ژوور / بەش' : '➕ ژووری نوێ / بەشی نوێ';
   document.getElementById('sbSecId').value = sec?.id || '';
   document.getElementById('sbSecName').value = sec?.name || '';
+
+  const colorSel = document.getElementById('sbSecColor');
+  if (colorSel) {
+    colorSel.innerHTML = SB_COLORS.map(c => `<option value="${c.key}">${c.label}</option>`).join('');
+    colorSel.value = sec?.color || 'blue';
+  }
 
   const selectedIcon = sec?.icon || 'layers';
   document.getElementById('sbSecIcon').value = selectedIcon;
@@ -177,16 +239,24 @@ function openSbSectionModal(sec = null) {
     `).join('');
   }
 
-  if (sec && sec.id) {
+  if (sec && Array.isArray(sec.fields)) {
+    _sbModalFields = sec.fields.map(f => ({
+      id: f.id,
+      field_key: f.field_key,
+      label: f.label,
+      field_type: f.field_type || 'text',
+      options: Array.isArray(f.options) ? f.options : []
+    }));
+  } else if (sec && sec.id) {
     _sbModalFields = (_sbAdminState.fields || [])
-      .filter(f => Number(f.section_id) === Number(sec.id) && !f.is_archived)
+      .filter(f => String(f.section_id) === String(sec.id) && !f.is_archived)
       .map(f => {
         let opts = [];
         if (Array.isArray(f.options)) opts = f.options;
         else if (f.options_json) {
           try { opts = JSON.parse(f.options_json); } catch (e) { opts = []; }
         }
-        return { id: f.id, field_key: f.field_key, label: f.label, field_type: f.field_type || 'text', options };
+        return { id: f.id, field_key: f.field_key, label: f.label, field_type: f.field_type || 'text', options: opts };
       });
   } else {
     _sbModalFields = [{ label: '', field_type: 'text', options: [] }];
@@ -262,65 +332,109 @@ async function saveSbSection() {
   const id = document.getElementById('sbSecId').value;
   const name = document.getElementById('sbSecName').value.trim();
   const icon = document.getElementById('sbSecIcon').value || 'layers';
+  const color = document.getElementById('sbSecColor')?.value || 'blue';
 
   if (!name) {
     showToast('تکایە ناوی بەش بنووسە', 'error');
     return;
   }
-  const fields = _sbModalFields.filter(f => f.label);
+  const fields = _sbModalFields.filter(f => f.label).map((f, i) => ({
+    ...f,
+    field_key: f.field_key || `fld_${Date.now().toString(36)}_${i}`
+  }));
   if (!fields.length) {
     showToast('تکایە لانیکەم یەک خانە زیاد بکە', 'error');
     return;
   }
 
+  let savedToApi = false;
   try {
-    const payload = { name, icon, fields };
-    const res = id
+    const payload = { name, icon, color, fields };
+    const res = id && !String(id).startsWith('local_')
       ? await apiCall(`/sections/${id}`, 'PUT', payload)
       : await apiCall('/sections', 'POST', payload);
-    if (!res.success) throw new Error(res.message || 'هەڵە لە پاشەکەوتکردن');
-    closeModal('sbSectionModal');
-    showToast('✅ بەش و خانەکان پاشەکەوت کران', 'success');
+    if (res && res.success) savedToApi = true;
+  } catch (e) {}
+
+  if (!savedToApi) {
+    const list = readSbLocalSections();
+    if (id) {
+      const idx = list.findIndex(s => String(s.id) === String(id));
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], name, icon, color, fields };
+      }
+    } else {
+      const newId = `local_${Date.now()}`;
+      list.push({
+        id: newId,
+        section_key: `custom_${Date.now().toString(36)}`,
+        is_builtin: 0,
+        name,
+        icon,
+        color,
+        is_visible: 1,
+        is_archived: 0,
+        fields
+      });
+    }
+    writeSbLocalSections(list);
+  }
+
+  closeModal('sbSectionModal');
+  showToast('✅ ژوور و خانەکان پاشەکەوت کران', 'success');
+  await applySectionBuilderToDashboard();
+  if (document.getElementById('page-section-builder')?.style.display !== 'none') {
     await loadSectionBuilderPage();
-    await applySectionBuilderToDashboard();
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە پاشەکەوتکردنی بەش', 'error');
+  }
+  if (window._activeCustomSectionKey && document.getElementById('page-custom-section')?.style.display !== 'none') {
+    await loadCustomSectionPage(window._activeCustomSectionKey);
   }
 }
 
 async function archiveSbSection(id) {
-  if (!confirm('دڵنیایت دەتەوێت ئەم بەشە بسڕیتەوە؟')) return;
-  try {
-    await apiCall(`/sections/${id}`, 'DELETE');
-    showToast('✅ بەش ئەرشیف کرا', 'success');
-    await loadSectionBuilderPage();
-    await applySectionBuilderToDashboard();
-  } catch (e) {
-    if (String(e.message || '').includes('تۆماری تێدایە')) {
-      if (!confirm(e.message)) return;
+  if (!confirm('دڵنیایت دەتەوێت ئەم ژوورە بسڕیتەوە؟')) return;
+  let doneApi = false;
+  if (!String(id).startsWith('local_')) {
+    try {
       await apiCall(`/sections/${id}?confirm_archive=1`, 'DELETE');
-      showToast('✅ بەش ئەرشیف کرا', 'success');
-      await loadSectionBuilderPage();
-      await applySectionBuilderToDashboard();
-      return;
-    }
-    showToast(e.message || 'هەڵە لە ئەرشیفکردن', 'error');
+      doneApi = true;
+    } catch (e) {}
   }
+  if (!doneApi) {
+    const list = readSbLocalSections();
+    const target = list.find(s => String(s.id) === String(id));
+    if (target) target.is_archived = 1;
+    writeSbLocalSections(list);
+  }
+  showToast('✅ ژوور ئەرشیف کرا', 'success');
+  await loadSectionBuilderPage();
+  await applySectionBuilderToDashboard();
 }
 
 async function restoreSbSection(id) {
-  try {
-    await apiCall(`/sections/${id}/restore`, 'POST', {});
-    showToast('✅ بەش گەڕێندرایەوە', 'success');
-    await loadSectionBuilderPage();
-    await applySectionBuilderToDashboard();
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە گەڕاندنەوە', 'error');
+  let doneApi = false;
+  if (!String(id).startsWith('local_')) {
+    try {
+      await apiCall(`/sections/${id}/restore`, 'POST', {});
+      doneApi = true;
+    } catch (e) {}
   }
+  if (!doneApi) {
+    const list = readSbLocalSections();
+    const target = list.find(s => String(s.id) === String(id));
+    if (target) {
+      target.is_archived = 0;
+      target.is_visible = 1;
+    }
+    writeSbLocalSections(list);
+  }
+  showToast('✅ ژوور گەڕێندرایەوە', 'success');
+  await loadSectionBuilderPage();
+  await applySectionBuilderToDashboard();
 }
 
 // =============================================================
-// Runtime Custom Section Page (#page-custom-section)
+// Runtime Flexible Room Page (#page-custom-section)
 // =============================================================
 function openCustomSectionPage(sectionKey) {
   window._activeCustomSectionKey = sectionKey;
@@ -329,26 +443,89 @@ function openCustomSectionPage(sectionKey) {
   openPosTab(`custom-section:${sectionKey}`, sec?.name || sectionKey, 'custom-section');
 }
 
+function getRoomPrefsKey(sectionKey) {
+  return `autopart_room_prefs_${sectionKey}`;
+}
+
+function setCustomRoomViewMode(mode) {
+  _sbCurrentCustom.viewMode = mode;
+  if (_sbCurrentCustom.section) {
+    try {
+      const prefs = JSON.parse(localStorage.getItem(getRoomPrefsKey(_sbCurrentCustom.section.section_key)) || '{}');
+      prefs.viewMode = mode;
+      localStorage.setItem(getRoomPrefsKey(_sbCurrentCustom.section.section_key), JSON.stringify(prefs));
+    } catch (e) {}
+  }
+  renderCustomSectionView();
+}
+
+function setCustomRoomCardSize(size) {
+  _sbCurrentCustom.cardSize = size;
+  if (_sbCurrentCustom.section) {
+    try {
+      const prefs = JSON.parse(localStorage.getItem(getRoomPrefsKey(_sbCurrentCustom.section.section_key)) || '{}');
+      prefs.cardSize = size;
+      localStorage.setItem(getRoomPrefsKey(_sbCurrentCustom.section.section_key), JSON.stringify(prefs));
+    } catch (e) {}
+  }
+  renderCustomSectionView();
+}
+
+function editCurrentCustomRoom() {
+  if (_sbCurrentCustom.section) {
+    openSbSectionModal(_sbCurrentCustom.section);
+  }
+}
+
 async function loadCustomSectionPage(sectionKey = window._activeCustomSectionKey) {
   if (!sectionKey) return;
+  let section = null;
+  let fields = [];
+  let records = [];
+
   try {
     const recRes = await apiCall(`/sections/${encodeURIComponent(sectionKey)}/records`);
-    _sbCurrentCustom = {
-      section: recRes.data.section,
-      fields: (recRes.data.fields || []).map(f => {
+    if (recRes && recRes.success && recRes.data) {
+      section = recRes.data.section;
+      fields = (recRes.data.fields || []).map(f => {
         let options = [];
         if (f.options_json) { try { options = JSON.parse(f.options_json); } catch (e) {} }
         return { ...f, options };
-      }),
-      records: recRes.data.records || [],
-      canEdit: true
-    };
-    document.getElementById('customSectionPageTitle').textContent = _sbCurrentCustom.section.name;
-    document.getElementById('customSectionSearch').value = '';
-    renderCustomSectionTable();
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە بارکردنی بەش', 'error');
+      });
+      records = recRes.data.records || [];
+    }
+  } catch (e) {}
+
+  if (!section) {
+    const localSec = readSbLocalSections().find(s => s.section_key === sectionKey);
+    if (!localSec) {
+      showToast('بەش نەدۆزرایەوە', 'error');
+      return;
+    }
+    section = localSec;
+    fields = localSec.fields || [];
+    records = readSbLocalRecords(sectionKey);
   }
+
+  let prefs = { viewMode: 'table', cardSize: 'medium' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(getRoomPrefsKey(sectionKey)) || '{}');
+    if (saved.viewMode) prefs.viewMode = saved.viewMode;
+    if (saved.cardSize) prefs.cardSize = saved.cardSize;
+  } catch (e) {}
+
+  _sbCurrentCustom = {
+    section: { ...section, fields },
+    fields,
+    records,
+    viewMode: prefs.viewMode,
+    cardSize: prefs.cardSize
+  };
+  document.getElementById('customSectionPageTitle').textContent = section.name;
+  document.getElementById('customSectionSearch').value = '';
+  const sizeSel = document.getElementById('customRoomSizeSelect');
+  if (sizeSel) sizeSel.value = prefs.cardSize;
+  renderCustomSectionView();
 }
 
 function getFilteredCustomRecords() {
@@ -359,6 +536,52 @@ function getFilteredCustomRecords() {
     const text = fields.map(f => String(r.data?.[f.field_key] || '')).join(' ').toLowerCase();
     return text.includes(q);
   });
+}
+
+function renderCustomSectionView() {
+  const tableWrap = document.getElementById('customSectionTableWrap');
+  const cardsWrap = document.getElementById('customSectionCardsWrap');
+  const isCards = _sbCurrentCustom.viewMode === 'cards';
+  if (tableWrap) tableWrap.style.display = isCards ? 'none' : '';
+  if (cardsWrap) cardsWrap.style.display = isCards ? 'grid' : 'none';
+
+  document.querySelectorAll('.room-view-btn').forEach(b => {
+    const active = b.dataset.roomView === _sbCurrentCustom.viewMode;
+    b.classList.toggle('btn-primary', active);
+    b.classList.toggle('btn-outline', !active);
+  });
+
+  if (isCards) renderCustomSectionCards();
+  else renderCustomSectionTable();
+}
+
+function renderCustomSectionCards() {
+  const wrap = document.getElementById('customSectionCardsWrap');
+  if (!wrap) return;
+  const fields = _sbCurrentCustom.fields || [];
+  const rows = getFilteredCustomRecords();
+  const minW = _sbCurrentCustom.cardSize === 'small' ? '220px' : (_sbCurrentCustom.cardSize === 'big' ? '420px' : '300px');
+  wrap.style.gridTemplateColumns = `repeat(auto-fill, minmax(${minW}, 1fr))`;
+
+  if (!rows.length) {
+    wrap.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#94a3b8">هیچ تۆمارێک نییە</div>';
+    return;
+  }
+
+  wrap.innerHTML = rows.map(r => `
+    <div style="background:var(--bg, #131A2B);border:1px solid var(--border, #2A3550);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px">
+      ${fields.map(f => `
+        <div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:6px">
+          <span style="color:#94a3b8;font-size:12px">${escapeHtml(f.label)}</span>
+          <strong style="font-size:14px">${escapeHtml(r.data?.[f.field_key] ?? '—')}</strong>
+        </div>
+      `).join('')}
+      <div style="display:flex;gap:8px;margin-top:6px;justify-content:flex-end">
+        <button type="button" class="btn btn-outline btn-sm" onclick="openCustomRecordModal('${escapeHtml(r.id)}')">✏️ دەستکاری</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteCustomRecord('${escapeHtml(r.id)}')">🗑️ سڕینەوە</button>
+      </div>
+    </div>
+  `).join('');
 }
 
 function renderCustomSectionTable() {
@@ -380,15 +603,15 @@ function renderCustomSectionTable() {
       <td>${idx + 1}</td>
       ${fields.map(f => `<td>${escapeHtml(r.data?.[f.field_key] ?? '—')}</td>`).join('')}
       <td style="display:flex;gap:6px">
-        <button type="button" class="btn btn-outline btn-sm" onclick="openCustomRecordModal(${r.id})">✏️</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="deleteCustomRecord(${r.id})">🗑️</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openCustomRecordModal('${escapeHtml(r.id)}')">✏️</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteCustomRecord('${escapeHtml(r.id)}')">🗑️</button>
       </td>
     </tr>
   `).join('');
 }
 
 function openCustomRecordModal(recordId = null) {
-  const rec = recordId ? (_sbCurrentCustom.records || []).find(r => Number(r.id) === Number(recordId)) : null;
+  const rec = recordId ? (_sbCurrentCustom.records || []).find(r => String(r.id) === String(recordId)) : null;
   document.getElementById('customRecordId').value = rec?.id || '';
   document.getElementById('customRecordModalTitle').textContent = rec ? '✏️ دەستکاریکردنی تۆمار' : `➕ زیادکردن بۆ ${_sbCurrentCustom.section?.name || ''}`;
   const container = document.getElementById('customRecordFieldsContainer');
@@ -422,29 +645,48 @@ async function saveCustomRecord() {
     if (key) data[key] = el.value;
   });
 
-  try {
-    const res = recordId
-      ? await apiCall(`/sections/${encodeURIComponent(secKey)}/records/${recordId}`, 'PUT', { data })
-      : await apiCall(`/sections/${encodeURIComponent(secKey)}/records`, 'POST', { data });
-    if (!res.success) throw new Error(res.message || 'هەڵە');
-    closeModal('customRecordModal');
-    showToast('✅ تۆمار پاشەکەوت کرا', 'success');
-    await loadCustomSectionPage(secKey);
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە پاشەکەوتکردن', 'error');
+  let savedToApi = false;
+  if (!String(_sbCurrentCustom.section.id).startsWith('local_')) {
+    try {
+      const res = recordId
+        ? await apiCall(`/sections/${encodeURIComponent(secKey)}/records/${recordId}`, 'PUT', { data })
+        : await apiCall(`/sections/${encodeURIComponent(secKey)}/records`, 'POST', { data });
+      if (res && res.success) savedToApi = true;
+    } catch (e) {}
   }
+
+  if (!savedToApi) {
+    const list = readSbLocalRecords(secKey);
+    if (recordId) {
+      const idx = list.findIndex(r => String(r.id) === String(recordId));
+      if (idx !== -1) list[idx] = { ...list[idx], data };
+    } else {
+      list.unshift({ id: `rec_${Date.now()}`, data, created_at: new Date().toISOString() });
+    }
+    writeSbLocalRecords(secKey, list);
+  }
+
+  closeModal('customRecordModal');
+  showToast('✅ تۆمار پاشەکەوت کرا', 'success');
+  await loadCustomSectionPage(secKey);
 }
 
 async function deleteCustomRecord(recordId) {
   const secKey = _sbCurrentCustom.section?.section_key;
   if (!secKey || !confirm('دڵنیایت دەتەوێت ئەم تۆمارە بسڕیتەوە؟')) return;
-  try {
-    await apiCall(`/sections/${encodeURIComponent(secKey)}/records/${recordId}`, 'DELETE');
-    showToast('✅ تۆمار سڕایەوە', 'success');
-    await loadCustomSectionPage(secKey);
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە سڕینەوە', 'error');
+  let doneApi = false;
+  if (!String(_sbCurrentCustom.section.id).startsWith('local_') && !String(recordId).startsWith('rec_')) {
+    try {
+      await apiCall(`/sections/${encodeURIComponent(secKey)}/records/${recordId}`, 'DELETE');
+      doneApi = true;
+    } catch (e) {}
   }
+  if (!doneApi) {
+    const list = readSbLocalRecords(secKey).filter(r => String(r.id) !== String(recordId));
+    writeSbLocalRecords(secKey, list);
+  }
+  showToast('✅ تۆمار سڕایەوە', 'success');
+  await loadCustomSectionPage(secKey);
 }
 
 function exportCustomSectionToExcel() {
