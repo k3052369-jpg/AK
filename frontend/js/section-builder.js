@@ -46,15 +46,24 @@ let _sbCurrentCustom = { section: null, fields: [], records: [], canEdit: false,
 
 function isCurrentUserAdmin() {
   try {
-    const raw = localStorage.getItem('user') || localStorage.getItem('currentUser') || '';
+    const raw =
+      localStorage.getItem('autopart_auth_user') ||
+      localStorage.getItem('user') ||
+      localStorage.getItem('currentUser') ||
+      '';
     if (raw) {
       const u = JSON.parse(raw);
       if (u && u.role) return String(u.role).toLowerCase() === 'admin';
     }
+    const token = localStorage.getItem('autopart_auth_token') || localStorage.getItem('token') || '';
+    if (token && token.split('.').length === 3) {
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      if (payload && payload.role) return String(payload.role).toLowerCase() === 'admin';
+    }
   } catch (e) {}
   const roleEl = document.getElementById('currentUserRole');
   const txt = String(roleEl?.textContent || '').trim().toLowerCase();
-  return txt === 'admin' || txt === 'بەڕێوەبەر' || txt === 'ئەدمین';
+  return txt.includes('admin') || txt.includes('بەڕێوەبەر') || txt.includes('ئەدمین');
 }
 
 function updateSectionBuilderSettingsVisibility() {
