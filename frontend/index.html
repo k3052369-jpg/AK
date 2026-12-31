@@ -2125,58 +2125,22 @@
         <div class="pos-module-section">
           <div class="pos-module-header">
             <div class="pos-module-title"><i data-lucide="layers"></i> <span>دروستکەری بەش (Section Builder)</span></div>
-            <div class="pos-module-actions" style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-primary btn-sm sb-tab-btn" data-sb-tab="sections" onclick="switchSectionBuilderTab('sections')">📂 بەشەکان</button>
-              <button type="button" class="btn btn-outline btn-sm sb-tab-btn" data-sb-tab="fields" onclick="switchSectionBuilderTab('fields')">🧩 خانەکان</button>
-              <button type="button" class="btn btn-outline btn-sm sb-tab-btn" data-sb-tab="permissions" onclick="switchSectionBuilderTab('permissions')">🔐 دەسەڵاتەکان</button>
+            <div class="pos-module-actions">
               <button type="button" class="btn btn-success btn-sm" onclick="openSbSectionModal(null)">➕ بەشی نوێ</button>
             </div>
           </div>
-
-          <div class="sb-tab-pane" data-sb-pane="sections">
-            <div class="pos-table-wrap">
-              <table class="pos-table">
-                <thead><tr><th>ئایکۆن</th><th>ناوی بەش</th><th>کلیل</th><th>ڕەنگ</th><th>ڕیز</th><th>دۆخ</th><th>کردار</th></tr></thead>
-                <tbody id="sbSectionsTableBody"></tbody>
-              </table>
-            </div>
-            <h4 style="margin:18px 0 8px 0">♻️ بەشە ئەرشیفکراوەکان</h4>
-            <div class="pos-table-wrap">
-              <table class="pos-table">
-                <thead><tr><th>ناو</th><th>کلیل</th><th>گەڕاندنەوە</th></tr></thead>
-                <tbody id="sbArchivedSectionsBody"></tbody>
-              </table>
-            </div>
+          <div class="pos-table-wrap">
+            <table class="pos-table">
+              <thead><tr><th>ئایکۆن</th><th>ناوی بەش</th><th>خانەکان</th><th>کردار</th></tr></thead>
+              <tbody id="sbSectionsTableBody"></tbody>
+            </table>
           </div>
-
-          <div class="sb-tab-pane" data-sb-pane="fields" style="display:none">
-            <div class="pos-filter-bar" style="margin-bottom:12px;display:flex;gap:10px;align-items:center">
-              <label for="sbFieldSectionSelect">بەش هەڵبژێرە:</label>
-              <select id="sbFieldSectionSelect" class="pos-filter-input" onchange="window._sbSelectedFieldSectionId=this.value;renderSectionBuilderFieldsTab()"></select>
-              <button type="button" class="btn btn-success btn-sm" onclick="openSbFieldModal(null)">➕ خانەی نوێ</button>
-            </div>
-            <div class="pos-table-wrap">
-              <table class="pos-table">
-                <thead><tr><th>ناوی خانە</th><th>کلیل</th><th>جۆر</th><th>پێویست</th><th>ڕیز</th><th>کردار</th></tr></thead>
-                <tbody id="sbFieldsTableBody"></tbody>
-              </table>
-            </div>
-            <h4 style="margin:18px 0 8px 0">♻️ خانە ئەرشیفکراوەکان</h4>
-            <div class="pos-table-wrap">
-              <table class="pos-table">
-                <thead><tr><th>ناو</th><th>کلیل</th><th>گەڕاندنەوە</th></tr></thead>
-                <tbody id="sbArchivedFieldsBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="sb-tab-pane" data-sb-pane="permissions" style="display:none">
-            <div class="pos-table-wrap">
-              <table class="pos-table">
-                <thead><tr><th>بەکارهێنەر</th><th>بەش</th><th>بینین (View)</th><th>دەستکاری (Edit)</th></tr></thead>
-                <tbody id="sbPermissionsTableBody"></tbody>
-              </table>
-            </div>
+          <h4 style="margin:18px 0 8px 0">♻️ بەشە ئەرشیفکراوەکان</h4>
+          <div class="pos-table-wrap">
+            <table class="pos-table">
+              <thead><tr><th>ناو</th><th>گەڕاندنەوە</th></tr></thead>
+              <tbody id="sbArchivedSectionsBody"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -2949,7 +2913,7 @@
   <script src="js/sales.js?v=4"></script>
   <script src="js/pos.js?v=6"></script>
   <script src="js/pos-launcher.js?v=34"></script>
-  <script src="js/section-builder.js?v=2"></script>
+  <script src="js/section-builder.js?v=3"></script>
   <script src="js/pos-sell.js?v=5"></script>
   <script src="js/excel.js?v=1"></script>
   <script src="js/recovery.js?v=1"></script>
@@ -3135,60 +3099,33 @@
     </div>
   </div>
 
-  <!-- Modal: Section Builder Section -->
+  <!-- Modal: Section Builder Section (Simple: Name + Icon + Inline Fields) -->
   <div class="modal-overlay" id="sbSectionModal" onclick="if(event.target===this)closeModal('sbSectionModal')">
-    <div class="modal" style="max-width:520px">
+    <div class="modal" style="max-width:560px">
       <div class="modal-header">
         <h3 id="sbSecModalTitle">➕ بەشی نوێ</h3>
         <button class="modal-close" onclick="closeModal('sbSectionModal')">✕</button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body" style="max-height:70vh;overflow-y:auto">
         <input type="hidden" id="sbSecId">
-        <input type="hidden" id="sbSecKey">
-        <input type="hidden" id="sbSecIsBuiltin" value="0">
         <input type="hidden" id="sbSecIcon" value="layers">
-        <div class="form-group" style="margin-bottom:10px"><label>ناوی بەش:</label><input type="text" id="sbSecName" class="pos-filter-input" style="width:100%"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
-          <div class="form-group"><label>گرووپ:</label><select id="sbSecGroup" class="pos-filter-input" style="width:100%"></select></div>
-          <div class="form-group"><label>ڕەنگ:</label><select id="sbSecColor" class="pos-filter-input" style="width:100%"></select></div>
-          <div class="form-group"><label>ڕیز:</label><input type="number" id="sbSecOrder" class="pos-filter-input" style="width:100%" value="100"></div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label for="sbSecName">ناوی بەش:</label>
+          <input type="text" id="sbSecName" class="pos-filter-input" style="width:100%" placeholder="بۆ نموونە: سەردانی کڕیاران">
         </div>
-        <div class="form-group" style="margin-bottom:10px">
+        <div class="form-group" style="margin-bottom:14px">
           <label>ئایکۆن:</label>
           <div id="sbIconPickerGrid" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
         </div>
-        <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="sbSecVisible" checked> <span>پیشاندان لە شاشەی سەرەکی</span></label>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>خانەکانی بەش:</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addSbModalFieldRow()">➕ زیادکردنی خانە</button>
+        </div>
+        <div id="sbModalFieldsList"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="closeModal('sbSectionModal')">داخستن</button>
         <button type="button" class="btn btn-primary" onclick="saveSbSection()">💾 پاشەکەوتکردن</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Section Builder Field -->
-  <div class="modal-overlay" id="sbFieldModal" onclick="if(event.target===this)closeModal('sbFieldModal')">
-    <div class="modal" style="max-width:460px">
-      <div class="modal-header">
-        <h3>🧩 خانەی بەش</h3>
-        <button class="modal-close" onclick="closeModal('sbFieldModal')">✕</button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="sbFldId">
-        <div class="form-group" style="margin-bottom:10px"><label>ناوی خانە:</label><input type="text" id="sbFldLabel" class="pos-filter-input" style="width:100%"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-          <div class="form-group"><label>جۆری خانە:</label><select id="sbFldType" class="pos-filter-input" style="width:100%" onchange="onSbFieldTypeChange()"></select></div>
-          <div class="form-group"><label>ڕیز:</label><input type="number" id="sbFldOrder" class="pos-filter-input" style="width:100%" value="10"></div>
-        </div>
-        <div class="form-group" id="sbFldOptionsWrap" style="display:none;margin-bottom:10px">
-          <label>بژاردەکان (هەر دێڕێک بژاردەیەک):</label>
-          <textarea id="sbFldOptions" class="pos-filter-input" rows="3" style="width:100%"></textarea>
-        </div>
-        <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="sbFldRequired"> <span>پێویستە پڕ بکرێتەوە (Required)</span></label>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline" onclick="closeModal('sbFieldModal')">داخستن</button>
-        <button type="button" class="btn btn-primary" onclick="saveSbField()">💾 پاشەکەوتکردن</button>
       </div>
     </div>
   </div>

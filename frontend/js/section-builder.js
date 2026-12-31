@@ -1,6 +1,6 @@
 /**
- * Section Builder (دروستکەری بەش) & Dynamic Custom Section Runtime
- * Admin-only builder inside Settings; dynamic CRUD + Search + Filter + Print + Excel
+ * Simple Section Builder (دروستکەری بەش)
+ * Flow: New section -> name + icon -> Add fields (text, number, date, dropdown) -> Save
  */
 
 const SB_ICONS = [
@@ -9,40 +9,17 @@ const SB_ICONS = [
   'shield-check', 'tag', 'star', 'settings', 'archive', 'phone'
 ];
 
-const SB_COLORS = [
-  { key: 'blue', label: 'شین' },
-  { key: 'green', label: 'سەوز' },
-  { key: 'orange', label: 'پرتەقاڵی' },
-  { key: 'purple', label: 'مۆر' },
-  { key: 'red', label: 'سوور' }
-];
-
-const SB_GROUPS = [
-  { key: 'sales', label: 'فرۆشتن و کاش' },
-  { key: 'stock', label: 'کۆگا و کاڵا' },
-  { key: 'debts', label: 'قەرز و قیست' },
-  { key: 'reports', label: 'ڕاپۆرت و حسابات' },
-  { key: 'system', label: 'سیستەم' },
-  { key: 'custom', label: 'بەشە تایبەتەکان' }
-];
-
 const SB_FIELD_TYPES = [
   { key: 'text', label: 'دەق (Text)' },
   { key: 'number', label: 'ژمارە (Number)' },
-  { key: 'money_iqd', label: 'پارە - دینار (IQD)' },
-  { key: 'money_usd', label: 'پارە - دۆلار (USD)' },
   { key: 'date', label: 'بەروار (Date)' },
-  { key: 'dropdown', label: 'لیست (Dropdown)' },
-  { key: 'checkbox', label: 'دیاریکردن (Checkbox)' },
-  { key: 'photo', label: 'وێنە (Photo)' },
-  { key: 'link_product', label: 'بەستنەوە بە کاڵا' },
-  { key: 'link_customer', label: 'بەستنەوە بە کڕیار' },
-  { key: 'link_company', label: 'بەستنەوە بە کۆمپانیا' }
+  { key: 'dropdown', label: 'لیست (Dropdown)' }
 ];
 
-let _sbAdminState = { sections: [], fields: [], users: [], permissions: [] };
+let _sbAdminState = { sections: [], fields: [] };
 let _sbActiveSections = [];
-let _sbCurrentCustom = { section: null, fields: [], records: [], canEdit: false, products: [], customers: [], companies: [] };
+let _sbModalFields = [];
+let _sbCurrentCustom = { section: null, fields: [], records: [], canEdit: true };
 
 function isCurrentUserAdmin() {
   try {
@@ -68,114 +45,44 @@ function isCurrentUserAdmin() {
 
 function updateSectionBuilderSettingsVisibility() {
   const row = document.getElementById('settingsSectionBuilderRow');
-  if (row) {
-    row.style.display = isCurrentUserAdmin() ? 'flex' : 'none';
-  }
-}
-
-function getBuiltinSectionsFromDom() {
-  const list = [];
-  let idx = 1;
-  document.querySelectorAll('.safe-pos-grid > .safe-pos-card[data-module-id], .safe-pos-grid > .safe-pos-card[onclick*="handlePosModule"]').forEach(card => {
-    if (card.dataset.customSection) return;
-    let modId = card.dataset.moduleId || '';
-    if (!modId) {
-      const m = String(card.getAttribute('onclick') || '').match(/handlePosModule\(['"]([^'"]+)['"]\)/);
-      if (m) modId = m[1];
-    }
-    if (!modId) return;
-    const grid = card.closest('.safe-pos-grid');
-    const groupKey = grid?.dataset.group || 'custom';
-    const title = card.querySelector('.card-label')?.textContent?.trim() || card.getAttribute('title') || modId;
-    const iconEl = card.querySelector('[data-lucide]');
-    const icon = iconEl?.getAttribute('data-lucide') || 'layers';
-    const colorMatch = Array.from(card.classList).find(c => c.startsWith('pos-color-'));
-    const color = colorMatch ? colorMatch.replace('pos-color-', '') : 'blue';
-    list.push({
-      section_key: modId,
-      is_builtin: 1,
-      name: title,
-      group_key: groupKey,
-      icon,
-      color,
-      sort_order: idx++ * 10,
-      is_visible: 1
-    });
-  });
-  return list;
+  if (row) row.style.display = isCurrentUserAdmin() ? 'flex' : 'none';
 }
 
 async function applySectionBuilderToDashboard() {
   updateSectionBuilderSettingsVisibility();
+  const token = localStorage.getItem('autopart_auth_token') || localStorage.getItem('token') || '';
+  if (!token) return;
+
   try {
-    const res = await apiCall('/sections/active').catch(() => null);
+    const res = await apiCall('/sections/active');
     if (res && res.success && Array.isArray(res.data)) {
       _sbActiveSections = res.data;
     }
-  } catch (e) {}
+  } catch (e) {
+    return;
+  }
 
-  const overrideMap = new Map(_sbActiveSections.map(s => [s.section_key, s]));
-
-  // 1. Apply overrides and permissions to built-in cards
-  document.querySelectorAll('.safe-pos-grid > .safe-pos-card').forEach(card => {
-    if (card.dataset.customSection) {
-      card.remove();
-      return;
-    }
-    const m = String(card.getAttribute('onclick') || '').match(/handlePosModule\(['"]([^'"]+)['"]\)/);
-    const modId = card.dataset.moduleId || (m ? m[1] : '');
-    if (!modId) return;
-    card.dataset.moduleId = modId;
-    const ov = overrideMap.get(modId);
-    if (!ov) return;
-
-    const visible = Boolean(ov.is_visible) && ov.can_view !== false;
-    card.style.display = visible ? '' : 'none';
-    card.style.order = String(Number(ov.sort_order) || 0);
-
-    const titleEl = card.querySelector('.card-label');
-    if (titleEl && ov.name) {
-      titleEl.textContent = ov.name;
-      card.setAttribute('title', ov.name);
-    }
-    if (ov.color) {
-      ['blue', 'green', 'orange', 'purple', 'red', 'brown'].forEach(c => card.classList.remove(`pos-color-${c}`));
-      card.classList.add(`pos-color-${ov.color}`);
-    }
-    if (ov.icon) {
-      const iconEl = card.querySelector('.card-icon [data-lucide], .card-icon svg');
-      if (iconEl) {
-        const i = document.createElement('i');
-        i.setAttribute('data-lucide', ov.icon);
-        iconEl.replaceWith(i);
-      }
-    }
-  });
-
-  // 2. Render custom section tiles
-  const customSections = _sbActiveSections.filter(s => !s.is_builtin && !s.is_archived && Boolean(s.is_visible) && s.can_view !== false);
-  const customGrid = document.getElementById('customSectionsGrid') || document.querySelector('.safe-pos-grid');
+  const customGrid = document.getElementById('customSectionsGrid');
   const customGroup = document.getElementById('customSectionsGroup');
+  if (!customGrid) return;
+
+  customGrid.innerHTML = '';
+  const customSections = _sbActiveSections.filter(s => !s.is_builtin && !s.is_archived && Boolean(s.is_visible) && s.can_view !== false);
   if (customGroup) customGroup.style.display = customSections.length ? '' : 'none';
 
-  if (customGrid) {
-    customSections
-      .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
-      .forEach(sec => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `safe-pos-card pos-color-${sec.color || 'blue'}`;
-        btn.dataset.customSection = sec.section_key;
-        btn.style.order = String(Number(sec.sort_order) || 100);
-        btn.setAttribute('title', sec.name);
-        btn.onclick = () => openCustomSectionPage(sec.section_key);
-        btn.innerHTML = `
-          <div class="card-icon"><i data-lucide="${escapeHtml(sec.icon || 'layers')}"></i></div>
-          <div class="card-label">${escapeHtml(sec.name)}</div>
-        `;
-        customGrid.appendChild(btn);
-      });
-  }
+  customSections.forEach(sec => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'safe-pos-card pos-color-blue';
+    btn.dataset.customSection = sec.section_key;
+    btn.setAttribute('title', sec.name);
+    btn.onclick = () => openCustomSectionPage(sec.section_key);
+    btn.innerHTML = `
+      <div class="card-icon"><i data-lucide="${escapeHtml(sec.icon || 'layers')}"></i></div>
+      <div class="card-label">${escapeHtml(sec.name)}</div>
+    `;
+    customGrid.appendChild(btn);
+  });
 
   if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
     lucide.createIcons();
@@ -205,22 +112,7 @@ async function loadSectionBuilderPage() {
   } catch (e) {
     showToast(e.message || 'هەڵە لە هێنانی داتای دروستکەری بەش', 'error');
   }
-  switchSectionBuilderTab(window._sbCurrentTab || 'sections');
-}
-
-function switchSectionBuilderTab(tab) {
-  window._sbCurrentTab = tab;
-  document.querySelectorAll('.sb-tab-btn').forEach(b => {
-    const active = b.dataset.sbTab === tab;
-    b.classList.toggle('btn-primary', active);
-    b.classList.toggle('btn-outline', !active);
-  });
-  document.querySelectorAll('.sb-tab-pane').forEach(p => {
-    p.style.display = p.dataset.sbPane === tab ? '' : 'none';
-  });
-  if (tab === 'sections') renderSectionBuilderSections();
-  else if (tab === 'fields') renderSectionBuilderFieldsTab();
-  else if (tab === 'permissions') renderSectionBuilderPermissionsTab();
+  renderSectionBuilderSections();
 }
 
 function renderSectionBuilderSections() {
@@ -228,78 +120,51 @@ function renderSectionBuilderSections() {
   const archBody = document.getElementById('sbArchivedSectionsBody');
   if (!tbody) return;
 
-  const dbSections = _sbAdminState.sections || [];
-  const dbMap = new Map(dbSections.map(s => [s.section_key, s]));
-  const builtins = getBuiltinSectionsFromDom();
+  const customSections = (_sbAdminState.sections || []).filter(s => !s.is_builtin && !s.is_archived);
+  if (!customSections.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">هیچ بەشێکی تایبەت نییە؛ کلیک لە "➕ بەشی نوێ" بکە</td></tr>';
+  } else {
+    tbody.innerHTML = customSections.map(s => {
+      const fCount = (_sbAdminState.fields || []).filter(f => Number(f.section_id) === Number(s.id) && !f.is_archived).length;
+      return `
+        <tr>
+          <td><i data-lucide="${escapeHtml(s.icon || 'layers')}"></i></td>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td class="tabular-nums">${fCount} خانە</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openCustomSectionPage('${escapeHtml(s.section_key)}')">📂 کردنەوە</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openSbSectionModalById(${s.id})">✏️ دەستکاری</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="archiveSbSection(${s.id})">🗑️ سڕینەوە</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
 
-  const merged = [];
-  builtins.forEach(b => {
-    const ov = dbMap.get(b.section_key);
-    merged.push(ov ? { ...b, ...ov, is_builtin: 1 } : b);
-  });
-  dbSections.forEach(s => {
-    if (!s.is_builtin && !s.is_archived) merged.push(s);
-  });
-  merged.sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
-
-  tbody.innerHTML = merged.map(s => `
-    <tr>
-      <td><i data-lucide="${escapeHtml(s.icon || 'layers')}"></i></td>
-      <td><strong>${escapeHtml(s.name)}</strong> ${s.is_builtin ? '<span class="pos-badge">سەرەکی</span>' : '<span class="pos-badge success">تایبەت</span>'}</td>
-      <td><code>${escapeHtml(s.section_key)}</code></td>
-      <td>${escapeHtml(s.color || 'blue')}</td>
-      <td class="tabular-nums">${Number(s.sort_order) || 0}</td>
-      <td>${s.is_visible === 0 ? '<span class="pos-badge danger">شاراوە</span>' : '<span class="pos-badge success">دیار</span>'}</td>
-      <td style="display:flex;gap:6px;flex-wrap:wrap">
-        <button type="button" class="btn btn-outline btn-sm" onclick='openSbSectionModal(${JSON.stringify(s).replace(/'/g, "&#39;")})'>✏️ دەستکاری</button>
-        ${!s.is_builtin && s.id ? `<button type="button" class="btn btn-outline btn-sm" onclick="switchSectionBuilderTabWithSection('fields', ${s.id})">🧩 خانەکان</button>` : ''}
-        ${!s.is_builtin && s.id ? `<button type="button" class="btn btn-danger btn-sm" onclick="archiveSbSection(${s.id})">🗑️ سڕینەوە</button>` : ''}
-      </td>
-    </tr>
-  `).join('');
-
-  const archived = dbSections.filter(s => s.is_archived);
+  const archived = (_sbAdminState.sections || []).filter(s => !s.is_builtin && s.is_archived);
   if (archBody) {
     archBody.innerHTML = archived.length
       ? archived.map(s => `
           <tr>
             <td><strong>${escapeHtml(s.name)}</strong></td>
-            <td><code>${escapeHtml(s.section_key)}</code></td>
             <td><button type="button" class="btn btn-success btn-sm" onclick="restoreSbSection(${s.id})">♻️ گەڕاندنەوە</button></td>
           </tr>
         `).join('')
-      : '<tr><td colspan="3" style="text-align:center;color:#94a3b8">هیچ بەشێکی ئەرشیفکراو نییە</td></tr>';
+      : '<tr><td colspan="2" style="text-align:center;color:#94a3b8">هیچ بەشێکی ئەرشیفکراو نییە</td></tr>';
   }
 
   if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
 }
 
-function switchSectionBuilderTabWithSection(tab, sectionId) {
-  window._sbSelectedFieldSectionId = String(sectionId);
-  switchSectionBuilderTab(tab);
+function openSbSectionModalById(sectionId) {
+  const sec = (_sbAdminState.sections || []).find(s => Number(s.id) === Number(sectionId));
+  openSbSectionModal(sec || null);
 }
 
 function openSbSectionModal(sec = null) {
-  const isNew = !sec;
-  document.getElementById('sbSecModalTitle').textContent = isNew ? '➕ زیادکردنی بەشی نوێ' : '✏️ دەستکاریکردنی بەش';
+  document.getElementById('sbSecModalTitle').textContent = sec ? '✏️ دەستکاریکردنی بەش' : '➕ بەشی نوێ';
   document.getElementById('sbSecId').value = sec?.id || '';
-  document.getElementById('sbSecKey').value = sec?.section_key || '';
-  document.getElementById('sbSecIsBuiltin').value = sec?.is_builtin ? '1' : '0';
   document.getElementById('sbSecName').value = sec?.name || '';
-  document.getElementById('sbSecOrder').value = sec?.sort_order ?? 100;
-  document.getElementById('sbSecVisible').checked = sec ? (sec.is_visible !== 0) : true;
-
-  const groupSel = document.getElementById('sbSecGroup');
-  if (groupSel) {
-    groupSel.innerHTML = SB_GROUPS.map(g => `<option value="${g.key}">${g.label}</option>`).join('');
-    groupSel.value = sec?.group_key || 'custom';
-  }
-
-  const colorSel = document.getElementById('sbSecColor');
-  if (colorSel) {
-    colorSel.innerHTML = SB_COLORS.map(c => `<option value="${c.key}">${c.label}</option>`).join('');
-    colorSel.value = sec?.color || 'blue';
-  }
 
   const selectedIcon = sec?.icon || 'layers';
   document.getElementById('sbSecIcon').value = selectedIcon;
@@ -311,6 +176,23 @@ function openSbSectionModal(sec = null) {
       </button>
     `).join('');
   }
+
+  if (sec && sec.id) {
+    _sbModalFields = (_sbAdminState.fields || [])
+      .filter(f => Number(f.section_id) === Number(sec.id) && !f.is_archived)
+      .map(f => {
+        let opts = [];
+        if (Array.isArray(f.options)) opts = f.options;
+        else if (f.options_json) {
+          try { opts = JSON.parse(f.options_json); } catch (e) { opts = []; }
+        }
+        return { id: f.id, field_key: f.field_key, label: f.label, field_type: f.field_type || 'text', options };
+      });
+  } else {
+    _sbModalFields = [{ label: '', field_type: 'text', options: [] }];
+  }
+
+  renderSbModalFields();
   if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
   openModal('sbSectionModal');
 }
@@ -324,29 +206,81 @@ function selectSbIcon(icon) {
   });
 }
 
+function addSbModalFieldRow() {
+  syncSbModalFieldsFromDom();
+  _sbModalFields.push({ label: '', field_type: 'text', options: [] });
+  renderSbModalFields();
+}
+
+function removeSbModalFieldRow(idx) {
+  syncSbModalFieldsFromDom();
+  _sbModalFields.splice(idx, 1);
+  renderSbModalFields();
+}
+
+function syncSbModalFieldsFromDom() {
+  document.querySelectorAll('#sbModalFieldsList .sb-inline-field').forEach((row, idx) => {
+    if (!_sbModalFields[idx]) return;
+    _sbModalFields[idx].label = row.querySelector('.sb-fld-label')?.value?.trim() || '';
+    _sbModalFields[idx].field_type = row.querySelector('.sb-fld-type')?.value || 'text';
+    const rawOpts = row.querySelector('.sb-fld-options')?.value || '';
+    _sbModalFields[idx].options = rawOpts.split('\n').map(s => s.trim()).filter(Boolean);
+  });
+}
+
+function onSbInlineFieldTypeChange(idx, val) {
+  if (_sbModalFields[idx]) _sbModalFields[idx].field_type = val;
+  const wrap = document.getElementById(`sbInlineOpts_${idx}`);
+  if (wrap) wrap.style.display = val === 'dropdown' ? '' : 'none';
+}
+
+function renderSbModalFields() {
+  const container = document.getElementById('sbModalFieldsList');
+  if (!container) return;
+  if (!_sbModalFields.length) {
+    container.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:8px 0">هیچ خانەیەک نییە — کلیک لە "➕ زیادکردنی خانە" بکە</div>';
+    return;
+  }
+  container.innerHTML = _sbModalFields.map((f, idx) => `
+    <div class="sb-inline-field" style="padding:10px;border:1px solid var(--border, #2A3550);border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.02)">
+      <div style="display:grid;grid-template-columns:1fr 150px auto;gap:8px;align-items:center">
+        <input type="text" class="pos-filter-input sb-fld-label" value="${escapeHtml(f.label || '')}" placeholder="ناوی خانە (بۆ نموونە: ناوی کڕیار)">
+        <select class="pos-filter-input sb-fld-type" onchange="onSbInlineFieldTypeChange(${idx}, this.value)">
+          ${SB_FIELD_TYPES.map(t => `<option value="${t.key}" ${f.field_type === t.key ? 'selected' : ''}>${t.label}</option>`).join('')}
+        </select>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeSbModalFieldRow(${idx})" title="سڕینەوە">✕</button>
+      </div>
+      <div id="sbInlineOpts_${idx}" style="margin-top:8px;display:${f.field_type === 'dropdown' ? '' : 'none'}">
+        <textarea class="pos-filter-input sb-fld-options" rows="3" style="width:100%" placeholder="هەر هەڵبژاردنێک لە دێڕێکدا بنووسە...">${escapeHtml((f.options || []).join('\n'))}</textarea>
+      </div>
+    </div>
+  `).join('');
+}
+
 async function saveSbSection() {
+  syncSbModalFieldsFromDom();
   const id = document.getElementById('sbSecId').value;
-  const payload = {
-    section_key: document.getElementById('sbSecKey').value || undefined,
-    is_builtin: document.getElementById('sbSecIsBuiltin').value === '1',
-    name: document.getElementById('sbSecName').value.trim(),
-    group_key: document.getElementById('sbSecGroup').value || 'custom',
-    icon: document.getElementById('sbSecIcon').value || 'layers',
-    color: document.getElementById('sbSecColor').value || 'blue',
-    sort_order: Number(document.getElementById('sbSecOrder').value) || 100,
-    is_visible: document.getElementById('sbSecVisible').checked
-  };
-  if (!payload.name) {
+  const name = document.getElementById('sbSecName').value.trim();
+  const icon = document.getElementById('sbSecIcon').value || 'layers';
+
+  if (!name) {
     showToast('تکایە ناوی بەش بنووسە', 'error');
     return;
   }
+  const fields = _sbModalFields.filter(f => f.label);
+  if (!fields.length) {
+    showToast('تکایە لانیکەم یەک خانە زیاد بکە', 'error');
+    return;
+  }
+
   try {
+    const payload = { name, icon, fields };
     const res = id
       ? await apiCall(`/sections/${id}`, 'PUT', payload)
       : await apiCall('/sections', 'POST', payload);
-    if (!res.success) throw new Error(res.message || 'هەڵە');
+    if (!res.success) throw new Error(res.message || 'هەڵە لە پاشەکەوتکردن');
     closeModal('sbSectionModal');
-    showToast('✅ بەش پاشەکەوت کرا', 'success');
+    showToast('✅ بەش و خانەکان پاشەکەوت کران', 'success');
     await loadSectionBuilderPage();
     await applySectionBuilderToDashboard();
   } catch (e) {
@@ -357,11 +291,7 @@ async function saveSbSection() {
 async function archiveSbSection(id) {
   if (!confirm('دڵنیایت دەتەوێت ئەم بەشە بسڕیتەوە؟')) return;
   try {
-    let res = await apiCall(`/sections/${id}`, 'DELETE');
-    if (res && res.needs_confirm) {
-      if (!confirm(res.message)) return;
-      res = await apiCall(`/sections/${id}?confirm_archive=1`, 'DELETE');
-    }
+    await apiCall(`/sections/${id}`, 'DELETE');
     showToast('✅ بەش ئەرشیف کرا', 'success');
     await loadSectionBuilderPage();
     await applySectionBuilderToDashboard();
@@ -389,215 +319,20 @@ async function restoreSbSection(id) {
   }
 }
 
-function renderSectionBuilderFieldsTab() {
-  const sel = document.getElementById('sbFieldSectionSelect');
-  const tbody = document.getElementById('sbFieldsTableBody');
-  const archBody = document.getElementById('sbArchivedFieldsBody');
-  if (!sel || !tbody) return;
-
-  const customSecs = (_sbAdminState.sections || []).filter(s => !s.is_builtin && !s.is_archived);
-  const prev = window._sbSelectedFieldSectionId || sel.value;
-  sel.innerHTML = '<option value="">-- بەشێک هەڵبژێرە --</option>' +
-    customSecs.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
-  if (prev && customSecs.some(s => String(s.id) === String(prev))) {
-    sel.value = String(prev);
-  } else if (customSecs.length) {
-    sel.value = String(customSecs[0].id);
-  }
-  const secId = Number(sel.value);
-  window._sbSelectedFieldSectionId = secId ? String(secId) : '';
-
-  const fields = (_sbAdminState.fields || []).filter(f => Number(f.section_id) === secId);
-  const active = fields.filter(f => !f.is_archived).sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
-  const archived = fields.filter(f => f.is_archived);
-
-  if (!secId) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8">سەرەتا بەشێکی تایبەت دروست بکە</td></tr>';
-  } else if (!active.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8">هیچ خانەیەک نییە؛ خانەی نوێ زیاد بکە</td></tr>';
-  } else {
-    tbody.innerHTML = active.map(f => {
-      const typeLabel = SB_FIELD_TYPES.find(t => t.key === f.field_type)?.label || f.field_type;
-      return `
-        <tr>
-          <td><strong>${escapeHtml(f.label)}</strong></td>
-          <td><code>${escapeHtml(f.field_key)}</code></td>
-          <td>${escapeHtml(typeLabel)}</td>
-          <td>${f.is_required ? '<span class="pos-badge danger">پێویستە</span>' : 'ئارەزوومەندانە'}</td>
-          <td class="tabular-nums">${Number(f.sort_order) || 0}</td>
-          <td style="display:flex;gap:6px">
-            <button type="button" class="btn btn-outline btn-sm" onclick='openSbFieldModal(${JSON.stringify(f).replace(/'/g, "&#39;")})'>✏️</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="archiveSbField(${f.id})">🗑️</button>
-          </td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  if (archBody) {
-    archBody.innerHTML = archived.length
-      ? archived.map(f => `
-          <tr>
-            <td><strong>${escapeHtml(f.label)}</strong></td>
-            <td><code>${escapeHtml(f.field_key)}</code></td>
-            <td><button type="button" class="btn btn-success btn-sm" onclick="restoreSbField(${f.id})">♻️ گەڕاندنەوە</button></td>
-          </tr>
-        `).join('')
-      : '<tr><td colspan="3" style="text-align:center;color:#94a3b8">هیچ خانەیەکی ئەرشیفکراو نییە</td></tr>';
-  }
-}
-
-function onSbFieldTypeChange() {
-  const t = document.getElementById('sbFldType')?.value;
-  const wrap = document.getElementById('sbFldOptionsWrap');
-  if (wrap) wrap.style.display = t === 'dropdown' ? '' : 'none';
-}
-
-function openSbFieldModal(fld = null) {
-  const secId = Number(document.getElementById('sbFieldSectionSelect')?.value);
-  if (!secId && !fld) {
-    showToast('تکایە سەرەتا بەشێک هەڵبژێرە', 'error');
-    return;
-  }
-  document.getElementById('sbFldId').value = fld?.id || '';
-  document.getElementById('sbFldLabel').value = fld?.label || '';
-  document.getElementById('sbFldOrder').value = fld?.sort_order ?? 10;
-  document.getElementById('sbFldRequired').checked = Boolean(fld?.is_required);
-
-  const typeSel = document.getElementById('sbFldType');
-  typeSel.innerHTML = SB_FIELD_TYPES.map(t => `<option value="${t.key}">${t.label}</option>`).join('');
-  typeSel.value = fld?.field_type || 'text';
-
-  let opts = '';
-  if (fld?.options_json) {
-    try { opts = JSON.parse(fld.options_json).join('\n'); } catch (e) {}
-  }
-  document.getElementById('sbFldOptions').value = opts;
-  onSbFieldTypeChange();
-  openModal('sbFieldModal');
-}
-
-async function saveSbField() {
-  const fldId = document.getElementById('sbFldId').value;
-  const secId = Number(document.getElementById('sbFieldSectionSelect')?.value);
-  const label = document.getElementById('sbFldLabel').value.trim();
-  const fieldType = document.getElementById('sbFldType').value;
-  const sortOrder = Number(document.getElementById('sbFldOrder').value) || 0;
-  const isRequired = document.getElementById('sbFldRequired').checked;
-  const options = document.getElementById('sbFldOptions').value
-    .split('\n')
-    .map(s => s.trim())
-    .filter(Boolean);
-
-  if (!label) {
-    showToast('تکایە ناوی خانە بنووسە', 'error');
-    return;
-  }
-  const payload = { label, field_type: fieldType, sort_order: sortOrder, is_required: isRequired, options };
-  try {
-    const res = fldId
-      ? await apiCall(`/sections/fields/${fldId}`, 'PUT', payload)
-      : await apiCall(`/sections/${secId}/fields`, 'POST', payload);
-    if (!res.success) throw new Error(res.message || 'هەڵە');
-    closeModal('sbFieldModal');
-    showToast('✅ خانە پاشەکەوت کرا', 'success');
-    await loadSectionBuilderPage();
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە پاشەکەوتکردنی خانە', 'error');
-  }
-}
-
-async function archiveSbField(fieldId) {
-  if (!confirm('دڵنیایت دەتەوێت ئەم خانەیە بسڕیتەوە؟')) return;
-  try {
-    await apiCall(`/sections/fields/${fieldId}`, 'DELETE');
-    showToast('✅ خانە ئەرشیف کرا', 'success');
-    await loadSectionBuilderPage();
-  } catch (e) {
-    if (String(e.message || '').includes('داتای تێدایە')) {
-      if (!confirm(e.message)) return;
-      await apiCall(`/sections/fields/${fieldId}?confirm_archive=1`, 'DELETE');
-      showToast('✅ خانە ئەرشیف کرا', 'success');
-      await loadSectionBuilderPage();
-      return;
-    }
-    showToast(e.message || 'هەڵە لە ئەرشیفکردنی خانە', 'error');
-  }
-}
-
-async function restoreSbField(fieldId) {
-  try {
-    await apiCall(`/sections/fields/${fieldId}/restore`, 'POST', {});
-    showToast('✅ خانە گەڕێندرایەوە', 'success');
-    await loadSectionBuilderPage();
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە گەڕاندنەوە', 'error');
-  }
-}
-
-function renderSectionBuilderPermissionsTab() {
-  const tbody = document.getElementById('sbPermissionsTableBody');
-  if (!tbody) return;
-  const users = _sbAdminState.users || [];
-  const sections = (_sbAdminState.sections || []).filter(s => !s.is_archived);
-  const perms = _sbAdminState.permissions || [];
-  const permMap = new Map(perms.map(p => [`${p.user_id}:${p.section_id}`, p]));
-
-  if (!sections.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8">سەرەتا بەشێک تۆمار بکە</td></tr>';
-    return;
-  }
-
-  const rows = [];
-  users.forEach(u => {
-    sections.forEach(s => {
-      const p = permMap.get(`${u.id}:${s.id}`);
-      const isAdmin = String(u.role || '').toLowerCase() === 'admin';
-      const canView = isAdmin ? true : (p ? Boolean(p.can_view) : true);
-      const canEdit = isAdmin ? true : (p ? Boolean(p.can_edit) : false);
-      rows.push(`
-        <tr>
-          <td><strong>${escapeHtml(u.full_name || u.username)}</strong> <span class="pos-badge">${escapeHtml(u.role)}</span></td>
-          <td>${escapeHtml(s.name)}</td>
-          <td><input type="checkbox" ${canView ? 'checked' : ''} ${isAdmin ? 'disabled' : ''} onchange="saveSbPermission(${u.id}, ${s.id}, this.checked, document.getElementById('sbPermEdit_${u.id}_${s.id}').checked)"></td>
-          <td><input type="checkbox" id="sbPermEdit_${u.id}_${s.id}" ${canEdit ? 'checked' : ''} ${isAdmin ? 'disabled' : ''} onchange="saveSbPermission(${u.id}, ${s.id}, true, this.checked)"></td>
-        </tr>
-      `);
-    });
-  });
-  tbody.innerHTML = rows.join('');
-}
-
-async function saveSbPermission(userId, sectionId, canView, canEdit) {
-  try {
-    await apiCall(`/sections/${sectionId}/permissions`, 'PUT', { user_id: userId, can_view: canView, can_edit: canEdit });
-    showToast('✅ دەسەڵات پاشەکەوت کرا', 'success');
-    await loadSectionBuilderPage();
-  } catch (e) {
-    showToast(e.message || 'هەڵە لە پاشەکەوتکردنی دەسەڵات', 'error');
-  }
-}
-
 // =============================================================
 // Runtime Custom Section Page (#page-custom-section)
 // =============================================================
-async function openCustomSectionPage(sectionKey) {
+function openCustomSectionPage(sectionKey) {
   window._activeCustomSectionKey = sectionKey;
-  const sec = _sbActiveSections.find(s => s.section_key === sectionKey);
+  const sec = _sbActiveSections.find(s => s.section_key === sectionKey)
+    || (_sbAdminState.sections || []).find(s => s.section_key === sectionKey);
   openPosTab(`custom-section:${sectionKey}`, sec?.name || sectionKey, 'custom-section');
 }
 
 async function loadCustomSectionPage(sectionKey = window._activeCustomSectionKey) {
   if (!sectionKey) return;
   try {
-    const [recRes, prodRes, supRes] = await Promise.all([
-      apiCall(`/sections/${encodeURIComponent(sectionKey)}/records`),
-      apiCall('/products?limit=1000').catch(() => null),
-      apiCall('/pos/suppliers').catch(() => null)
-    ]);
-    const secMeta = _sbActiveSections.find(s => s.section_key === sectionKey);
-    const canEdit = isCurrentUserAdmin() || Boolean(secMeta?.can_edit);
-
+    const recRes = await apiCall(`/sections/${encodeURIComponent(sectionKey)}/records`);
     _sbCurrentCustom = {
       section: recRes.data.section,
       fields: (recRes.data.fields || []).map(f => {
@@ -606,41 +341,14 @@ async function loadCustomSectionPage(sectionKey = window._activeCustomSectionKey
         return { ...f, options };
       }),
       records: recRes.data.records || [],
-      canEdit,
-      products: (prodRes && prodRes.success && Array.isArray(prodRes.data)) ? prodRes.data : getPOSStorage('products', []),
-      customers: getStoredDebtors(),
-      companies: (supRes && supRes.success && Array.isArray(supRes.data)) ? supRes.data : getPOSStorage('companies', [])
+      canEdit: true
     };
-
     document.getElementById('customSectionPageTitle').textContent = _sbCurrentCustom.section.name;
-    const addBtn = document.getElementById('customSectionAddBtn');
-    if (addBtn) addBtn.style.display = canEdit ? '' : 'none';
     document.getElementById('customSectionSearch').value = '';
     renderCustomSectionTable();
   } catch (e) {
     showToast(e.message || 'هەڵە لە بارکردنی بەش', 'error');
   }
-}
-
-function formatCustomFieldDisplay(field, val) {
-  if (val === undefined || val === null || val === '') return '—';
-  if (field.field_type === 'checkbox') return val ? '✅ بەڵێ' : '❌ نەخێر';
-  if (field.field_type === 'money_iqd') return `${Number(val).toLocaleString()} د.ع`;
-  if (field.field_type === 'money_usd') return `$${Number(val).toFixed(2)}`;
-  if (field.field_type === 'photo') return `<img src="${escapeHtml(val)}" style="width:36px;height:36px;object-fit:cover;border-radius:6px">`;
-  if (field.field_type === 'link_product') {
-    const p = _sbCurrentCustom.products.find(x => String(x.id) === String(val));
-    return p ? escapeHtml(p.name) : escapeHtml(val);
-  }
-  if (field.field_type === 'link_customer') {
-    const c = _sbCurrentCustom.customers.find(x => String(x.id) === String(val));
-    return c ? escapeHtml(c.name) : escapeHtml(val);
-  }
-  if (field.field_type === 'link_company') {
-    const s = _sbCurrentCustom.companies.find(x => String(x.id) === String(val));
-    return s ? escapeHtml(s.name) : escapeHtml(val);
-  }
-  return escapeHtml(val);
 }
 
 function getFilteredCustomRecords() {
@@ -658,24 +366,23 @@ function renderCustomSectionTable() {
   const tbody = document.getElementById('customSectionTableBody');
   if (!thead || !tbody) return;
   const fields = _sbCurrentCustom.fields || [];
-  const canEdit = _sbCurrentCustom.canEdit;
 
-  thead.innerHTML = `<tr><th>#</th>${fields.map(f => `<th>${escapeHtml(f.label)}</th>`).join('')}${canEdit ? '<th>کردار</th>' : ''}</tr>`;
+  thead.innerHTML = `<tr><th>#</th>${fields.map(f => `<th>${escapeHtml(f.label)}</th>`).join('')}<th>کردار</th></tr>`;
 
   const rows = getFilteredCustomRecords();
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="${fields.length + (canEdit ? 2 : 1)}" style="text-align:center;padding:20px;color:#94a3b8">هیچ تۆمارێک نییە</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${fields.length + 2}" style="text-align:center;padding:20px;color:#94a3b8">هیچ تۆمارێک نییە</td></tr>`;
     return;
   }
 
   tbody.innerHTML = rows.map((r, idx) => `
     <tr>
       <td>${idx + 1}</td>
-      ${fields.map(f => `<td>${formatCustomFieldDisplay(f, r.data?.[f.field_key])}</td>`).join('')}
-      ${canEdit ? `<td style="display:flex;gap:6px">
+      ${fields.map(f => `<td>${escapeHtml(r.data?.[f.field_key] ?? '—')}</td>`).join('')}
+      <td style="display:flex;gap:6px">
         <button type="button" class="btn btn-outline btn-sm" onclick="openCustomRecordModal(${r.id})">✏️</button>
         <button type="button" class="btn btn-danger btn-sm" onclick="deleteCustomRecord(${r.id})">🗑️</button>
-      </td>` : ''}
+      </td>
     </tr>
   `).join('');
 }
@@ -689,42 +396,20 @@ function openCustomRecordModal(recordId = null) {
 
   container.innerHTML = fields.map(f => {
     const val = rec?.data?.[f.field_key] ?? '';
-    const reqMark = f.is_required ? '<span style="color:#f87171">*</span>' : '';
     let inputHtml = '';
-    if (f.field_type === 'number' || f.field_type === 'money_iqd' || f.field_type === 'money_usd') {
-      inputHtml = `<input type="number" step="any" min="0" class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" value="${escapeHtml(val)}" style="width:100%">`;
+    if (f.field_type === 'number') {
+      inputHtml = `<input type="number" step="any" class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" value="${escapeHtml(val)}" style="width:100%">`;
     } else if (f.field_type === 'date') {
       inputHtml = `<input type="date" class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" value="${escapeHtml(val)}" style="width:100%">`;
-    } else if (f.field_type === 'checkbox') {
-      inputHtml = `<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" class="custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" ${val ? 'checked' : ''}> <span>بەڵێ</span></label>`;
     } else if (f.field_type === 'dropdown') {
       inputHtml = `<select class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" style="width:100%"><option value="">-- هەڵبژێرە --</option>${(f.options || []).map(o => `<option value="${escapeHtml(o)}" ${String(val) === String(o) ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>`;
-    } else if (f.field_type === 'link_product') {
-      inputHtml = `<select class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" style="width:100%"><option value="">-- کاڵا هەڵبژێرە --</option>${_sbCurrentCustom.products.map(p => `<option value="${p.id}" ${String(val) === String(p.id) ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}</select>`;
-    } else if (f.field_type === 'link_customer') {
-      inputHtml = `<select class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" style="width:100%"><option value="">-- کڕیار هەڵبژێرە --</option>${_sbCurrentCustom.customers.map(c => `<option value="${c.id}" ${String(val) === String(c.id) ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>`;
-    } else if (f.field_type === 'link_company') {
-      inputHtml = `<select class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" style="width:100%"><option value="">-- کۆمپانیا هەڵبژێرە --</option>${_sbCurrentCustom.companies.map(s => `<option value="${s.id}" ${String(val) === String(s.id) ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}</select>`;
-    } else if (f.field_type === 'photo') {
-      inputHtml = `<input type="file" accept="image/*" class="pos-filter-input" onchange="handleCustomPhotoUpload(this, '${escapeHtml(f.field_key)}')" style="width:100%"><input type="hidden" class="custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" value="${escapeHtml(val)}">`;
     } else {
       inputHtml = `<input type="text" class="pos-filter-input custom-rec-input" data-fkey="${escapeHtml(f.field_key)}" value="${escapeHtml(val)}" style="width:100%">`;
     }
-    return `<div class="form-group" style="margin-bottom:12px"><label>${escapeHtml(f.label)} ${reqMark}</label>${inputHtml}</div>`;
+    return `<div class="form-group" style="margin-bottom:12px"><label>${escapeHtml(f.label)}</label>${inputHtml}</div>`;
   }).join('');
 
   openModal('customRecordModal');
-}
-
-function handleCustomPhotoUpload(fileInput, fieldKey) {
-  const file = fileInput.files && fileInput.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const hidden = document.querySelector(`#customRecordFieldsContainer input[type="hidden"][data-fkey="${fieldKey}"]`);
-    if (hidden) hidden.value = reader.result || '';
-  };
-  reader.readAsDataURL(file);
 }
 
 async function saveCustomRecord() {
@@ -734,8 +419,7 @@ async function saveCustomRecord() {
   const data = {};
   document.querySelectorAll('#customRecordFieldsContainer .custom-rec-input').forEach(el => {
     const key = el.dataset.fkey;
-    if (!key) return;
-    data[key] = el.type === 'checkbox' ? el.checked : el.value;
+    if (key) data[key] = el.value;
   });
 
   try {
@@ -772,9 +456,7 @@ function exportCustomSectionToExcel() {
   }
   const sheetRows = rows.map((r, i) => {
     const obj = { '#': i + 1 };
-    fields.forEach(f => {
-      obj[f.label] = f.field_type === 'photo' ? '[Photo]' : (r.data?.[f.field_key] ?? '');
-    });
+    fields.forEach(f => { obj[f.label] = r.data?.[f.field_key] ?? ''; });
     return obj;
   });
   const wb = XLSX.utils.book_new();
@@ -799,7 +481,7 @@ function printCustomSectionReport() {
       <div class="a4-invoice-meta"><div><strong>بەرواری چاپ:</strong> ${getBaghdadTodayYMD()}</div></div>
       <table class="a4-invoice-table">
         <thead><tr><th>#</th>${fields.map(f => `<th>${escapeHtml(f.label)}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${fields.map(f => `<td>${formatCustomFieldDisplay(f, r.data?.[f.field_key])}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${fields.map(f => `<td>${escapeHtml(r.data?.[f.field_key] ?? '—')}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
   `;

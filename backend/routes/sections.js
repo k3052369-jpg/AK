@@ -7,10 +7,10 @@ const router = express.Router();
 const ALLOWED_FIELD_TYPES = new Set([
   'text',
   'number',
-  'money_iqd',
-  'money_usd',
   'date',
   'dropdown',
+  'money_iqd',
+  'money_usd',
   'checkbox',
   'photo',
   'link_product',
@@ -19,14 +19,17 @@ const ALLOWED_FIELD_TYPES = new Set([
 ]);
 
 const ALLOWED_COLORS = new Set(['blue', 'green', 'orange', 'purple', 'red']);
+let _slugSeq = 0;
 
 function slugifyKey(raw, prefix = 'sec') {
+  _slugSeq = (_slugSeq + 1) % 10000;
   const cleaned = String(raw || '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
-    .slice(0, 48);
-  return cleaned ? `${prefix}_${cleaned}` : `${prefix}_${Date.now()}`;
+    .slice(0, 36);
+  const uniq = `${Date.now().toString(36)}_${_slugSeq}`;
+  return cleaned ? `${prefix}_${cleaned}_${uniq}` : `${prefix}_${uniq}`;
 }
 
 function validateRecordPayload(fields, data) {
@@ -151,7 +154,7 @@ router.get('/admin', authMiddleware, authMiddleware.requireRole('admin'), async 
   }
 });
 
-// Admin-only: create or upsert section
+// Admin-only: create or upsert section (with optional inline fields[] in one transaction)
 router.post('/', authMiddleware, authMiddleware.requireRole('admin'), async (req, res) => {
   const name = String(req.body?.name || '').trim();
   const isBuiltin = req.body?.is_builtin ? 1 : 0;
@@ -161,38 +164,69 @@ router.post('/', authMiddleware, authMiddleware.requireRole('admin'), async (req
   const color = ALLOWED_COLORS.has(req.body?.color) ? req.body.color : 'blue';
   const sortOrder = Number.isFinite(Number(req.body?.sort_order)) ? Number(req.body.sort_order) : 100;
   const isVisible = req.body?.is_visible === false || req.body?.is_visible === 0 ? 0 : 1;
+  const inlineFields = Array.isArray(req.body?.fields) ? req.body.fields : null;
 
   if (!name) {
     return res.status(400).json({ success: false, message: 'ناوی بەش پێویستە' });
   }
 
+  let connection;
   try {
-    const [existing] = await db.query('SELECT id FROM custom_sections WHERE section_key = ? LIMIT 1', [sectionKey]);
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [existing] = await connection.query('SELECT id FROM custom_sections WHERE section_key = ? LIMIT 1', [sectionKey]);
+    let sectionId;
     if (existing.length) {
-      await db.query(
+      sectionId = existing[0].id;
+      await connection.query(
         `UPDATE custom_sections
          SET name = ?, group_key = ?, icon = ?, color = ?, sort_order = ?, is_visible = ?, is_archived = 0, archived_at = NULL
          WHERE id = ?`,
-        [name, groupKey, icon, color, sortOrder, isVisible, existing[0].id]
+        [name, groupKey, icon, color, sortOrder, isVisible, sectionId]
       );
-      const [rows] = await db.query('SELECT * FROM custom_sections WHERE id = ?', [existing[0].id]);
-      return res.json({ success: true, data: rows[0] });
+    } else {
+      const [result] = await connection.query(
+        `INSERT INTO custom_sections (section_key, is_builtin, name, group_key, icon, color, sort_order, is_visible)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [sectionKey, isBuiltin, name, groupKey, icon, color, sortOrder, isVisible]
+      );
+      sectionId = result.insertId;
     }
 
-    const [result] = await db.query(
-      `INSERT INTO custom_sections (section_key, is_builtin, name, group_key, icon, color, sort_order, is_visible)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [sectionKey, isBuiltin, name, groupKey, icon, color, sortOrder, isVisible]
-    );
-    const [rows] = await db.query('SELECT * FROM custom_sections WHERE id = ?', [result.insertId]);
-    res.status(201).json({ success: true, data: rows[0] });
+    if (inlineFields) {
+      for (let i = 0; i < inlineFields.length; i++) {
+        const f = inlineFields[i] || {};
+        const label = String(f.label || '').trim();
+        const fieldType = ALLOWED_FIELD_TYPES.has(f.field_type) ? f.field_type : 'text';
+        const options = Array.isArray(f.options) ? f.options : [];
+        if (!label) {
+          await connection.rollback();
+          return res.status(400).json({ success: false, message: 'ناوی هەموو خانەکان بنووسە' });
+        }
+        const fKey = f.field_key ? String(f.field_key).trim() : slugifyKey(label, 'fld');
+        await connection.query(
+          `INSERT INTO custom_fields (section_id, field_key, label, field_type, options_json, is_required, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [sectionId, fKey, label, fieldType, JSON.stringify(options), f.is_required ? 1 : 0, i * 10]
+        );
+      }
+    }
+
+    const [rows] = await connection.query('SELECT * FROM custom_sections WHERE id = ?', [sectionId]);
+    const [savedFields] = await connection.query('SELECT * FROM custom_fields WHERE section_id = ? AND is_archived = 0 ORDER BY sort_order ASC, id ASC', [sectionId]);
+    await connection.commit();
+    res.status(existing.length ? 200 : 201).json({ success: true, data: { ...rows[0], fields: savedFields } });
   } catch (err) {
+    if (connection) { try { await connection.rollback(); } catch (e) {} }
     console.error('Error saving section:', err);
-    res.status(500).json({ success: false, message: 'هەڵە لە تۆمارکردنی بەش' });
+    res.status(500).json({ success: false, message: err.message || 'هەڵە لە تۆمارکردنی بەش' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
-// Admin-only: update section
+// Admin-only: update section (and sync inline fields[] if provided)
 router.put('/:id', authMiddleware, authMiddleware.requireRole('admin'), async (req, res) => {
   const id = Number(req.params.id);
   const name = String(req.body?.name || '').trim();
@@ -201,23 +235,72 @@ router.put('/:id', authMiddleware, authMiddleware.requireRole('admin'), async (r
   const sortOrder = Number.isFinite(Number(req.body?.sort_order)) ? Number(req.body.sort_order) : 100;
   const isVisible = req.body?.is_visible === false || req.body?.is_visible === 0 ? 0 : 1;
   const groupKey = String(req.body?.group_key || 'custom').trim().slice(0, 50);
+  const inlineFields = Array.isArray(req.body?.fields) ? req.body.fields : null;
 
   if (!Number.isInteger(id) || id <= 0 || !name) {
     return res.status(400).json({ success: false, message: 'زانیاری بەش دروست نییە' });
   }
 
+  let connection;
   try {
-    await db.query(
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    await connection.query(
       `UPDATE custom_sections
        SET name = ?, group_key = ?, icon = ?, color = ?, sort_order = ?, is_visible = ?
        WHERE id = ?`,
       [name, groupKey, icon, color, sortOrder, isVisible, id]
     );
-    const [rows] = await db.query('SELECT * FROM custom_sections WHERE id = ?', [id]);
-    res.json({ success: true, data: rows[0] });
+
+    if (inlineFields) {
+      const keepIds = [];
+      for (let i = 0; i < inlineFields.length; i++) {
+        const f = inlineFields[i] || {};
+        const label = String(f.label || '').trim();
+        const fieldType = ALLOWED_FIELD_TYPES.has(f.field_type) ? f.field_type : 'text';
+        const options = Array.isArray(f.options) ? f.options : [];
+        if (!label) {
+          await connection.rollback();
+          return res.status(400).json({ success: false, message: 'ناوی هەموو خانەکان بنووسە' });
+        }
+        if (Number.isInteger(Number(f.id)) && Number(f.id) > 0) {
+          const fid = Number(f.id);
+          keepIds.push(fid);
+          await connection.query(
+            `UPDATE custom_fields SET label = ?, field_type = ?, options_json = ?, is_required = ?, sort_order = ?, is_archived = 0 WHERE id = ? AND section_id = ?`,
+            [label, fieldType, JSON.stringify(options), f.is_required ? 1 : 0, i * 10, fid, id]
+          );
+        } else {
+          const fKey = f.field_key ? String(f.field_key).trim() : slugifyKey(label, 'fld');
+          const [ins] = await connection.query(
+            `INSERT INTO custom_fields (section_id, field_key, label, field_type, options_json, is_required, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [id, fKey, label, fieldType, JSON.stringify(options), f.is_required ? 1 : 0, i * 10]
+          );
+          keepIds.push(ins.insertId);
+        }
+      }
+      if (keepIds.length) {
+        await connection.query(
+          `UPDATE custom_fields SET is_archived = 1, archived_at = NOW() WHERE section_id = ? AND id NOT IN (${keepIds.map(() => '?').join(',')})`,
+          [id, ...keepIds]
+        );
+      } else {
+        await connection.query('UPDATE custom_fields SET is_archived = 1, archived_at = NOW() WHERE section_id = ?', [id]);
+      }
+    }
+
+    const [rows] = await connection.query('SELECT * FROM custom_sections WHERE id = ?', [id]);
+    const [savedFields] = await connection.query('SELECT * FROM custom_fields WHERE section_id = ? AND is_archived = 0 ORDER BY sort_order ASC, id ASC', [id]);
+    await connection.commit();
+    res.json({ success: true, data: { ...rows[0], fields: savedFields } });
   } catch (err) {
+    if (connection) { try { await connection.rollback(); } catch (e) {} }
     console.error('Error updating section:', err);
-    res.status(500).json({ success: false, message: 'هەڵە لە نوێکردنەوەی بەش' });
+    res.status(500).json({ success: false, message: err.message || 'هەڵە لە نوێکردنەوەی بەش' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
