@@ -18,6 +18,7 @@ const salesRoutes     = require('./routes/sales');
 const posRoutes       = require('./routes/pos');
 const qrRouter        = require('./routes/qr');
 const backupRoutes    = require('./routes/backup');
+const sectionRoutes   = require('./routes/sections');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -61,6 +62,7 @@ app.use('/api/exchange',   exchangeRoutes);
 app.use('/api/sales',      salesRoutes);   // ← Sales section
 app.use('/api/pos',        posRoutes);
 app.use('/api/backup',     backupRoutes);
+app.use('/api/sections',   sectionRoutes);
 app.use('/qr',             qrRouter);      // ← QR codes
 
 // Direct alias for expenses

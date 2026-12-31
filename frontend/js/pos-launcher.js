@@ -27,6 +27,7 @@ function initSafePosLauncher() {
   }
   initSalesAuditDates();
   initPosCardMorphListener();
+  if (typeof applySectionBuilderToDashboard === 'function') applySectionBuilderToDashboard();
 }
 
 function initSalesAuditDates() {
@@ -890,6 +891,8 @@ function triggerSectionLoader(pageId) {
     case 'expenses': if (typeof loadSafeExpenses === 'function') loadSafeExpenses(); break;
     case 'purchases': if (typeof loadPurchasesPage === 'function') loadPurchasesPage(); break;
     case 'pos-sell': if (typeof initPosSellPage === 'function') initPosSellPage(); break;
+    case 'section-builder': if (typeof loadSectionBuilderPage === 'function') loadSectionBuilderPage(); break;
+    case 'custom-section': if (typeof loadCustomSectionPage === 'function') loadCustomSectionPage(); break;
   }
 }
 

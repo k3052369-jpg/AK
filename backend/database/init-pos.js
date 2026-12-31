@@ -204,6 +204,75 @@ async function initPosTables() {
       ) ENGINE=InnoDB
     `);
 
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS custom_sections (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        section_key VARCHAR(100) NOT NULL UNIQUE,
+        is_builtin TINYINT(1) NOT NULL DEFAULT 0,
+        name VARCHAR(150) NOT NULL,
+        group_key VARCHAR(50) NOT NULL DEFAULT 'custom',
+        icon VARCHAR(80) NOT NULL DEFAULT 'layers',
+        color VARCHAR(30) NOT NULL DEFAULT 'blue',
+        sort_order INT NOT NULL DEFAULT 100,
+        is_visible TINYINT(1) NOT NULL DEFAULT 1,
+        is_archived TINYINT(1) NOT NULL DEFAULT 0,
+        archived_at TIMESTAMP NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_custom_sections_order (sort_order)
+      ) ENGINE=InnoDB
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS custom_fields (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        section_id INT NOT NULL,
+        field_key VARCHAR(100) NOT NULL,
+        label VARCHAR(150) NOT NULL,
+        field_type ENUM('text','number','money_iqd','money_usd','date','dropdown','checkbox','photo','link_product','link_customer','link_company') NOT NULL DEFAULT 'text',
+        options_json TEXT NULL,
+        is_required TINYINT(1) NOT NULL DEFAULT 0,
+        sort_order INT NOT NULL DEFAULT 0,
+        is_archived TINYINT(1) NOT NULL DEFAULT 0,
+        archived_at TIMESTAMP NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (section_id) REFERENCES custom_sections(id) ON DELETE CASCADE,
+        UNIQUE KEY uq_custom_field_key (section_id, field_key),
+        INDEX idx_custom_fields_order (section_id, sort_order)
+      ) ENGINE=InnoDB
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS custom_records (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        section_id INT NOT NULL,
+        data_json LONGTEXT NOT NULL,
+        created_by VARCHAR(150) NOT NULL DEFAULT 'Admin',
+        is_archived TINYINT(1) NOT NULL DEFAULT 0,
+        archived_at TIMESTAMP NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (section_id) REFERENCES custom_sections(id) ON DELETE CASCADE,
+        INDEX idx_custom_records_section (section_id, is_archived, created_at)
+      ) ENGINE=InnoDB
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS custom_section_permissions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        section_id INT NOT NULL,
+        can_view TINYINT(1) NOT NULL DEFAULT 1,
+        can_edit TINYINT(1) NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (section_id) REFERENCES custom_sections(id) ON DELETE CASCADE,
+        UNIQUE KEY uq_custom_sec_perm (user_id, section_id)
+      ) ENGINE=InnoDB
+    `);
+
     await ensureColumn(connection, 'sales', 'customer_id', 'INT NULL');
     const addedPaidAmount = await ensureColumn(connection, 'sales', 'paid_amount', 'DECIMAL(15,2) NOT NULL DEFAULT 0');
     await ensureColumn(connection, 'products', 'brand', 'VARCHAR(150) NULL');
